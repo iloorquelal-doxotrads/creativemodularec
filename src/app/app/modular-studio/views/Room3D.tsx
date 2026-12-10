@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -24,7 +24,40 @@ type Props = {
   className?: string;
   /** Recibe una función que devuelve una foto (PNG) de la vista actual. */
   onSnapshotReady?: (snap: () => string) => void;
+  /** Muestra los botones de vistas (entrada, arriba, lados…). */
+  showViews?: boolean;
 };
+
+/** Vistas rápidas para mostrar el espacio al cliente (por ejemplo en videollamada). */
+export const cameraViews = [
+  { id: "general", label: "General" },
+  { id: "entrada", label: "Desde la entrada" },
+  { id: "izquierda", label: "Lado izquierdo" },
+  { id: "derecha", label: "Lado derecho" },
+  { id: "fondo", label: "Fondo" },
+  { id: "arriba", label: "Desde arriba" },
+] as const;
+export type CameraView = (typeof cameraViews)[number]["id"];
+
+function placeCamera(view: CameraView, camera: THREE.PerspectiveCamera, controls: OrbitControls, W: number, D: number, H: number) {
+  const dist = Math.max(W, D, H);
+  const eye = Math.min(1.6, H * 0.62);
+  const set = (fov: number, pos: [number, number, number], target: [number, number, number]) => {
+    camera.fov = fov;
+    camera.position.set(...pos);
+    controls.target.set(...target);
+  };
+  switch (view) {
+    case "entrada": set(62, [W / 2, eye, D + Math.max(0.9, D * 0.3)], [W / 2, H * 0.42, D * 0.2]); break;
+    case "izquierda": set(50, [W * 0.72, eye, D + 0.15], [0, H * 0.4, D * 0.38]); break;
+    case "derecha": set(50, [W * 0.28, eye, D + 0.15], [W, H * 0.4, D * 0.38]); break;
+    case "fondo": set(60, [W * 0.55, eye + 0.1, D * 0.98], [W / 2, H * 0.4, 0]); break;
+    case "arriba": set(50, [W / 2, H + dist * 1.35, D / 2 + 0.01], [W / 2, 0, D / 2]); break;
+    default: set(50, [W * 0.42, H * 1.55, D + dist * 0.95], [W / 2, H * 0.32, D * 0.45]);
+  }
+  camera.updateProjectionMatrix();
+  controls.update();
+}
 
 const MM = 0.001; // mm → metros
 
@@ -291,11 +324,13 @@ function buildObstacle(o: Obstacle): THREE.Object3D | null {
   return g;
 }
 
-export function Room3D({ layout, style, selectedId, onSelect, className = "", onSnapshotReady }: Props) {
+export function Room3D({ layout, style, selectedId, onSelect, className = "", onSnapshotReady, showViews = true }: Props) {
+  const [view, setView] = useState<CameraView>("general");
   const mountRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef<{
     renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; controls: OrbitControls;
     content: THREE.Group; render: () => void; fittedKey: string; sun: THREE.DirectionalLight;
+    room: { W: number; D: number; H: number };
   } | null>(null);
   const onSelectRef = useRef(onSelect);
   useEffect(() => { onSelectRef.current = onSelect; }, [onSelect]);
@@ -386,7 +421,7 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
     renderer.domElement.addEventListener("pointerdown", onDown);
     renderer.domElement.addEventListener("pointerup", onUp);
 
-    stateRef.current = { renderer, scene, camera, controls, content, render, fittedKey: "", sun };
+    stateRef.current = { renderer, scene, camera, controls, content, render, fittedKey: "", sun, room: { W: 3, D: 3, H: 2.4 } };
     onSnapshotReady?.(() => { render(); return renderer.domElement.toDataURL("image/png"); });
 
     return () => {
@@ -487,16 +522,36 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
 
     // Encuadre inicial (y cuando cambian las medidas del cuarto)
     const key = `${Math.round(W * 100)}x${Math.round(D * 100)}x${Math.round(H * 100)}`;
+    st.room = { W, D, H };
     if (st.fittedKey !== key) {
       st.fittedKey = key;
-      const dist = Math.max(W, D, H);
-      controls.target.set(W / 2, H * 0.32, D * 0.45);
-      camera.position.set(W * 0.42, H * 1.55, D + dist * 0.95);
-      camera.updateProjectionMatrix();
-      controls.update();
+      placeCamera(view, camera, controls, W, D, H);
     }
     render();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layout, style, selectedId]);
 
-  return <div ref={mountRef} className={`relative overflow-hidden rounded-xl bg-[#eef3f9] ${className}`} />;
+  const goTo = (v: CameraView) => {
+    setView(v);
+    const st = stateRef.current;
+    if (!st) return;
+    placeCamera(v, st.camera, st.controls, st.room.W, st.room.D, st.room.H);
+    st.render();
+  };
+
+  return (
+    <div className={`relative ${className}`}>
+      <div ref={mountRef} className="absolute inset-0 overflow-hidden rounded-xl bg-[#eef3f9]" />
+      {showViews ? (
+        <div className="absolute bottom-2 left-2 right-2 flex flex-wrap gap-1.5 print:hidden" role="group" aria-label="Vistas">
+          {cameraViews.map((v) => (
+            <button key={v.id} type="button" onClick={() => goTo(v.id)} aria-pressed={view === v.id}
+              className={`min-h-9 rounded-lg px-3 text-xs font-semibold shadow-sm ${view === v.id ? "bg-brand-blue text-white" : "bg-white/90 text-ink hover:bg-white"}`}>
+              {v.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
 }

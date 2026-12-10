@@ -36,7 +36,7 @@ export function Proposal3D({ layout, style }: { layout: Layout; style: SpaceStyl
           <button type="button" onClick={take} className="min-h-11 rounded-xl border border-brand-deep bg-white px-4 py-2 text-sm font-semibold text-brand-deep hover:bg-blue-50">
             📷 Usar esta vista en el PDF
           </button>
-          <span className="text-xs text-ink-muted">{taken ? "Listo: esta vista saldrá en el PDF." : "Gira el 3D hasta el ángulo que más le guste al cliente."}</span>
+          <span className="text-xs text-ink-muted">{taken ? "Listo: esta vista saldrá en el PDF." : "Elige una vista o gira el 3D hasta el ángulo que más le guste al cliente."}</span>
         </div>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
