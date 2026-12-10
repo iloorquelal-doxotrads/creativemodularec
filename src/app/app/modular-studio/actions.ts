@@ -1,0 +1,142 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { refresh } from "next/cache";
+import { requireOwner } from "@/lib/auth";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { dbErrorMessage, FormError, isUuid, oneOf, requiredText, text, toFormState, uuidOrNull, type FormState } from "@/lib/forms";
+import { layoutToPayload, LayoutError, sanitizeStyle } from "@/lib/studio/serialize";
+import { roomTypes, wallSides, type Layout, type SpaceStyle, type WallSide } from "@/lib/studio/types";
+import { parseCm } from "@/lib/studio/units";
+
+function cmField(form: FormData, name: string, label: string, required: boolean, min = 10, max = 3000): number | null {
+  const raw = text(form, name, 20);
+  if (!raw) {
+    if (required) throw new FormError(`Falta la medida: ${label}.`);
+    return null;
+  }
+  const mm = parseCm(raw);
+  if (mm === null || mm < min * 10 || mm > max * 10) throw new FormError(`${label}: escribe la medida en centímetros (por ejemplo 257,5).`);
+  return mm;
+}
+
+/** Crea un diseño con las paredes elegidas y abre el editor. */
+export async function createSpace(_prev: FormState, form: FormData): Promise<FormState> {
+  let id: string;
+  try {
+    await requireOwner();
+    const supabase = await createSupabaseServerClient();
+    const name = requiredText(form, "name", "Nombre del diseño", 200);
+    const room_type = oneOf(form, "room_type", roomTypes.map((r) => r.value), "otro");
+    const lead_id = uuidOrNull(form, "lead_id");
+    const project_id = uuidOrNull(form, "project_id");
+    let client_id: string | null = null;
+    if (project_id) {
+      const { data } = await supabase.from("projects").select("client_id").eq("id", project_id).maybeSingle();
+      if (!data) throw new FormError("No se encontró el proyecto.");
+      client_id = data.client_id as string;
+    }
+    if (lead_id) {
+      const { data } = await supabase.from("leads").select("client_id").eq("id", lead_id).maybeSingle();
+      if (!data) throw new FormError("No se encontró el prospecto.");
+      if (client_id && client_id !== data.client_id) throw new FormError("El prospecto y el proyecto son de clientes distintos.");
+      client_id = data.client_id as string;
+    }
+
+    const width = cmField(form, "width", "Ancho", true)!;
+    const depth = cmField(form, "depth", "Profundidad del espacio", false);
+    const height = cmField(form, "height", "Alto (piso a techo)", true, 50, 1000)!;
+    const sides = form.getAll("sides").filter((v): v is WallSide => wallSides.some((s) => s.value === v));
+    if (!sides.length) throw new FormError("Elige al menos una pared donde irán muebles.");
+    if (!depth && sides.some((s) => s === "izquierda" || s === "derecha")) {
+      throw new FormError("Para usar las paredes de los lados, escribe la profundidad del espacio.");
+    }
+
+    const { data, error } = await supabase
+      .from("studio_spaces")
+      .insert({ name, room_type, lead_id, project_id, client_id, notes: text(form, "notes", 5000) })
+      .select("id")
+      .single();
+    if (error) throw new FormError(dbErrorMessage(error));
+    id = data.id as string;
+
+    const order: WallSide[] = ["fondo", "izquierda", "derecha", "frente"];
+    const walls = order.filter((s) => sides.includes(s)).map((side) => ({
+      id: crypto.randomUUID(),
+      label: wallSides.find((s) => s.value === side)!.label,
+      side,
+      width: side === "fondo" || side === "frente" ? width : depth!,
+      widthTop: null, widthBottom: null, height, heightRight: null, depth: null, floorUnevenness: null, notes: null,
+    }));
+    const payload = layoutToPayload({ walls, obstacles: [], modules: [] });
+    const { error: e2 } = await supabase.rpc("save_studio_layout", { p_space: id, p_layout: payload });
+    if (e2) throw new FormError(dbErrorMessage(e2));
+  } catch (e) {
+    if (e instanceof LayoutError) return { error: e.message };
+    return toFormState(e);
+  }
+  redirect(`/app/modular-studio/${id}`);
+}
+
+export type SaveResult = { ok: boolean; error?: string; savedAt?: string };
+
+/** Guarda todo el diseño (paredes, obstáculos, módulos, colores y nombre). */
+export async function saveSpace(id: string, input: { name: string; layout: Layout; style: SpaceStyle; notes: string | null }): Promise<SaveResult> {
+  try {
+    await requireOwner();
+    if (!isUuid(id)) return { ok: false, error: "Diseño no válido." };
+    const name = (input.name ?? "").trim().slice(0, 200);
+    if (name.length < 2) return { ok: false, error: "Ponle un nombre al diseño." };
+    const payload = layoutToPayload(input.layout);
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase.rpc("save_studio_layout", { p_space: id, p_layout: payload });
+    if (error) return { ok: false, error: dbErrorMessage(error) };
+    const notes = typeof input.notes === "string" ? input.notes.trim().slice(0, 5000) || null : null;
+    const { error: e2 } = await supabase.from("studio_spaces").update({ name, notes, ...sanitizeStyle(input.style) }).eq("id", id);
+    if (e2) return { ok: false, error: dbErrorMessage(e2) };
+    return { ok: true, savedAt: new Date().toISOString() };
+  } catch (e) {
+    if (e instanceof LayoutError) return { ok: false, error: e.message };
+    throw e;
+  }
+}
+
+/** Copia un diseño (para probar otra opción sin perder la primera). */
+export async function duplicateSpace(id: string) {
+  await requireOwner();
+  if (!isUuid(id)) return;
+  const supabase = await createSupabaseServerClient();
+  const { data: s } = await supabase.from("studio_spaces").select("*").eq("id", id).maybeSingle();
+  if (!s) return;
+  const [{ data: walls }, { data: obstacles }, { data: modules }] = await Promise.all([
+    supabase.from("studio_walls").select("*").eq("space_id", id).order("sort"),
+    supabase.from("studio_obstacles").select("*, studio_walls!inner(space_id)").eq("studio_walls.space_id", id),
+    supabase.from("studio_modules").select("*, studio_walls!inner(space_id)").eq("studio_walls.space_id", id),
+  ]);
+  const { data: copy, error } = await supabase
+    .from("studio_spaces")
+    .insert({
+      name: `${String(s.name).slice(0, 180)} (opción 2)`, room_type: s.room_type, client_id: s.client_id, project_id: s.project_id,
+      lead_id: s.lead_id, wall_color: s.wall_color, floor_color: s.floor_color, notes: s.notes,
+    })
+    .select("id")
+    .single();
+  if (error || !copy) return;
+  const wallMap = new Map((walls ?? []).map((w) => [w.id as string, crypto.randomUUID()]));
+  const p_layout = {
+    walls: (walls ?? []).map((w) => ({ ...w, id: wallMap.get(w.id) })),
+    obstacles: (obstacles ?? []).map((o) => ({ ...o, id: crypto.randomUUID(), wall_id: wallMap.get(o.wall_id) })),
+    modules: (modules ?? []).map((m) => ({ ...m, id: crypto.randomUUID(), wall_id: wallMap.get(m.wall_id) })),
+  };
+  await supabase.rpc("save_studio_layout", { p_space: copy.id, p_layout });
+  redirect(`/app/modular-studio/${copy.id}`);
+}
+
+export async function setSpaceArchived(id: string, archived: boolean) {
+  await requireOwner();
+  if (!isUuid(id)) return;
+  const supabase = await createSupabaseServerClient();
+  await supabase.from("studio_spaces").update({ archived_at: archived ? new Date().toISOString() : null }).eq("id", id);
+  refresh();
+  if (archived) redirect("/app/modular-studio");
+}
