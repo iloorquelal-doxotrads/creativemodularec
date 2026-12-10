@@ -10,6 +10,8 @@ import { requireStaff, type CurrentUser } from "@/lib/auth";
 import { getAssignableTeam, getTeam, nameMap } from "@/lib/data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { addDays, formatDate, formatDateTime, formatRange, isoDateInEcuador, mondayOf, startOfEcuadorDay, todayInEcuador } from "@/lib/dates";
+import { getMonths, getProjectFinance } from "@/lib/finance/load";
+import { formatMoney } from "@/lib/quotes/calc";
 import { hoursByPerson, isProjectFinished, isProjectLate, isTaskOverdue, projectRiskReasons, type TaskLike } from "@/lib/metrics";
 
 export const metadata = { title: "Dashboard" };
@@ -43,6 +45,12 @@ type LeadRow = { id: string; number: number; title: string; stage: string; next_
 
 async function OwnerDashboard() {
   const supabase = await createSupabaseServerClient();
+  const [months, fin, { count: pendingQuotes }] = await Promise.all([
+    getMonths(), getProjectFinance(),
+    supabase.from("quotations").select("id", { count: "exact", head: true }).eq("status", "enviada"),
+  ]);
+  const month = months.find((m) => m.month === `${todayInEcuador().slice(0, 7)}-01`);
+  const receivable = fin.filter((p) => p.status !== "cancelado").reduce((s, p) => s + p.receivable, 0);
   const today = todayInEcuador();
   const monday = mondayOf(today);
   const weekFrom = startOfEcuadorDay(monday);
@@ -107,6 +115,10 @@ async function OwnerDashboard() {
         <Stat label="Prospectos activos" value={activeLeads.length} hint={lateLeads.length ? `${lateLeads.length} con acción vencida` : undefined} tone={lateLeads.length ? "amber" : "neutral"} href="/app/prospectos" />
         <Stat label="Choques (14 días)" value={conflicts.length} tone={conflicts.length ? "amber" : "neutral"} href="/app/calendario" />
         <Stat label="Instalaciones (14 días)" value={installs.length} href="/app/calendario" />
+        <Stat label="Cobrado este mes" value={formatMoney(month ? month.collected + month.other_income : 0)} href="/app/finanzas" />
+        <Stat label="Gastos este mes" value={formatMoney(month?.expenses ?? 0)} href="/app/finanzas" />
+        <Stat label="Por cobrar" value={formatMoney(receivable)} tone={receivable > 0 ? "amber" : "neutral"} href="/app/finanzas" />
+        <Stat label="Cotizaciones enviadas" value={pendingQuotes ?? 0} hint="Esperando respuesta" href="/app/cotizaciones" />
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -218,6 +230,9 @@ async function OwnerQuickBlocks() {
           { href: "/app/clientes", icon: "👥", label: "Clientes" },
           { href: "/app/proyectos", icon: "📁", label: "Proyectos" },
           { href: "/app/calendario", icon: "📅", label: "Calendario" },
+          { href: "/app/finanzas/nuevo?tipo=cobro", icon: "💵", label: "Registrar cobro" },
+          { href: "/app/finanzas/nuevo?tipo=gasto", icon: "🧾", label: "Registrar gasto" },
+          { href: "/app/cotizaciones", icon: "📄", label: "Cotizaciones" },
         ].map((b) => (
           <Link key={b.href} href={b.href} className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-line bg-white text-base font-bold text-brand-deep shadow-sm hover:bg-blue-50">
             <span aria-hidden className="text-3xl">{b.icon}</span>{b.label}
