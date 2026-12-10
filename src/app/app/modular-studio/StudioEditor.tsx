@@ -344,6 +344,9 @@ export function StudioEditor({ space, canEdit, offline = false, links }: {
           ) : null}
           <button type="button" className={btnPrimary} onClick={() => void goTo(links?.proposal ?? `/app/modular-studio/${space.id}/propuesta`)}>📄 Propuesta para el cliente</button>
           <button type="button" className={btnSecondary} onClick={() => void goTo(links?.pieces ?? `/app/modular-studio/${space.id}/piezas`)}>Lista de piezas</button>
+          {canEdit && !offline ? (
+            <button type="button" className={btnSecondary} onClick={() => void goTo(`/app/cotizaciones/nueva?diseno=${space.id}`)}>💲 Cotizar</button>
+          ) : null}
           <button type="button" className={btnSecondary} onClick={() => void goTo(links?.assembly ?? `/app/modular-studio/${space.id}/armado`)}>Manual de armado</button>
         </div>
       </header>

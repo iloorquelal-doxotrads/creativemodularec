@@ -18,3 +18,7 @@ export function projectStatusTone(s: string): Tone {
   if (["prospecto", "diseno", "cotizacion", "esperando_aprobacion", "esperando_anticipo"].includes(s)) return "cyan";
   return "blue";
 }
+
+export function quoteStatusTone(s: string): Tone {
+  return ({ borrador: "neutral", enviada: "cyan", aprobada: "green", rechazada: "amber", anulada: "neutral", reemplazada: "neutral" } as Record<string, Tone>)[s] ?? "neutral";
+}
