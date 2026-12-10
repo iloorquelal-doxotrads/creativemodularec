@@ -147,7 +147,7 @@ async function Content({ params, searchParams }: Pick<PageProps<"/app/tareas/[id
               {!comments?.length ? <li className="text-sm text-ink-muted">Sin comentarios.</li> : null}
             </ol>
             <div className="mt-4 border-t border-line pt-4">
-              <ActionForm action={addTaskComment.bind(null, t.id)} submitLabel="Enviar" variant="secondary">
+              <ActionForm action={addTaskComment.bind(null, t.id)} submitLabel="Enviar" variant="secondary" resetOnSuccess>
                 <Select label="Tipo" name="kind" options={taskCommentKinds.list} defaultValue="comentario" hint="“Problema” y “Material necesario” le avisan a la dueña." />
                 <TextArea label="Mensaje" name="body" required maxLength={3000} />
               </ActionForm>

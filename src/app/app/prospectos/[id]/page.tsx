@@ -97,7 +97,7 @@ async function Content({ params }: { params: PageProps<"/app/prospectos/[id]">["
 
           <Card>
             <CardTitle>Historial de contacto</CardTitle>
-            <ActionForm action={addLeadActivity.bind(null, l.id)} submitLabel="Agregar al historial" variant="secondary">
+            <ActionForm action={addLeadActivity.bind(null, l.id)} submitLabel="Agregar al historial" variant="secondary" resetOnSuccess>
               <FormGrid>
                 <Select label="Tipo" name="kind" options={leadActivityKinds.list.filter((k) => k.value !== "etapa" && k.value !== "sistema")} defaultValue="nota" />
                 <Field label="Fecha" name="occurred_at" type="datetime-local" hint="Vacío = ahora" />

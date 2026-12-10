@@ -1,6 +1,6 @@
 # Arquitectura de la base de datos
 
-PostgreSQL en Supabase. Este documento es el **diseño**: las tablas se crean fase por fase con migraciones en `supabase/migrations/`. En la Fase 0 solo existe la fundación (auditoría y funciones base).
+PostgreSQL en Supabase. Este documento es el **diseño**: las tablas se crean fase por fase con migraciones en `supabase/migrations/`. Aplicadas: fundación (Fase 0) y núcleo de CreativeOS (Fase 1, `20261210024528_nucleo_creativeos.sql`).
 
 ## Principios
 
@@ -75,11 +75,12 @@ erDiagram
 
 | Área | Tablas | Fase |
 |---|---|---|
-| Usuarios y permisos | `profiles` (1 por usuario de Supabase Auth), `roles` (dueña, kitim, lusao; futuros: comercial, contabilidad, jefe de proyecto) | 1 |
+| Usuarios y permisos | `profiles` (1 por usuario de Supabase Auth), `roles` (owner, kitim, luisao; futuros: comercial, contabilidad, jefe de proyecto) | 1 |
 | CRM | `clients` (categoría, origen, WhatsApp normalizado para evitar duplicados), `leads` (etapa del embudo, **próxima acción obligatoria** si está activo), `lead_activities` | 1 |
 | Proyectos | `projects` (código `CM-AAAA-NNNN` generado por secuencia anual, estado, prioridad, fechas planificada/real), `project_stages` (historial de estados) | 1 |
 | Calendario y capacidad | `calendar_events`, `resource_bookings` (persona o recurso + rango de tiempo), `tasks`, `task_assignees` (varias personas por tarea), `task_dependencies` | 1 |
-| Avisos y documentos | `notifications`, `documents` (archivos en Supabase Storage privado) | 1 |
+| Avisos | `notifications` (creadas por disparadores: tarea asignada, tarea bloqueada/en revisión/completada, problema o material pedido, cambio de estado de proyecto, choque de horario) | 1 |
+| Documentos y fotos | `documents` (archivos en Supabase Storage privado) | 2–3 |
 | Materiales y costos | `materials`, `material_prices`, `cost_estimates`, `actual_costs` | 2 |
 | Cotizaciones | `quotations`, `quotation_versions` (precios congelados, margen usado), `quotation_items` | 2 |
 | Finanzas | `accounts` (caja, bancos), `transactions` (libro inmutable), `payments` (anticipos, abonos, saldo final), `expenses` (incluye retiros de la dueña en categoría separada) | 2 |
@@ -91,7 +92,16 @@ erDiagram
 
 ## Detección de conflictos de agenda (Fase 1)
 
-`resource_bookings` guarda `(persona, inicio, fin)`. Una consulta busca reservas que se cruzan para la misma persona (operador de rangos `&&` de PostgreSQL con índice GiST). El sistema **avisa** a la dueña; no bloquea, porque a veces hay razones válidas. Nunca promete fechas al cliente sin aprobación.
+`resource_bookings` es una vista que une tareas activas con horario y eventos, por persona. La función `schedule_conflicts(desde, hasta)` devuelve los pares que se cruzan para la misma persona (operador de rangos `&&`). Al asignar o mover una tarea, un disparador crea un aviso para la dueña.
+
+Otras reglas de la Fase 1 en la base de datos:
+- Código de proyecto `CM-AAAA-NNNN` por año (hora de Ecuador), consecutivo e inmutable.
+- Prospecto activo sin próxima acción con fecha = rechazado. Perdido sin motivo = rechazado.
+- Cliente duplicado (mismo WhatsApp o correo normalizado) = rechazado; teléfono repetido = aviso en pantalla.
+- Kitim y Luisao solo pueden cambiar estado, avance, horas reales y motivo de bloqueo de sus tareas (disparador `tasks_guard`), y no pueden cancelar.
+- Tarea recurrente completada → se crea la siguiente con las mismas personas.
+- Dependencias de tareas sin ciclos.
+- Siempre queda al menos una dueña activa. La primera se crea con `app_private.bootstrap_owner()` (ver GUIA-PRIMER-ACCESO.md). El sistema **avisa** a la dueña; no bloquea, porque a veces hay razones válidas. Nunca promete fechas al cliente sin aprobación.
 
 ## Permisos (Row Level Security) previstos
 
@@ -99,7 +109,7 @@ erDiagram
 |---|---|---|
 | Dueña | Todo | Todo (finanzas solo por asientos nuevos) |
 | Kitim | Proyectos y tareas asignadas, materiales, compras, Modular Studio | Sus tareas, solicitudes de compra, planificación modular |
-| Lusao | Proyectos y tareas asignadas, instalaciones | Sus tareas, evidencias, checklists de instalación |
+| Luisao | Proyectos y tareas asignadas, instalaciones | Sus tareas, evidencias, checklists de instalación |
 | Todos menos dueña | — | **No ven finanzas** ni márgenes |
 
 Toda autorización se verifica también en el servidor, no solo en la pantalla.

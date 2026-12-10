@@ -25,7 +25,7 @@ Al compartir la base de datos, una solicitud de cotización del sitio web se con
 | Fase | Qué se construye | Estado |
 |---|---|---|
 | 0 | Fundación: repositorio, aplicación, diseño, estructura de base de datos, documentación | ✅ Terminada |
-| 1 | Acceso seguro, roles, dashboard, clientes, prospectos, proyectos, calendario, tareas, notificaciones | Pendiente de aprobación |
+| 1 | Acceso seguro, roles, dashboard, clientes, prospectos, proyectos, calendario, tareas, notificaciones | ✅ Construida (falta publicarla en internet) |
 | 2 | Materiales, motor de costos, cotizaciones, pagos, gastos, cuentas por cobrar, rentabilidad | — |
 | 3 | Órdenes de trabajo, compras, inventario, proveedores, transporte, producción, instalación, calidad | — |
 | 4 | Sitio web completo, portafolio, formulario de cotización conectado al CRM, SEO | — |

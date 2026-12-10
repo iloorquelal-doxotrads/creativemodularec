@@ -6,7 +6,7 @@ import {
 } from "@/config/domain";
 import { navigationFor } from "@/config/navigation";
 
-const sql = readFileSync(new URL("../supabase/migrations/20261210030000_nucleo_creativeos.sql", import.meta.url), "utf8");
+const sql = readFileSync(new URL("../supabase/migrations/20261210024528_nucleo_creativeos.sql", import.meta.url), "utf8");
 
 /** Valores del check "<column> ... in (...)" que siguen a una columna dentro de una tabla. */
 function checkValues(table: string, column: string): string[] {

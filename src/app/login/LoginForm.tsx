@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { useSearchParams } from "next/navigation";
 import { signIn } from "./actions";
 import { FormFeedback } from "@/components/ui/ActionForm";
@@ -12,7 +12,15 @@ export function LoginForm() {
   const next = useSearchParams().get("next") ?? "/app";
 
   return (
-    <form action={action} className="space-y-4">
+    <form
+      action={action}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+      className="space-y-4"
+    >
       <input type="hidden" name="next" value={next} />
       <Field label="Correo" name="email" type="email" autoComplete="email" inputMode="email" required />
       <Field label="Contraseña" name="password" type="password" autoComplete="current-password" required />

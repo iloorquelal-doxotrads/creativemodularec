@@ -1,7 +1,7 @@
 /**
  * Valores del negocio que guarda la base de datos, con su texto en español
  * y su orden. Deben coincidir con los "check" de la migración
- * 20261210030000_nucleo_creativeos.sql (una prueba lo verifica).
+ * 20261210024528_nucleo_creativeos.sql (una prueba lo verifica).
  */
 
 type Option<T extends string> = { value: T; label: string };

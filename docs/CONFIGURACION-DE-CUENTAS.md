@@ -44,9 +44,7 @@ Pasos de referencia (por si hay que crear otro proyecto):
 
 ### Primera cuenta de dueña (procedimiento seguro, Fase 1)
 
-No habrá contraseñas por defecto. En la Fase 1:
-1. Tú misma creas tu usuario en **Authentication** → **Users** → **Add user** → **Create new user**, con tu correo y una contraseña que solo tú conoces.
-2. Una migración asigna el rol **Dueña** a ese correo. Yo nunca veo tu contraseña.
+No hay contraseñas por defecto. Pasos exactos en **[GUIA-PRIMER-ACCESO.md](./GUIA-PRIMER-ACCESO.md)**: tú creas tu usuario en Supabase y el procedimiento `app_private.bootstrap_owner()` lo convierte en dueña (solo funciona una vez y con un único usuario). Nadie más ve tu contraseña.
 
 ---
 

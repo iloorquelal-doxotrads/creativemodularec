@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, type ReactNode } from "react";
 import { buttonClasses } from "./Button";
 import type { FormState } from "@/lib/forms";
 
@@ -13,6 +13,8 @@ type Props = {
   className?: string;
   /** Botón a todo el ancho en el teléfono. */
   fullWidthSubmit?: boolean;
+  /** Vaciar el formulario después de guardar bien (por ejemplo, comentarios). */
+  resetOnSuccess?: boolean;
 };
 
 /**
@@ -21,11 +23,27 @@ type Props = {
  */
 export function ActionForm({
   action, children, submitLabel, pendingLabel = "Guardando…", variant = "primary", className = "", fullWidthSubmit = true,
+  resetOnSuccess = false,
 }: Props) {
   const [state, formAction, pending] = useActionState(action, {} as FormState);
+  const ref = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (state.ok && resetOnSuccess) ref.current?.reset();
+  }, [state, resetOnSuccess]);
 
   return (
-    <form action={formAction} className={`space-y-4 ${className}`} noValidate={false}>
+    <form
+      ref={ref}
+      action={formAction}
+      // Envío manual: así, si hay un error, lo escrito NO se borra.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => formAction(data));
+      }}
+      className={`space-y-4 ${className}`}
+    >
       {children}
       <FormFeedback state={state} />
       <button
