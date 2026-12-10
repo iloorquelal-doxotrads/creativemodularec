@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { templateOf } from "@/lib/studio/library";
+import { GOLD_HEX, GOLD_TRIM_MM, hasGoldTrim, isLogoPanel, isPvcPanel, PVC_COLOR, PVC_SHEET_H, PVC_SHEET_W, pvcGrid } from "@/lib/studio/pvc";
 import { PLINTH_SETBACK_MM, SLAT_GAP_MM, SLAT_WIDTH_MM, slatCount } from "@/lib/studio/pieces";
 import { roomOf } from "@/lib/studio/plan";
 import { handleColors, type Layout, type Obstacle, type SpaceStyle, type StudioModule, type Wall } from "@/lib/studio/types";
@@ -170,7 +171,23 @@ function slats(g: THREE.Group, w: number, h: number, z: number, color: string, s
   }
 }
 
-function buildModule(m: StudioModule): THREE.Group {
+/** Textura del logo (se carga una vez por imagen). */
+const logoCache = new Map<string, THREE.Texture>();
+function logoTexture(data: string | null | undefined, onReady: () => void): THREE.Texture | null {
+  if (!data || typeof document === "undefined") return null;
+  const hit = logoCache.get(data);
+  if (hit) return hit;
+  const img = new Image();
+  const tex = new THREE.Texture(img);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  img.onload = () => { tex.needsUpdate = true; onReady(); };
+  img.src = data;
+  logoCache.set(data, tex);
+  return tex;
+}
+
+function buildModule(m: StudioModule, logo: THREE.Texture | null = null): THREE.Group {
   const g = new THREE.Group();
   const tpl = templateOf(m.template);
   const w = m.width * MM, h = m.height * MM, d = m.depth * MM;
@@ -186,6 +203,46 @@ function buildModule(m: StudioModule): THREE.Group {
     for (const y of [0, h - b]) {
       add(box(w, b, b, "#334155"), 0, y, 0); add(box(w, b, b, "#334155"), 0, y, d - b);
       add(box(b, b, d, "#334155"), 0, y, 0); add(box(b, b, d, "#334155"), w - b, y, 0);
+    }
+    return g;
+  }
+  if (tpl.construction === "panel" && isLogoPanel(m) && logo) {
+    // Letras corpóreas: el logo recortado, con grosor y luz de halo opcional
+    const letters = (z: number, color: string, opacity = 1) => {
+      const mat = new THREE.MeshStandardMaterial({ map: logo, color, transparent: true, alphaTest: 0.4, opacity, roughness: 0.5 });
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      p.position.set(w / 2, h / 2, z);
+      g.add(p);
+    };
+    if (m.led) {
+      const halo = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.08, h * 1.3), new THREE.MeshBasicMaterial({ map: logo, color: "#ffd98a", transparent: true, opacity: 0.55, depthWrite: false }));
+      halo.position.set(w / 2, h / 2, 0.002);
+      g.add(halo);
+    }
+    for (let i = 0; i < 6; i++) letters(d * 0.3 + (i * d) / 10, "#6b7280");
+    letters(d * 0.3 + d * 0.6 + 0.001, "#ffffff");
+    return g;
+  }
+  if (tpl.construction === "panel" && isPvcPanel(m)) {
+    const gr = pvcGrid(m.width, m.height);
+    const sheet = box(w, h, Math.min(d, 0.006), PVC_COLOR, { surface: "marmol", edges: false, rough: 0.18 });
+    const sm = sheet.material as THREE.MeshStandardMaterial;
+    if (sm.map) { sm.map = sm.map.clone(); sm.map.repeat.set(w / (PVC_SHEET_W * MM), h / (PVC_SHEET_H * MM) * 2); sm.map.needsUpdate = true; }
+    add(sheet, 0, 0, 0);
+    if (hasGoldTrim(m)) {
+      const gold = (gw: number, gh: number) => {
+        const b = box(gw, gh, 0.004, GOLD_HEX, { edges: false, rough: 0.28 });
+        (b.material as THREE.MeshStandardMaterial).metalness = 0.9;
+        return b;
+      };
+      const tw = GOLD_TRIM_MM * MM;
+      for (const x of gr.xJoints) add(gold(tw, h), x * MM - tw / 2, 0, 0.006);
+      for (const y of gr.yJoints) add(gold(w, tw), 0, y * MM - tw / 2, 0.006);
+    }
+    if (m.led) {
+      const halo = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.12, h + 0.12), new THREE.MeshBasicMaterial({ color: "#ffe9b0", transparent: true, opacity: 0.35 }));
+      halo.position.set(w / 2, h / 2, 0.001);
+      g.add(halo);
     }
     return g;
   }
@@ -507,6 +564,7 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
       content.add(g);
     }
 
+    const logoTex = logoTexture(style.logo, () => stateRef.current?.render());
     const wallById = new Map(layout.walls.map((w) => [w.id, w]));
     for (const m of layout.modules) {
       const wall = wallById.get(m.wallId);
@@ -515,7 +573,7 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
       const g = new THREE.Group();
       g.position.copy(f.origin);
       g.rotation.y = f.angle;
-      const mg = buildModule(m);
+      const mg = buildModule(m, logoTex);
       mg.position.set(m.x * MM, m.y * MM, m.offset * MM);
       mg.userData.moduleId = m.id;
       if (m.id === selectedId) {

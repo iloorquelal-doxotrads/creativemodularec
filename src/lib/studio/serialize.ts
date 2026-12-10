@@ -1,4 +1,5 @@
 import { DEFAULT_BOARD_MM } from "./library";
+import { isLogoData } from "./pvc";
 import { DEFAULT_HANDLE_COLOR, isHandleColor, obstacleKinds, wallSides, type Layout, type Obstacle, type SpaceStyle, type StudioModule, type Wall } from "./types";
 
 /** Conversión entre filas de la base de datos y el diseño en pantalla. */
@@ -176,5 +177,6 @@ export function sanitizeStyle(input: unknown) {
   return {
     wall_color: color(s.wallColor, defaultStyle.wallColor),
     floor_color: color(s.floorColor, defaultStyle.floorColor),
+    logo_data: isLogoData(s.logo) ? s.logo : null,
   };
 }

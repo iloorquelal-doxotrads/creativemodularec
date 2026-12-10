@@ -119,7 +119,12 @@ export type StudioModule = {
   notes: string | null;
 };
 
-export type SpaceStyle = { wallColor: string; floorColor: string };
+export type SpaceStyle = {
+  wallColor: string;
+  floorColor: string;
+  /** Logo del cliente (PNG en base64, pequeño). Se muestra en los paneles marcados con "logo del cliente". */
+  logo?: string | null;
+};
 
 export type Layout = {
   walls: Wall[];

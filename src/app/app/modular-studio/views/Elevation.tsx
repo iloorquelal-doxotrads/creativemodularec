@@ -1,4 +1,5 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
+import { GOLD_HEX, GOLD_TRIM_MM, hasGoldTrim, isLogoPanel, isPvcPanel, pvcGrid } from "@/lib/studio/pvc";
 import { templateOf } from "@/lib/studio/library";
 import type { Layout, Obstacle, StudioModule, Wall } from "@/lib/studio/types";
 import { cm, usableHeight, usableWidth } from "@/lib/studio/units";
@@ -22,6 +23,8 @@ type Props = {
   showDimensions?: boolean;
   /** No dibujar lo que está separado de la pared (islas, mostradores al centro). */
   onlyOnWall?: boolean;
+  /** Logo del cliente (se dibuja en los paneles marcados con logo). */
+  logo?: string | null;
 };
 
 const pointLetters: Partial<Record<Obstacle["kind"], string>> = {
@@ -29,7 +32,7 @@ const pointLetters: Partial<Record<Obstacle["kind"], string>> = {
 };
 
 export function Elevation({
-  wall, layout, numbers, wallColor = "#f1f5f9", selectedId, errorIds, onSelect, onPointerDownItem, className = "", showDimensions = true, onlyOnWall = false,
+  wall, layout, numbers, wallColor = "#f1f5f9", logo = null, selectedId, errorIds, onSelect, onPointerDownItem, className = "", showDimensions = true, onlyOnWall = false,
 }: Props) {
   const W = usableWidth(wall);
   const H = usableHeight(wall);
@@ -86,7 +89,7 @@ export function Elevation({
       {/* Módulos (los separados de la pared se dibujan primero, detrás) */}
       {mods.map((m) => (
         <ModuleShape
-          key={m.id} m={m} Y={Y} fs={fs} n={numbers.get(m.id) ?? 0}
+          key={m.id} m={m} Y={Y} fs={fs} n={numbers.get(m.id) ?? 0} logo={logo}
           selected={selectedId === m.id} error={errorIds?.has(m.id) ?? false} interactive={interactive}
           onClick={onSelect ? () => onSelect("module", m.id) : undefined}
           onPointerDown={onPointerDownItem ? (e) => onPointerDownItem(e, "module", m.id, e.currentTarget.ownerSVGElement!) : undefined}
@@ -202,7 +205,7 @@ function ObstacleShape({ o, Y, fs, hatch, selected, interactive, onClick, onPoin
   );
 }
 
-function ModuleShape({ m, Y, fs, n, selected, error, interactive, onClick, onPointerDown }: { m: StudioModule; Y: (y: number) => number; fs: number; n: number; selected: boolean; error: boolean } & ShapeEvents) {
+function ModuleShape({ m, Y, fs, n, selected, error, interactive, onClick, onPointerDown, logo }: { m: StudioModule; Y: (y: number) => number; fs: number; n: number; selected: boolean; error: boolean; logo?: string | null } & ShapeEvents) {
   const tpl = templateOf(m.template);
   const x = m.x, y = Y(m.y + m.height), w = m.width, h = m.height;
   const t = Math.max(m.board, fs * 0.15);
@@ -218,7 +221,18 @@ function ModuleShape({ m, Y, fs, n, selected, error, interactive, onClick, onPoi
       <line key="m" x1={x} y1={y + h * 0.5} x2={x + w} y2={y + h * 0.5} stroke="#334155" strokeWidth={bar * 0.7} />,
     );
   } else {
+    if (tpl.construction === "panel" && isLogoPanel(m) && logo) {
+      els.push(<image key="logo" href={logo} x={x} y={y} width={w} height={h} preserveAspectRatio="xMidYMid meet" />);
+      els.push(<rect key="logo-box" x={x} y={y} width={w} height={h} fill="none" stroke="#94a3b8" strokeWidth={fs * 0.03} strokeDasharray={`${fs * 0.2} ${fs * 0.15}`} />);
+    } else
     els.push(<rect key="body" x={x} y={y} width={w} height={h} fill={m.color} stroke="#334155" strokeWidth={fs * 0.08} />);
+    if (tpl.construction === "panel" && isPvcPanel(m)) {
+      const g = pvcGrid(m.width, m.height);
+      const color = hasGoldTrim(m) ? GOLD_HEX : "#94a3b8";
+      const sw = hasGoldTrim(m) ? Math.max(GOLD_TRIM_MM, fs * 0.1) : fs * 0.05;
+      g.xJoints.forEach((jx, i) => els.push(<line key={`pj${i}`} x1={x + jx} x2={x + jx} y1={y} y2={y + h} stroke={color} strokeWidth={sw} />));
+      g.yJoints.forEach((jy, i) => els.push(<line key={`ph${i}`} x1={x} x2={x + w} y1={y + h - jy} y2={y + h - jy} stroke={color} strokeWidth={sw} />));
+    }
     if (tpl.construction === "caja" || tpl.construction === "caja_baja") {
       // Interior visible cuando no hay puertas: repisas y divisiones
       const innerX = x + t, innerW = w - 2 * t;

@@ -1,6 +1,7 @@
 import { templateOf } from "./library";
 import { hingesPerDoor, modulePieces, slatCount, SLAT_GAP_MM, type HardwareItem, type Piece } from "./pieces";
 import type { Layout, StudioModule } from "./types";
+import { hasGoldTrim, isLogoPanel, isPvcPanel, pvcGrid } from "./pvc";
 import { cm } from "./units";
 import { moduleNumbers } from "./validate";
 
@@ -56,6 +57,28 @@ export function moduleSteps(m: StudioModule): { steps: string[]; warnings: strin
     steps.push("Suelda primero el marco de abajo y el de arriba; luego los parantes. Revisa que las diagonales midan igual.");
     steps.push("Pule las soldaduras, limpia y aplica fondo anticorrosivo y pintura.");
     warnings.push("Definir perfiles y espesores con Luisao antes de comprar.");
+    return { steps, warnings };
+  }
+
+  if (tpl.construction === "panel" && isLogoPanel(m)) {
+    steps.push(`Pide el logo en archivo vectorial (AI, PDF o SVG) e imprímelo a escala real: ${cm(m.width)} × ${cm(m.height)} cm.`);
+    steps.push("Corta las letras en el tablero con CNC (o caladora siguiendo la plantilla). Lija y sella los cantos.");
+    steps.push("Presenta las letras en la pared con la plantilla y marca con nivel dónde van los separadores.");
+    if (m.led) steps.push("Pega la cinta LED por detrás de las letras, a 1 cm del borde, para que la luz salga como halo sobre la pared. Lleva el cable por un hueco detrás de una letra.");
+    steps.push("Fija los separadores a la pared y luego las letras a los separadores (quedan a unos 3 cm de la pared).");
+    warnings.push("El logo de la propuesta está reconstruido desde un render: para cortar hace falta el archivo original del cliente.");
+    return { steps, warnings };
+  }
+
+  if (tpl.construction === "panel" && isPvcPanel(m)) {
+    const g = pvcGrid(m.width, m.height);
+    steps.push("Revisa que la pared esté limpia, seca y pareja. Si tiene huecos o desniveles, resánalos antes.");
+    steps.push(`Marca con nivel el contorno del panel (${cm(m.width)} × ${cm(m.height)} cm)${g.xJoints.length ? ` y las uniones verticales a ${g.xJoints.map((x) => `${cm(x)} cm`).join(", ")} desde la izquierda` : ""}${g.yJoints.length ? ` y horizontales a ${g.yJoints.map((y) => `${cm(y)} cm`).join(", ")} desde abajo` : ""}.`);
+    steps.push(`Corta ${g.sheets === 1 ? "la lámina" : `las ${g.sheets} láminas`} de 1,20 × 2,40 m a ${cm(g.pieceW)} × ${cm(g.pieceH)} cm con cuchilla o sierra de diente fino. Cuida que las vetas sigan la misma dirección.`);
+    steps.push("Pega cada lámina con adhesivo para PVC en cordones verticales. Empieza por un lado y presiona con un rodillo o un paño, de arriba hacia abajo, para sacar el aire.");
+    if (hasGoldTrim(m)) steps.push("Cuando el adhesivo seque, pega los apliques dorados sobre las uniones, rectos con el nivel. Corta las puntas a escuadra para que no se vean filos.");
+    if (m.led) steps.push("Pega la cinta LED por detrás del contorno o en un perfil, y deja el cable hacia el punto de corriente más cercano.");
+    steps.push("Retira el plástico protector de las láminas al final, cuando ya no haya trabajos de polvo cerca.");
     return { steps, warnings };
   }
 

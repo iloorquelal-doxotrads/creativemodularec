@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { libraryGroups, moduleLibrary, templateOf, type ModuleTemplate } from "@/lib/studio/library";
 import { handleColors, obstacleKinds, wallSides, type HandleColor, type Obstacle, type ObstacleKind, type SpaceStyle, type StudioModule, type Wall } from "@/lib/studio/types";
+import { GOLD_TRIM_FINISH, hasGoldTrim, isLogoPanel, isPvcPanel, LOGO_FINISH, LOGO_MAX_CHARS, PVC_COLOR, PVC_MATERIAL, pvcGrid } from "@/lib/studio/pvc";
 import { cm } from "@/lib/studio/units";
 import { CmField, ColorPicker, Stepper, TextInput } from "./Inputs";
 
@@ -125,7 +126,35 @@ export function ModulePanel({
       ) : null}
 
       {box ? <Toggle checked={m.led} onChange={(v) => onChange({ led: v })} label="Luz LED en repisas" /> : null}
-      {box || tpl.construction === "panel" ? (
+      {tpl.construction === "panel" ? (
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-medium">Material del panel</legend>
+          <div className="grid grid-cols-2 gap-1.5">
+            {[
+              { pvc: false, label: "Melamina" },
+              { pvc: true, label: "Lámina PVC mármol" },
+            ].map((o) => (
+              <button key={o.label} type="button" aria-pressed={isPvcPanel(m) === o.pvc}
+                onClick={() => onChange(o.pvc
+                  ? { material: PVC_MATERIAL, frontColor: PVC_COLOR, color: PVC_COLOR, slats: false }
+                  : { material: "Melamina", finish: null })}
+                className={`min-h-11 rounded-xl border px-2 text-sm font-semibold ${isPvcPanel(m) === o.pvc ? "border-brand-blue bg-blue-50 text-brand-deep" : "border-line bg-white"}`}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+          {isPvcPanel(m) ? (
+            <p className="mt-1 text-xs text-ink-muted">Láminas de 1,20 × 2,40 m: {pvcGrid(m.width, m.height).sheets} lámina(s) para este panel.</p>
+          ) : null}
+        </fieldset>
+      ) : null}
+      {tpl.construction === "panel" && !isPvcPanel(m) ? (
+        <Toggle checked={isLogoPanel(m)} onChange={(v) => onChange(v ? { finish: LOGO_FINISH, slats: false } : { finish: null })} label="Lleva el logo del cliente (letras corpóreas)" />
+      ) : null}
+      {tpl.construction === "panel" && isPvcPanel(m) ? (
+        <Toggle checked={hasGoldTrim(m)} onChange={(v) => onChange({ finish: v ? GOLD_TRIM_FINISH : null })} label="Apliques dorados en las uniones" />
+      ) : null}
+      {box || (tpl.construction === "panel" && !isPvcPanel(m)) ? (
         <Toggle checked={m.slats} onChange={(v) => onChange({ slats: v })} label={box ? "Frente ranurado (listones)" : "Panel ranurado (listones)"} />
       ) : null}
       {box && (m.doors > 0 || m.drawers > 0) ? (
@@ -320,6 +349,7 @@ export function StylePanel({ style, onChange, notes, onNotes }: { style: SpaceSt
     <div className="space-y-4">
       <ColorPicker label="Color de las paredes" value={style.wallColor} used={["#f1f5f9", "#e2e8f0"]} onChange={(c) => onChange({ ...style, wallColor: c })} />
       <ColorPicker label="Color del piso" value={style.floorColor} used={["#d9dee5", "#e7e5e4"]} onChange={(c) => onChange({ ...style, floorColor: c })} />
+      <LogoPicker logo={style.logo ?? null} onChange={(logo) => onChange({ ...style, logo })} />
       <TextInput label="Notas del diseño (salen en la propuesta)" value={notes} multiline maxLength={5000} onChange={onNotes} placeholder="Ej.: Se respetan los colores del cliente. Iluminación LED en exhibidores." />
     </div>
   );
@@ -331,5 +361,58 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-5 w-5 accent-[var(--color-brand-blue)]" />
       {label}
     </label>
+  );
+}
+
+/** Reduce la imagen a un PNG pequeño (máx. 900 px) para guardarla con el diseño. */
+async function toSmallPng(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, fail) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => fail(new Error("No se pudo abrir la imagen."));
+      i.src = url;
+    });
+    for (const max of [900, 700, 500, 350]) {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.max(1, Math.round(img.width * k));
+      cv.height = Math.max(1, Math.round(img.height * k));
+      cv.getContext("2d")!.drawImage(img, 0, 0, cv.width, cv.height);
+      const data = cv.toDataURL("image/png");
+      if (data.length <= LOGO_MAX_CHARS) return data;
+    }
+    throw new Error("La imagen es muy pesada. Prueba con un PNG más simple.");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function LogoPicker({ logo, onChange }: { logo: string | null; onChange: (logo: string | null) => void }) {
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div>
+      <p className="mb-1.5 text-sm font-medium">Logo del cliente</p>
+      {logo ? (
+        <div className="flex items-center gap-3 rounded-xl border border-line bg-white p-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logo} alt="Logo del cliente" className="h-12 max-w-[60%] object-contain" />
+          <button type="button" onClick={() => onChange(null)} className="ml-auto min-h-11 rounded-lg px-3 text-sm font-semibold text-danger hover:bg-red-50">Quitar</button>
+        </div>
+      ) : null}
+      <label className="mt-2 flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-dashed border-brand-blue px-4 text-sm font-semibold text-brand-blue hover:bg-blue-50">
+        {logo ? "Cambiar logo" : "Subir logo (PNG o JPG)"}
+        <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only"
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (!f) return;
+            try { setError(null); onChange(await toSmallPng(f)); } catch (err) { setError(err instanceof Error ? err.message : "No se pudo usar la imagen."); }
+          }} />
+      </label>
+      <p className="mt-1 text-xs text-ink-muted">Mejor en PNG con fondo transparente. Sale en los paneles marcados con &quot;Lleva el logo del cliente&quot;.</p>
+      {error ? <p className="mt-1 text-xs text-danger">{error}</p> : null}
+    </div>
   );
 }

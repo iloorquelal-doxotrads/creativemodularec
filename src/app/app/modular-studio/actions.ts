@@ -117,7 +117,7 @@ export async function duplicateSpace(id: string) {
     .from("studio_spaces")
     .insert({
       name: `${String(s.name).slice(0, 180)} (opción 2)`, room_type: s.room_type, client_id: s.client_id, project_id: s.project_id,
-      lead_id: s.lead_id, wall_color: s.wall_color, floor_color: s.floor_color, notes: s.notes,
+      lead_id: s.lead_id, wall_color: s.wall_color, floor_color: s.floor_color, logo_data: s.logo_data ?? null, notes: s.notes,
     })
     .select("id")
     .single();
