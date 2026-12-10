@@ -146,3 +146,43 @@ export async function deleteTask(id: string) {
   await supabase.from("tasks").delete().eq("id", id);
   redirect(data?.project_id ? `/app/proyectos/${data.project_id}` : "/app/tareas");
 }
+
+/** Botones grandes del teléfono: "Empecé" y "Terminé". */
+export async function quickTaskStatus(id: string, status: "en_progreso" | "completada"): Promise<FormState> {
+  try {
+    await requireStaff();
+    if (!isUuid(id)) throw new FormError("Tarea no válida.");
+    if (status !== "en_progreso" && status !== "completada") throw new FormError("Estado no válido.");
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("tasks")
+      .update({ status, blocked_reason: null })
+      .eq("id", id)
+      .select("id");
+    if (error) throw new FormError(dbErrorMessage(error));
+    if (!data?.length) throw new FormError("Solo las personas asignadas pueden actualizar esta tarea.");
+  } catch (e) {
+    return toFormState(e);
+  }
+  refresh();
+  return { ok: true, message: status === "completada" ? "¡Listo! Tarea terminada." : "Anotado: empezaste la tarea." };
+}
+
+/** "Tengo un problema" / "Falta material": bloquea la tarea y avisa a los dueños. */
+export async function reportTaskProblem(id: string, _prev: FormState, form: FormData): Promise<FormState> {
+  try {
+    const user = await requireStaff();
+    if (!isUuid(id)) throw new FormError("Tarea no válida.");
+    const kind = oneOf(form, "kind", ["problema", "material_necesario"] as const, "problema");
+    const body = requiredText(form, "body", "Qué pasó", 1000);
+    const supabase = await createSupabaseServerClient();
+    const { error: cErr } = await supabase.from("task_comments").insert({ task_id: id, kind, body, created_by: user.id });
+    if (cErr) throw new FormError(dbErrorMessage(cErr));
+    const { error } = await supabase.from("tasks").update({ status: "bloqueada", blocked_reason: body }).eq("id", id);
+    if (error) throw new FormError(dbErrorMessage(error));
+  } catch (e) {
+    return toFormState(e);
+  }
+  refresh();
+  return { ok: true, message: "Enviado. Los dueños ya recibieron el aviso." };
+}
