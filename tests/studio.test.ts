@@ -15,7 +15,7 @@ function wall(p: Partial<Wall> = {}): Wall {
 function mod(p: Partial<StudioModule> = {}): StudioModule {
   return {
     id: uid(100), wallId: uid(1), template: "cocina_bajo", label: "Bajo", x: 0, y: 100, width: 600, height: 720, depth: 560, offset: 0,
-    color: "#ffffff", frontColor: "#ffffff", topColor: null, board: 18, back: 4, doors: 2, drawers: 0, shelves: 1, divisions: 0, led: false,
+    color: "#ffffff", frontColor: "#ffffff", topColor: null, board: 18, back: 4, doors: 2, drawers: 0, shelves: 1, divisions: 0, led: false, slats: false, handleless: false,
     material: "Melamina blanca", finish: null, hardwareNotes: null, notes: null, ...p,
   };
 }
@@ -192,5 +192,26 @@ describe("Modular Studio: pasillos", () => {
     expect(minAisle(layout({ walls, modules: [lateral, apoyo] }))).toBe(600);
     const torre = mod({ id: uid(103), x: 400, width: 600, depth: 400, offset: 1 });
     expect(minAisle(layout({ walls, modules: [lateral, apoyo, torre] }))).toBeNull();
+  });
+});
+
+describe("Modular Studio: manual de armado y opciones modernas", () => {
+  it("frente ranurado suma listones y sin jaladeras cambia tiradores por push", async () => {
+    const { modulePieces, slatCount } = await import("@/lib/studio/pieces");
+    const m = mod({ template: "exhibidor_bajo", width: 1000, slats: true, handleless: true, doors: 2 });
+    const r = modulePieces(m);
+    expect(r.pieces.find((p) => p.name.startsWith("Listón de frente"))?.qty).toBe(slatCount(1000));
+    expect(r.hardware.some((h) => h.name.startsWith("Expulsores push"))).toBe(true);
+    expect(r.hardware.some((h) => h.name.startsWith("Tiradores"))).toBe(false);
+    expect(r.pieces.some((p) => p.name === "Zócalo")).toBe(true);
+  });
+  it("agrupa muebles iguales y avisa anclar los altos", async () => {
+    const { assemblyGroups } = await import("@/lib/studio/assembly");
+    const alto = { template: "exhibidor_pared", height: 2200, doors: 0, shelves: 5 };
+    const l = layout({ modules: [mod({ id: uid(101), x: 0, ...alto }), mod({ id: uid(102), x: 700, ...alto }), mod({ id: uid(103), x: 1400 })] });
+    const g = assemblyGroups(l);
+    expect(g).toHaveLength(2);
+    expect(g[0].numbers).toHaveLength(2);
+    expect(g[0].warnings.join(" ")).toMatch(/anclarlo/);
   });
 });

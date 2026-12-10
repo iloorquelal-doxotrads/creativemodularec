@@ -1,0 +1,155 @@
+import { templateOf } from "./library";
+import { hingesPerDoor, modulePieces, slatCount, SLAT_GAP_MM, type HardwareItem, type Piece } from "./pieces";
+import type { Layout, StudioModule } from "./types";
+import { cm } from "./units";
+import { moduleNumbers } from "./validate";
+
+/**
+ * Manual de armado (guía GENERAL) para cada mueble del diseño.
+ * Los pasos salen de cómo está construido el mueble (caja, panel, repisa…),
+ * de sus puertas, cajones, repisas, luz LED, listones y si va sin jaladeras.
+ * Cada taller tiene su método: es una guía para que nadie se salte un paso,
+ * no reemplaza la experiencia de Kitim y Luisao.
+ */
+
+export type AssemblyGroup = {
+  /** Números de los módulos iguales que usan estos mismos pasos. */
+  numbers: number[];
+  module: StudioModule;
+  pieces: Piece[];
+  hardware: HardwareItem[];
+  steps: string[];
+  /** Avisos importantes (seguridad o algo a confirmar). */
+  warnings: string[];
+};
+
+export const generalTools = [
+  "Flexómetro y escuadra",
+  "Taladro atornillador con brocas de 3, 5 y 8 mm",
+  "Broca de cazoleta de 35 mm (bisagras)",
+  "Nivel de burbuja",
+  "Prensas (sargentos)",
+  "Tornillos para melamina (confirmat 7 × 50 mm o tornillo 4 × 40 mm)",
+  "Tarugos (tacos) y tornillos para pared",
+  "Plancha o pegadora de canto",
+];
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+function groupKey(m: StudioModule): string {
+  return [m.template, m.width, m.height, m.depth, m.board, m.back, m.doors, m.drawers, m.shelves, m.divisions,
+    m.led, m.slats, m.handleless, m.y >= 50 && m.y <= 200, m.y >= 1000, m.offset > 0, m.material ?? ""].join("|");
+}
+
+export function moduleSteps(m: StudioModule): { steps: string[]; warnings: string[] } {
+  const tpl = templateOf(m.template);
+  const steps: string[] = [];
+  const warnings: string[] = [];
+  const onFloor = m.y >= 50 && m.y <= 200;
+  const hanging = m.y >= 1000;
+  const tall = m.height >= 1500 && !hanging;
+
+  steps.push("Revisa que estén todas las piezas de la lista y márcalas con lápiz con el número del mueble.");
+
+  if (tpl.construction === "metal") {
+    steps.push("Corta los perfiles según el plano y revisa escuadra antes de soldar.");
+    steps.push("Suelda primero el marco de abajo y el de arriba; luego los parantes. Revisa que las diagonales midan igual.");
+    steps.push("Pule las soldaduras, limpia y aplica fondo anticorrosivo y pintura.");
+    warnings.push("Definir perfiles y espesores con Luisao antes de comprar.");
+    return { steps, warnings };
+  }
+
+  if (tpl.construction === "panel") {
+    steps.push("Pega canto en los bordes que quedan a la vista.");
+    if (m.slats) {
+      steps.push(`Marca en el panel la posición de los ${slatCount(m.width)} listones, con ${cm(SLAT_GAP_MM)} cm entre cada uno. Usa un taco de ${cm(SLAT_GAP_MM)} cm como plantilla para que todos queden iguales.`);
+      steps.push("Pega cada listón con cola y atorníllalo por detrás del panel (tornillo más corto que el espesor total, para que no salga al frente).");
+    }
+    if (m.led) steps.push("Pega la cinta LED por detrás, a 3 cm del borde, para que la luz salga de contorno. Deja el cable hacia el punto de corriente más cercano.");
+    if (m.offset > 0) steps.push(`Este panel va separado ${cm(m.offset)} cm de la pared (forra una columna): fija primero listones de soporte a la columna y luego atornilla el panel a esos listones.`);
+    else steps.push("Fija en la pared un listón de colgar (corte a 45°) bien nivelado y cuelga el panel. Asegura abajo con 2 tornillos ocultos.");
+    return { steps, warnings };
+  }
+
+  if (tpl.construction === "repisa") {
+    steps.push("Pega canto en los bordes a la vista.");
+    steps.push(`Marca la altura en la pared con nivel (${cm(m.y)} cm desde el piso) y fija los soportes ocultos con tarugos.`);
+    steps.push("Perfora el canto de atrás de la repisa a la medida de los soportes y deslízala hasta que quede pegada a la pared.");
+    if (m.led) steps.push("Pega la cinta LED por debajo, cerca del borde de adelante, y lleva el cable pegado a la pared.");
+    return { steps, warnings };
+  }
+
+  if (tpl.construction === "escritorio") {
+    steps.push("Pega canto en los bordes a la vista.");
+    steps.push("Une los dos costados al faldón con tornillos y revisa escuadra.");
+    steps.push("Coloca el tablero encima y atorníllalo desde abajo con escuadras metálicas.");
+    return { steps, warnings };
+  }
+
+  // Cajas
+  steps.push("Pega canto en todos los bordes que quedan a la vista (frentes, repisas y bordes de adelante de la caja).");
+  const drill: string[] = [];
+  if (m.shelves > 0) drill.push("los huecos de los soportes de repisa en los laterales (5 mm)");
+  if (m.doors > 0) drill.push(`las cazoletas de las bisagras en las puertas (35 mm, ${plural(hingesPerDoor(m.height), "bisagra", "bisagras")} por puerta aprox.)`);
+  if (m.drawers > 0) drill.push("las líneas de las correderas en los laterales");
+  if (drill.length) steps.push(`Antes de armar, perfora ${drill.join(", ")}. Es más fácil con las piezas sueltas.`);
+  steps.push(tpl.construction === "caja_baja"
+    ? "Une el piso y los 2 listones de arriba entre los dos laterales, con 3 tornillos por unión."
+    : "Une el piso y el techo entre los dos laterales, con 3 tornillos por unión.");
+  steps.push("Revisa escuadra: mide las dos diagonales de la caja; deben medir igual. Si no, empuja la esquina larga hasta igualarlas.");
+  if (m.divisions > 0) steps.push(`Coloca ${plural(m.divisions, "la división", "las divisiones")} con tornillos desde el piso y el techo.`);
+  if (m.back > 0) steps.push("Clava o grapa el fondo atrás, empezando por una esquina. El fondo mantiene la caja a escuadra.");
+  if (m.led) steps.push("Antes de poner las repisas, pasa el cable del LED por una perforación de 8 mm en el fondo. Usa perfil de aluminio con difusor para que la luz se vea pareja.");
+  if (m.shelves > 0) steps.push(`Pon los soportes y ${plural(m.shelves * (m.divisions + 1), "la repisa", "las repisas")}.`);
+  if (m.led) steps.push("Pega la cinta LED bajo el techo y bajo cada repisa, cerca del borde de adelante. Prueba que encienda antes de instalar.");
+  if (onFloor) steps.push(`Atornilla las patas regulables debajo de la caja${m.led ? " y pega la cinta LED en la parte de abajo del zócalo, mirando al piso" : ""}. El zócalo se pone al final con clips, metido 5 cm hacia atrás.`);
+  if (m.drawers > 0) {
+    steps.push(`Arma ${plural(m.drawers, "el cajón", "los cajones")} (laterales, frente y trasera interior, fondo) y revisa escuadra.`);
+    steps.push("Atornilla las correderas a la caja y al cajón. Mete el cajón y prueba que corra suave.");
+    steps.push("Coloca el frente de cada cajón dejando 3 mm de luz entre frentes. Regula con los tornillos de la corredera.");
+  }
+  if (m.doors > 0) steps.push("Coloca las bisagras en las puertas, cuelga las puertas y regúlalas hasta que la luz de 3 mm quede pareja.");
+  if (m.slats) {
+    steps.push(`Pega y atornilla por detrás los ${slatCount(m.width)} listones del frente, con ${cm(SLAT_GAP_MM)} cm de separación (usa un taco como plantilla).`);
+    if (m.doors + m.drawers === 0) steps.push("Si no lleva puertas al frente, primero atornilla el frente fijo a la caja y luego los listones encima.");
+  }
+  if (m.doors + m.drawers > 0) {
+    steps.push(m.handleless
+      ? "Coloca los expulsores push (uno por puerta o cajón) y regúlalos para que abran con un toque y cierren al ras."
+      : "Coloca los tiradores a la misma altura en todos los muebles (usa una plantilla).");
+  }
+  if (tpl.top) steps.push(`Coloca la cubierta encima: fíjala desde dentro con escuadras y tornillos cortos.${/m[aá]rmol/i.test(m.material ?? "") ? " Protege la cara de la cubierta con cartón mientras trabajas." : ""}`);
+  if (m.offset > 0 && onFloor) steps.push(`Este mueble va suelto en el local, a ${cm(m.offset)} cm de la pared. Nivélalo con las patas y fíjalo al piso con 2 escuadras ocultas para que no se mueva.`);
+  else if (hanging) steps.push("Fija en la pared los colgadores a la altura marcada (con nivel). Cuelga el mueble y aprieta los tornillos de regulación.");
+  else steps.push("En el local: nivela con las patas, une con tornillos los muebles vecinos y ancla el mueble a la pared.");
+  if (tall) warnings.push("Mueble alto: anclarlo SIEMPRE a la pared para que no se vuelque.");
+  if (m.led) warnings.push("Conectar el LED con la corriente cortada. La fuente debe quedar ventilada y fácil de alcanzar.");
+  return { steps, warnings };
+}
+
+export function assemblyGroups(layout: Layout): AssemblyGroup[] {
+  const nums = moduleNumbers(layout);
+  const sorted = [...layout.modules].sort((a, b) => (nums.get(a.id) ?? 0) - (nums.get(b.id) ?? 0));
+  const groups = new Map<string, AssemblyGroup>();
+  for (const m of sorted) {
+    const n = nums.get(m.id) ?? 0;
+    const key = groupKey(m);
+    const g = groups.get(key);
+    if (g) { g.numbers.push(n); continue; }
+    const { pieces, hardware } = modulePieces(m, n);
+    const { steps, warnings } = moduleSteps(m);
+    groups.set(key, { numbers: [n], module: m, pieces, hardware, steps, warnings });
+  }
+  return [...groups.values()];
+}
+
+/** Orden recomendado para instalar todo en el local. */
+export const installOrder = [
+  "Marca en el piso y las paredes dónde va cada mueble (usa la planta). Revisa tomacorrientes y luces existentes: no se mueven.",
+  "Instala primero los muebles de piso pegados a la pared: nivelados, unidos entre sí y anclados.",
+  "Luego las torres y muebles altos, siempre anclados a la pared.",
+  "Después los nichos y muebles colgados, con nivel.",
+  "Paneles, forros de columna y repisas flotantes.",
+  "Al final la isla o mostrador del centro, revisando que queden los pasos libres de la planta.",
+  "Conecta las luces LED (con la corriente cortada), pon los zócalos y limpia todo.",
+];

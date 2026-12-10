@@ -107,6 +107,10 @@ export type StudioModule = {
   divisions: number;
   /** Lleva luz LED (cinta) bajo repisas o techo del mueble. */
   led: boolean;
+  /** Frente con listones verticales (ranurado), en melamina. */
+  slats: boolean;
+  /** Sin jaladeras: puertas y cajones con apertura push (toque). */
+  handleless: boolean;
   material: string | null;
   finish: string | null;
   hardwareNotes: string | null;

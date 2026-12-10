@@ -3,7 +3,9 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { templateOf } from "@/lib/studio/library";
+import { PLINTH_SETBACK_MM, SLAT_GAP_MM, SLAT_WIDTH_MM, slatCount } from "@/lib/studio/pieces";
 import { roomOf } from "@/lib/studio/plan";
 import type { Layout, Obstacle, SpaceStyle, StudioModule, Wall } from "@/lib/studio/types";
 import { usableHeight } from "@/lib/studio/units";
@@ -37,19 +39,102 @@ function wallFrame(wall: Wall, room: { width: number; depth: number }) {
   }
 }
 
-function box(w: number, h: number, d: number, color: string, opts: { opacity?: number; edges?: boolean } = {}) {
+type Surface = "liso" | "madera" | "marmol" | "piso";
+type BoxOpts = { opacity?: number; edges?: boolean; surface?: Surface; emissive?: string; glow?: number; rough?: number };
+
+/** Texturas dibujadas en el navegador (sin archivos): veta de madera, mármol y porcelanato. */
+const textureCache = new Map<string, THREE.Texture>();
+function shade(hex: string, f: number): string {
+  const c = new THREE.Color(hex);
+  c.multiplyScalar(f);
+  return `#${c.getHexString()}`;
+}
+function surfaceTexture(kind: Exclude<Surface, "liso">, color: string): THREE.Texture | null {
+  if (typeof document === "undefined") return null;
+  const key = `${kind}|${color}`;
+  const hit = textureCache.get(key);
+  if (hit) return hit;
+  const size = 512;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = size;
+  const g = cv.getContext("2d");
+  if (!g) return null;
+  g.fillStyle = color;
+  g.fillRect(0, 0, size, size);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  if (kind === "madera") {
+    for (let i = 0; i < 70; i++) {
+      const y = rnd() * size;
+      g.strokeStyle = shade(color, 0.78 + rnd() * 0.12);
+      g.globalAlpha = 0.35 + rnd() * 0.4;
+      g.lineWidth = 0.6 + rnd() * 2.2;
+      g.beginPath();
+      g.moveTo(0, y);
+      for (let x = 0; x <= size; x += 32) g.lineTo(x, y + Math.sin(x / 90 + i) * (2 + rnd() * 3));
+      g.stroke();
+    }
+  } else if (kind === "marmol") {
+    for (let i = 0; i < 14; i++) {
+      g.strokeStyle = i % 3 ? "#b9b4ad" : "#9e9890";
+      g.globalAlpha = 0.18 + rnd() * 0.3;
+      g.lineWidth = 0.5 + rnd() * 1.8;
+      g.beginPath();
+      let x = rnd() * size, y = 0;
+      g.moveTo(x, y);
+      while (y < size) { x += (rnd() - 0.5) * 60; y += 20 + rnd() * 30; g.lineTo(x, y); }
+      g.stroke();
+    }
+  } else {
+    // Porcelanato 60 × 60 con juntas finas (una baldosa por textura)
+    g.strokeStyle = shade(color, 0.82);
+    g.globalAlpha = 0.9;
+    g.lineWidth = 3;
+    g.strokeRect(0, 0, size, size);
+  }
+  g.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  textureCache.set(key, tex);
+  return tex;
+}
+
+function box(w: number, h: number, d: number, color: string, opts: BoxOpts = {}) {
   const geo = new THREE.BoxGeometry(Math.max(w, 0.001), Math.max(h, 0.001), Math.max(d, 0.001));
   geo.translate(w / 2, h / 2, d / 2); // origen en la esquina
+  const map = opts.surface && opts.surface !== "liso" ? surfaceTexture(opts.surface, color) : null;
   const mat = new THREE.MeshStandardMaterial({
-    color, roughness: 0.65, metalness: 0.02,
+    color: map ? "#ffffff" : color, map,
+    roughness: opts.rough ?? (opts.surface === "marmol" ? 0.25 : 0.55), metalness: 0,
     transparent: opts.opacity !== undefined, opacity: opts.opacity ?? 1,
+    emissive: opts.emissive ?? "#000000", emissiveIntensity: opts.glow ?? 0,
   });
   const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = opts.opacity === undefined;
+  mesh.receiveShadow = true;
   if (opts.edges !== false) {
-    const lines = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.55 }));
+    const lines = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x1f2937, transparent: true, opacity: 0.14 }));
     mesh.add(lines);
   }
   return mesh;
+}
+
+const isWood = (m: StudioModule) => /madera|roble|nogal|encino|cedro/i.test(m.material ?? "");
+const isMarbleTop = (m: StudioModule) => /m[aá]rmol|marmoleado/i.test(m.material ?? "");
+
+/** Listones verticales (frente ranurado) sobre un frente de ancho w y alto h. */
+function slats(g: THREE.Group, w: number, h: number, z: number, color: string, surface: Surface) {
+  const n = slatCount(w * 1000);
+  const sw = SLAT_WIDTH_MM * MM, gapM = SLAT_GAP_MM * MM;
+  const total = n * sw + (n - 1) * gapM;
+  const x0 = (w - total) / 2;
+  for (let i = 0; i < n; i++) {
+    const b = box(sw, h, 0.018, color, { surface, edges: false });
+    b.position.set(x0 + i * (sw + gapM), 0, z);
+    g.add(b);
+  }
 }
 
 function buildModule(m: StudioModule): THREE.Group {
@@ -58,6 +143,9 @@ function buildModule(m: StudioModule): THREE.Group {
   const w = m.width * MM, h = m.height * MM, d = m.depth * MM;
   const t = Math.max(m.board, 12) * MM;
   const add = (mesh: THREE.Object3D, x: number, y: number, z: number) => { mesh.position.set(x, y, z); g.add(mesh); };
+  const body: Surface = isWood(m) ? "madera" : "liso";
+  const front: Surface = isWood(m) && m.frontColor === m.color ? "madera" : "liso";
+  const ledStrip = (len: number) => box(len, 0.006, 0.012, "#fff4c2", { edges: false, emissive: "#ffe8a3", glow: 2.2 });
 
   if (tpl.construction === "metal") {
     const b = 0.03;
@@ -69,7 +157,21 @@ function buildModule(m: StudioModule): THREE.Group {
     return g;
   }
   if (tpl.construction === "panel" || tpl.construction === "repisa") {
-    add(box(w, h, d, m.frontColor), 0, 0, 0);
+    if (m.slats && tpl.construction === "panel") {
+      add(box(w, h, Math.min(d, 0.012), shade(m.frontColor, 0.7), { edges: false }), 0, 0, 0);
+      slats(g, w, h, Math.min(d, 0.012), m.frontColor, front);
+    } else {
+      add(box(w, h, d, m.frontColor, { surface: front }), 0, 0, 0);
+    }
+    if (m.led) {
+      // Luz de contorno detrás del panel / bajo la repisa
+      if (tpl.construction === "repisa") add(ledStrip(w - 0.04), 0.02, -0.007, d - 0.03);
+      else {
+        const halo = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.12, h + 0.12), new THREE.MeshBasicMaterial({ color: "#ffe9b0", transparent: true, opacity: 0.35 }));
+        halo.position.set(w / 2, h / 2, 0.002);
+        g.add(halo);
+      }
+    }
     return g;
   }
   if (tpl.construction === "escritorio") {
@@ -81,20 +183,21 @@ function buildModule(m: StudioModule): THREE.Group {
   }
 
   // Caja
-  add(box(t, h, d, m.color), 0, 0, 0);
-  add(box(t, h, d, m.color), w - t, 0, 0);
-  add(box(w - 2 * t, t, d, m.color), t, 0, 0);
-  add(box(w - 2 * t, t, d, m.color), t, h - t, 0);
-  add(box(w - 2 * t, h - 2 * t, 0.006, m.color, { edges: false }), t, t, 0);
+  add(box(t, h, d, m.color, { surface: body }), 0, 0, 0);
+  add(box(t, h, d, m.color, { surface: body }), w - t, 0, 0);
+  add(box(w - 2 * t, t, d, m.color, { surface: body }), t, 0, 0);
+  add(box(w - 2 * t, t, d, m.color, { surface: body }), t, h - t, 0);
+  // Fondo: si lleva LED se ve iluminado (efecto de nicho retroiluminado)
+  add(box(w - 2 * t, h - 2 * t, 0.006, m.color, { edges: false, surface: body, emissive: m.led ? "#ffe2a0" : undefined, glow: m.led ? 0.18 : 0 }), t, t, 0);
   const comp = m.divisions + 1;
   const innerW = w - 2 * t;
   const compW = (innerW - m.divisions * t) / comp;
-  for (let i = 1; i <= m.divisions; i++) add(box(t, h - 2 * t, d - 0.01, m.color), t + i * compW + (i - 1) * t, t, 0);
+  for (let i = 1; i <= m.divisions; i++) add(box(t, h - 2 * t, d - 0.01, m.color, { surface: body }), t + i * compW + (i - 1) * t, t, 0);
   let drawerZone = 0;
   if (m.drawers > 0) drawerZone = (m.doors > 0 ? Math.min(m.drawers * 180, m.height - 200) : m.height) * MM;
   const openH = h - drawerZone;
   for (let s = 1; s <= m.shelves; s++) {
-    for (let c = 0; c < comp; c++) add(box(compW, t, d - 0.03, m.color), t + c * (compW + t), (openH * s) / (m.shelves + 1) - t / 2, 0.006);
+    for (let c = 0; c < comp; c++) add(box(compW, t, d - 0.03, m.color, { surface: body }), t + c * (compW + t), (openH * s) / (m.shelves + 1) - t / 2, 0.006);
   }
   if (tpl.rod && m.doors === 0) {
     for (let c = 0; c < comp; c++) {
@@ -104,29 +207,45 @@ function buildModule(m: StudioModule): THREE.Group {
       g.add(rod);
     }
   }
-  if (tpl.top) add(box(w + 0.02, 0.03, d + Math.max(m.board, 15) * MM + 0.01, m.topColor ?? m.frontColor), -0.01, h, 0);
-  if (m.led) {
-    // Cinta LED bajo el techo y bajo cada repisa
+  const frontDepth = (m.slats ? 0.018 : 0) + Math.max(m.board, 15) * MM;
+  if (tpl.top) {
+    const topColor = m.topColor ?? m.frontColor;
+    add(box(w + 0.02, 0.03, d + frontDepth + 0.01, topColor, { surface: isMarbleTop(m) ? "marmol" : isWood(m) ? "madera" : "liso" }), -0.01, h, 0);
+  }
+  // Zócalo metido hacia atrás (muebles de piso) con luz LED opcional
+  const lift = m.y * MM;
+  if (lift >= 0.05 && lift <= 0.2) {
+    add(box(w - 0.01, lift, d - PLINTH_SETBACK_MM * MM, shade(m.color, 0.55), { edges: false }), 0.005, -lift, 0);
+    if (m.led) {
+      add(ledStrip(w - 0.04), 0.02, -lift + 0.004, d - PLINTH_SETBACK_MM * MM);
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.35), new THREE.MeshBasicMaterial({ color: "#fff1c9", transparent: true, opacity: 0.28, depthWrite: false }));
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(w / 2, -lift + 0.002, d - PLINTH_SETBACK_MM * MM + 0.15);
+      g.add(pool);
+    }
+  }
+  if (m.led && openH > 0.15) {
+    // Cinta LED bajo el techo y bajo cada repisa (una luz suave por espacio)
     const strip = (y: number) => {
-      for (let c = 0; c < comp; c++) {
-        const led = new THREE.Mesh(new THREE.BoxGeometry(compW - 0.02, 0.006, 0.012), new THREE.MeshBasicMaterial({ color: "#fff4c2" }));
-        led.position.set(t + c * (compW + t) + compW / 2, y, d - 0.03);
-        g.add(led);
-        const glow = new THREE.PointLight("#ffe9a8", 0.25, 0.9);
-        glow.position.set(t + c * (compW + t) + compW / 2, y - 0.05, d - 0.05);
-        g.add(glow);
-      }
+      for (let c = 0; c < comp; c++) add(ledStrip(compW - 0.02), t + c * (compW + t) + 0.01, y, d - 0.03);
     };
     strip(h - t - 0.006);
     for (let s = 1; s <= m.shelves; s++) strip((openH * s) / (m.shelves + 1) - t / 2 - 0.006);
+    for (let c = 0; c < comp; c++) {
+      const glow = new THREE.PointLight("#ffe2a0", 0.5, 1.6, 1.6);
+      glow.position.set(t + c * (compW + t) + compW / 2, openH * 0.6, d * 0.7);
+      g.add(glow);
+    }
   }
   const gap = 0.003, ft = Math.max(m.board, 15) * MM;
+  const handle = !m.handleless && !m.slats;
   if (m.drawers > 0) {
     const fh = (drawerZone - gap * m.drawers) / m.drawers;
     for (let i = 0; i < m.drawers; i++) {
       const y = h - gap / 2 - (i + 1) * fh - i * gap;
-      add(box(w - gap, fh, ft, m.frontColor), gap / 2, y, d);
-      add(box(Math.min(0.2, w * 0.3), 0.012, 0.02, "#475569", { edges: false }), w / 2 - Math.min(0.1, w * 0.15), y + fh - Math.min(fh * 0.3, 0.05), d + ft);
+      add(box(w - gap, fh, ft, m.frontColor, { surface: front }), gap / 2, y, d);
+      if (handle) add(box(Math.min(0.2, w * 0.3), 0.012, 0.02, "#3f4652", { edges: false, rough: 0.3 }), w / 2 - Math.min(0.1, w * 0.15), y + fh - Math.min(fh * 0.3, 0.05), d + ft);
+      else if (!m.slats) add(box(w - gap - 0.02, 0.004, 0.002, shade(m.frontColor, 0.6), { edges: false }), gap / 2 + 0.01, y + fh - 0.004, d + ft);
     }
   }
   if (m.doors > 0) {
@@ -134,11 +253,18 @@ function buildModule(m: StudioModule): THREE.Group {
     const dw = (w - gap * m.doors) / m.doors;
     for (let i = 0; i < m.doors; i++) {
       const x = gap / 2 + i * (dw + gap);
-      add(box(dw, dz, tpl.glass ? 0.006 : ft, tpl.glass ? "#a5f3fc" : m.frontColor, { opacity: tpl.glass ? 0.3 : undefined }), x, gap / 2, d);
+      add(box(dw, dz, tpl.glass ? 0.006 : ft, tpl.glass ? "#a5f3fc" : m.frontColor, { opacity: tpl.glass ? 0.3 : undefined, surface: tpl.glass ? undefined : front }), x, gap / 2, d);
       const left = m.doors > 1 && i % 2 === 1;
       const hy = m.y >= 1000 ? gap / 2 + 0.03 : gap / 2 + dz - Math.min(0.2, dz * 0.3) - 0.03;
-      add(box(0.012, Math.min(0.15, dz * 0.25), 0.02, "#475569", { edges: false }), left ? x + 0.03 : x + dw - 0.042, hy, d + ft);
+      if (handle) add(box(0.012, Math.min(0.15, dz * 0.25), 0.02, "#3f4652", { edges: false, rough: 0.3 }), left ? x + 0.03 : x + dw - 0.042, hy, d + ft);
     }
+  }
+  if (m.slats) {
+    if (m.doors + m.drawers === 0) add(box(w, h, ft, shade(m.frontColor, 0.7), { edges: false }), 0, 0, d);
+    const fg = new THREE.Group();
+    slats(fg, w, h - gap, 0, m.frontColor, front);
+    fg.position.set(0, gap / 2, d + ft);
+    g.add(fg);
   }
   return g;
 }
@@ -169,7 +295,7 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
   const mountRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef<{
     renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; controls: OrbitControls;
-    content: THREE.Group; render: () => void; fittedKey: string;
+    content: THREE.Group; render: () => void; fittedKey: string; sun: THREE.DirectionalLight;
   } | null>(null);
   const onSelectRef = useRef(onSelect);
   useEffect(() => { onSelectRef.current = onSelect; }, [onSelect]);
@@ -187,6 +313,9 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 0.9;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     mount.appendChild(renderer.domElement);
     renderer.domElement.style.display = "block";
     renderer.domElement.style.width = "100%";
@@ -199,13 +328,23 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
     controls.enableDamping = true;
     controls.maxPolarAngle = Math.PI * 0.495;
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xc8ced8, 2.1));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-    sun.position.set(2, 5, 6);
+    // Luz ambiente "de estudio" (reflejos suaves) + luz principal con sombras suaves
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = new RoomEnvironment();
+    scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+    scene.environmentIntensity = 0.35;
+    envScene.dispose();
+    pmrem.dispose();
+    scene.add(new THREE.HemisphereLight(0xfffaf0, 0xb8b2a8, 0.7));
+    const sun = new THREE.DirectionalLight(0xfff6e8, 1.3);
+    sun.position.set(1.2, 6, 5.5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.02;
+    sun.shadow.radius = 4;
     scene.add(sun);
-    const fill = new THREE.DirectionalLight(0xffffff, 0.5);
-    fill.position.set(-4, 3, -2);
-    scene.add(fill);
+    scene.add(sun.target);
 
     const content = new THREE.Group();
     scene.add(content);
@@ -247,7 +386,7 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
     renderer.domElement.addEventListener("pointerdown", onDown);
     renderer.domElement.addEventListener("pointerup", onUp);
 
-    stateRef.current = { renderer, scene, camera, controls, content, render, fittedKey: "" };
+    stateRef.current = { renderer, scene, camera, controls, content, render, fittedKey: "", sun };
     onSnapshotReady?.(() => { render(); return renderer.domElement.toDataURL("image/png"); });
 
     return () => {
@@ -280,9 +419,18 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
     const W = room.width * MM, D = room.depth * MM;
     const H = Math.max(2.4, ...layout.walls.map((w) => usableHeight(w) * MM));
 
-    const floor = box(W, 0.02, D, style.floorColor, { edges: false });
+    const floor = box(W, 0.02, D, style.floorColor, { edges: false, surface: "piso", rough: 0.35 });
+    const fm = floor.material as THREE.MeshStandardMaterial;
+    if (fm.map) { fm.map = fm.map.clone(); fm.map.repeat.set(W / 0.6, D / 0.6); fm.map.needsUpdate = true; }
     floor.position.set(0, -0.02, 0);
     content.add(floor);
+    // Sombras: la luz principal cubre todo el cuarto
+    const sc = st.sun.shadow.camera;
+    st.sun.target.position.set(W / 2, 0, D / 2);
+    st.sun.position.set(W / 2 + 1.2, H + 3.5, D + 2.5);
+    sc.left = -Math.max(W, D); sc.right = Math.max(W, D); sc.top = Math.max(W, D); sc.bottom = -Math.max(W, D);
+    sc.near = 0.5; sc.far = 20;
+    sc.updateProjectionMatrix();
 
     for (const wall of layout.walls) {
       if (wall.side === "frente") continue; // se ve desde la entrada
@@ -292,7 +440,8 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
       g.rotation.y = f.angle;
       const len = (wall.side === "fondo" ? room.width : room.depth) * MM;
       const wh = usableHeight(wall) * MM;
-      const wm = box(len, wh, 0.05, style.wallColor, { edges: false });
+      const wm = box(len, wh, 0.05, style.wallColor, { edges: false, rough: 0.9 });
+      wm.castShadow = false;
       wm.position.set(0, 0, -0.05);
       g.add(wm);
       // Zócalo / línea de piso

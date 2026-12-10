@@ -17,6 +17,8 @@ export function describeModule(m: StudioModule): string {
     if (!m.doors && !m.drawers) parts.push("abierto");
   }
   if (m.led) parts.push("luz LED");
+  if (m.slats) parts.push("frente ranurado");
+  if (m.handleless) parts.push("sin jaladeras (push)");
   if (m.offset > 0) parts.push(`separado ${cm(m.offset)} cm de la pared`);
   return parts.join(" · ");
 }

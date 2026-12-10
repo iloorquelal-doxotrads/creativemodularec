@@ -122,11 +122,12 @@ export function ModulePanel({
         <ColorPicker label="Color de la cubierta" value={m.topColor ?? m.frontColor} used={usedColors} onChange={(c) => onChange({ topColor: c })} />
       ) : null}
 
-      {box ? (
-        <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-white px-4 py-3 text-sm font-medium has-[:checked]:border-brand-blue has-[:checked]:bg-blue-50">
-          <input type="checkbox" checked={m.led} onChange={(e) => onChange({ led: e.target.checked })} className="h-5 w-5 accent-[var(--color-brand-blue)]" />
-          Luz LED en repisas
-        </label>
+      {box ? <Toggle checked={m.led} onChange={(v) => onChange({ led: v })} label="Luz LED en repisas" /> : null}
+      {box || tpl.construction === "panel" ? (
+        <Toggle checked={m.slats} onChange={(v) => onChange({ slats: v })} label={box ? "Frente ranurado (listones)" : "Panel ranurado (listones)"} />
+      ) : null}
+      {box && (m.doors > 0 || m.drawers > 0) ? (
+        <Toggle checked={m.handleless} onChange={(v) => onChange({ handleless: v })} label="Sin jaladeras (se abre con un toque)" />
       ) : null}
 
       <div className="grid grid-cols-2 gap-2">
@@ -300,5 +301,14 @@ export function StylePanel({ style, onChange, notes, onNotes }: { style: SpaceSt
       <ColorPicker label="Color del piso" value={style.floorColor} used={["#d9dee5", "#e7e5e4"]} onChange={(c) => onChange({ ...style, floorColor: c })} />
       <TextInput label="Notas del diseño (salen en la propuesta)" value={notes} multiline maxLength={5000} onChange={onNotes} placeholder="Ej.: Se respetan los colores del cliente. Iluminación LED en exhibidores." />
     </div>
+  );
+}
+
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-white px-4 py-3 text-sm font-medium has-[:checked]:border-brand-blue has-[:checked]:bg-blue-50">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-5 w-5 accent-[var(--color-brand-blue)]" />
+      {label}
+    </label>
   );
 }

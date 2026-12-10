@@ -30,6 +30,15 @@ los proyectos donde participa.
    muebles con colores). Sin precios: el precio va en la cotización.
 8. **Lista de piezas** para el taller: piezas por módulo, piezas iguales juntas,
    m² por material y herrajes. Es un **estimado**: Kitim la revisa antes de cortar.
+9. **Manual de armado** para el taller: herramientas, orden de instalación en el
+   local y paso a paso de cada mueble (los iguales se agrupan), con dibujo de
+   frente, piezas, herrajes y avisos (anclar muebles altos, conectar LED sin
+   corriente). Es una guía general.
+
+Opciones modernas por mueble: **frente ranurado** (listones de melamina),
+**sin jaladeras** (apertura push) y **luz LED** (en repisas, contorno de paneles
+y zócalo). La vista 3D muestra veta de madera y cubiertas tipo mármol cuando el
+material lo dice ("madera", "mármol").
 
 Se guarda solo (2,5 s después del último cambio) y con el botón **Guardar**.
 "Copiar como opción 2" crea una copia para probar otra idea.

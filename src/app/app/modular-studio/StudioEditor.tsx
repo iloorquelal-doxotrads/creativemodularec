@@ -31,7 +31,7 @@ export function StudioEditor({ space, canEdit, offline = false, links }: {
   canEdit: boolean;
   /** Sin guardar en la base de datos (vista de práctica). */
   offline?: boolean;
-  links?: { proposal: string; pieces: string };
+  links?: { proposal: string; pieces: string; assembly?: string };
 }) {
   const [name, setName] = useState(space.name);
   const [notes, setNotes] = useState(space.notes);
@@ -144,7 +144,7 @@ export function StudioEditor({ space, canEdit, offline = false, links }: {
       color: last?.color ?? "#ffffff", frontColor: last?.frontColor ?? "#ffffff", topColor: t.top ? last?.topColor ?? null : null,
       board: t.construction === "panel" || t.construction === "repisa" ? Math.max(DEFAULT_BOARD_MM, d.height) : DEFAULT_BOARD_MM,
       back: t.construction === "caja" || t.construction === "caja_baja" ? DEFAULT_BACK_MM : 0,
-      doors: d.doors, drawers: d.drawers, shelves: d.shelves, divisions: d.divisions, led: false,
+      doors: d.doors, drawers: d.drawers, shelves: d.shelves, divisions: d.divisions, led: false, slats: false, handleless: false,
       material: last?.material ?? null, finish: last?.finish ?? null, hardwareNotes: null, notes: null,
     };
     commit((l) => ({ ...l, modules: [...l.modules, m] }));
@@ -344,6 +344,7 @@ export function StudioEditor({ space, canEdit, offline = false, links }: {
           ) : null}
           <button type="button" className={btnPrimary} onClick={() => void goTo(links?.proposal ?? `/app/modular-studio/${space.id}/propuesta`)}>📄 Propuesta para el cliente</button>
           <button type="button" className={btnSecondary} onClick={() => void goTo(links?.pieces ?? `/app/modular-studio/${space.id}/piezas`)}>Lista de piezas</button>
+          <button type="button" className={btnSecondary} onClick={() => void goTo(links?.assembly ?? `/app/modular-studio/${space.id}/armado`)}>Manual de armado</button>
         </div>
       </header>
       {saveError ? <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-danger">No se guardó: {saveError}</p> : null}

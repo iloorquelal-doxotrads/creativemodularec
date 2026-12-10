@@ -33,6 +33,16 @@ const SLIDE_CLEARANCE_MM = 26;
 const SHELF_SETBACK_MM = 20;
 const RAIL_WIDTH_MM = 100;
 const DRAWER_FRONT_IN_DOOR_MODULE_MM = 180;
+/** Listones del frente ranurado: ancho y separación (melamina). */
+export const SLAT_WIDTH_MM = 45;
+export const SLAT_GAP_MM = 20;
+/** Zócalo (rodapié) metido hacia atrás en muebles de piso. */
+export const PLINTH_SETBACK_MM = 50;
+
+/** Cuántos listones caben a lo ancho. */
+export function slatCount(width: number): number {
+  return Math.max(1, Math.floor((width + SLAT_GAP_MM) / (SLAT_WIDTH_MM + SLAT_GAP_MM)));
+}
 
 export const UNDEFINED_MATERIAL = "Material por definir";
 export const UNDEFINED_BACK = "Fondo (material por definir)";
@@ -82,6 +92,8 @@ export function modulePieces(m: StudioModule, n = 1): { pieces: Piece[]; hardwar
 
   if (tpl.construction === "panel") {
     out.push(piece(m, n, "Panel", 1, w, h, t, mat));
+    if (m.slats) out.push(piece(m, n, "Listón (ranurado)", slatCount(w), h, SLAT_WIDTH_MM, t, mat));
+    if (m.led) addHw("Cinta LED (metros, aprox.)", Math.ceil((2 * (w + h)) / 100) / 10, "contorno, más fuente y cable");
     return { pieces: out.filter(Boolean) as Piece[], hardware: hw };
   }
 
@@ -138,14 +150,25 @@ export function modulePieces(m: StudioModule, n = 1): { pieces: Piece[]; hardwar
       addHw("Bisagras", m.doors * hingesPerDoor(doorH));
     }
   }
-  addHw("Tiradores / manijas", m.doors + m.drawers);
+  if (m.slats) {
+    // Listones pegados sobre el frente (puertas y cajones, o el frente fijo si no tiene)
+    const frontH = m.doors + m.drawers > 0 ? h - GAP_MM : h;
+    out.push(piece(m, n, "Listón de frente (ranurado)", slatCount(w), frontH, SLAT_WIDTH_MM, t, mat));
+    if (m.doors + m.drawers === 0) out.push(piece(m, n, "Frente fijo", 1, w, h, t, mat));
+  }
+  if (m.handleless) addHw("Expulsores push (sin jaladeras)", m.doors + m.drawers);
+  else addHw("Tiradores / manijas", m.doors + m.drawers);
   if (tpl.rod) addHw("Tubo de colgar", compartments, `${Math.round(compW) / 10} cm c/u`);
   if (m.led) {
     // Una cinta por repisa y una bajo el techo, a lo ancho de cada espacio
     const runs = (m.shelves + 1) * compartments;
     addHw("Cinta LED (metros, aprox.)", Math.ceil((runs * compW) / 100) / 10, "más fuente y cable");
   }
-  if (m.y >= 50 && m.y <= 200) addHw("Patas regulables", w > 1000 ? 6 : 4);
+  if (m.y >= 50 && m.y <= 200) {
+    addHw("Patas regulables", w > 1000 ? 6 : 4);
+    out.push(piece(m, n, "Zócalo", 1, w, m.y - 5, t, mat));
+    addHw("Clips de zócalo", w > 1000 ? 6 : 4);
+  }
   if (m.y >= 1000) addHw("Colgadores de mueble alto", 2);
 
   return { pieces: out.filter(Boolean) as Piece[], hardware: hw };

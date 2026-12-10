@@ -100,6 +100,8 @@ create table if not exists public.studio_modules (
   shelves        smallint not null default 0 check (shelves between 0 and 20),
   divisions      smallint not null default 0 check (divisions between 0 and 12),
   led            boolean not null default false,
+  slats          boolean not null default false,
+  handleless     boolean not null default false,
   material       text check (material is null or length(material) <= 120),
   finish         text check (finish is null or length(finish) <= 120),
   hardware_notes text check (hardware_notes is null or length(hardware_notes) <= 500),
@@ -222,13 +224,13 @@ begin
     id uuid, wall_id uuid, kind text, x_mm integer, y_mm integer, width_mm integer, height_mm integer, depth_mm integer, notes text);
 
   insert into public.studio_modules (id, wall_id, template, label, x_mm, y_mm, width_mm, height_mm, depth_mm,
-    offset_mm, color, front_color, top_color, board_mm, back_mm, doors, drawers, shelves, divisions, led, material, finish, hardware_notes, notes)
+    offset_mm, color, front_color, top_color, board_mm, back_mm, doors, drawers, shelves, divisions, led, slats, handleless, material, finish, hardware_notes, notes)
   select m.id, m.wall_id, m.template, m.label, m.x_mm, m.y_mm, m.width_mm, m.height_mm, m.depth_mm,
-    coalesce(m.offset_mm, 0), coalesce(m.color, '#ffffff'), coalesce(m.front_color, '#ffffff'), m.top_color, m.board_mm, m.back_mm, m.doors, m.drawers, m.shelves, m.divisions, coalesce(m.led, false), m.material, m.finish, m.hardware_notes, m.notes
+    coalesce(m.offset_mm, 0), coalesce(m.color, '#ffffff'), coalesce(m.front_color, '#ffffff'), m.top_color, m.board_mm, m.back_mm, m.doors, m.drawers, m.shelves, m.divisions, coalesce(m.led, false), coalesce(m.slats, false), coalesce(m.handleless, false), m.material, m.finish, m.hardware_notes, m.notes
   from jsonb_to_recordset(coalesce(p_layout -> 'modules', '[]'::jsonb)) as m(
     id uuid, wall_id uuid, template text, label text, x_mm integer, y_mm integer, width_mm integer, height_mm integer,
     depth_mm integer, offset_mm integer, color text, front_color text, top_color text, board_mm smallint, back_mm smallint, doors smallint, drawers smallint, shelves smallint,
-    divisions smallint, led boolean, material text, finish text, hardware_notes text, notes text);
+    divisions smallint, led boolean, slats boolean, handleless boolean, material text, finish text, hardware_notes text, notes text);
 
   update public.studio_spaces set updated_at = now() where id = p_space;
 end;

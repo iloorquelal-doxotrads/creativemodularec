@@ -39,4 +39,8 @@
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
+  /* Chrome no reparte bien entre páginas el contenido de un body flex */
+  body {
+    display: block;
+  }
 }
