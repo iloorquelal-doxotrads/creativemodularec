@@ -23,9 +23,9 @@ function NavSkeleton() {
 
 export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
-    <div className="flex min-h-screen flex-1 bg-surface-muted">
+    <div className="flex min-h-screen flex-1 bg-surface-muted print:bg-white">
       {/* Barra lateral (computadora) */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-brand-deep px-4 py-6 lg:flex">
+      <aside className="sticky top-0 hidden h-screen print:!hidden w-64 shrink-0 flex-col bg-brand-deep px-4 py-6 lg:flex">
         <Link href="/app" className="mb-6 flex items-center gap-3 px-2">
           <span className="rounded-lg bg-white p-1"><Logo variant="symbol" height={30} /></span>
           <span className="font-heading text-lg font-bold text-white">{t("app.title")}</span>
@@ -42,7 +42,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Barra superior (teléfono) */}
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 bg-brand-deep px-4 py-2.5 lg:hidden">
+        <header className="sticky top-0 z-20 flex print:hidden items-center justify-between gap-2 bg-brand-deep px-4 py-2.5 lg:hidden">
           <Link href="/app" className="flex items-center gap-2">
             <span className="rounded-md bg-white p-0.5"><Logo variant="symbol" height={26} /></span>
             <span className="font-heading font-bold text-white">{t("app.title")}</span>
@@ -58,13 +58,13 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
         </header>
 
         {/* Barra superior (computadora) */}
-        <div className="hidden items-center justify-end border-b border-line bg-white px-8 py-2 lg:flex">
+        <div className="hidden items-center justify-end border-b print:!hidden border-line bg-white px-8 py-2 lg:flex">
           <Suspense fallback={<div className="h-9" />}>
             <UserBar />
           </Suspense>
         </div>
 
-        <main className="flex-1 px-4 py-5 sm:px-8 sm:py-8">{children}</main>
+        <main className="flex-1 px-4 py-5 sm:px-8 sm:py-8 print:p-0">{children}</main>
       </div>
     </div>
   );

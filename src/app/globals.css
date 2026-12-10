@@ -26,3 +26,17 @@
     outline-offset: 2px;
   }
 }
+
+/* Impresión / PDF (propuestas de Modular Studio): conservar colores. */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #fff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

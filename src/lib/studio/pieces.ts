@@ -1,0 +1,212 @@
+import { DEFAULT_BACK_MM, templateOf } from "./library";
+import type { Layout, StudioModule } from "./types";
+import { moduleNumbers } from "./validate";
+
+/**
+ * Lista de piezas (ESTIMADA) de cada módulo.
+ *
+ * Reglas simples de armado de una caja con tablero de espesor "t":
+ *   - Laterales completos de alto; piso y techo van entre los laterales.
+ *   - Fondo sobrepuesto atrás (espesor "f"); por eso la caja mide f menos de fondo.
+ *   - Puertas y frentes de cajón sobrepuestos, con 3 mm de luz.
+ *   - Cajones con correderas laterales (12,5 mm por lado).
+ * Cada taller arma distinto: estas medidas son un punto de partida y deben
+ * revisarse antes de cortar. No incluye optimización de planchas ni canto.
+ */
+
+export type Piece = {
+  moduleId: string;
+  moduleNumber: number;
+  name: string;
+  qty: number;
+  /** Largo y ancho en mm (largo >= ancho). */
+  length: number;
+  width: number;
+  thickness: number;
+  material: string;
+};
+
+export type HardwareItem = { moduleId: string; moduleNumber: number; name: string; qty: number; detail?: string };
+
+export const GAP_MM = 3;
+const SLIDE_CLEARANCE_MM = 26;
+const SHELF_SETBACK_MM = 20;
+const RAIL_WIDTH_MM = 100;
+const DRAWER_FRONT_IN_DOOR_MODULE_MM = 180;
+
+export const UNDEFINED_MATERIAL = "Material por definir";
+export const UNDEFINED_BACK = "Fondo (material por definir)";
+export const GLASS_MATERIAL = "Vidrio (espesor por confirmar)";
+const GLASS_MM = 6;
+
+function piece(m: StudioModule, n: number, name: string, qty: number, a: number, b: number, thickness: number, material: string): Piece | null {
+  const A = Math.round(a), B = Math.round(b);
+  if (qty <= 0 || A <= 0 || B <= 0) return null;
+  return { moduleId: m.id, moduleNumber: n, name, qty, length: Math.max(A, B), width: Math.min(A, B), thickness, material };
+}
+
+/** Bisagras por puerta según su alto (regla común). */
+export function hingesPerDoor(doorHeight: number): number {
+  if (doorHeight <= 900) return 2;
+  if (doorHeight <= 1600) return 3;
+  if (doorHeight <= 2000) return 4;
+  return 5;
+}
+
+/** Largo de corredera: múltiplo de 50 mm que entra en la caja (250 a 600). */
+export function slideLength(innerDepth: number): number {
+  const l = Math.floor((innerDepth - 20) / 50) * 50;
+  return Math.max(250, Math.min(600, l));
+}
+
+export function modulePieces(m: StudioModule, n = 1): { pieces: Piece[]; hardware: HardwareItem[] } {
+  const tpl = templateOf(m.template);
+  const t = m.board;
+  const f = m.back;
+  const mat = m.material?.trim() || UNDEFINED_MATERIAL;
+  const backMat = UNDEFINED_BACK;
+  const out: (Piece | null)[] = [];
+  const hw: HardwareItem[] = [];
+  const addHw = (name: string, qty: number, detail?: string) => {
+    if (qty > 0) hw.push({ moduleId: m.id, moduleNumber: n, name, qty, detail });
+  };
+  const { width: w, height: h, depth: d } = m;
+
+  if (tpl.construction === "metal") return { pieces: [], hardware: [] };
+
+  if (tpl.construction === "repisa") {
+    out.push(piece(m, n, "Repisa", 1, w, d, t, mat));
+    addHw("Soportes ocultos de repisa", w > 900 ? 3 : 2);
+    return { pieces: out.filter(Boolean) as Piece[], hardware: hw };
+  }
+
+  if (tpl.construction === "panel") {
+    out.push(piece(m, n, "Panel", 1, w, h, t, mat));
+    return { pieces: out.filter(Boolean) as Piece[], hardware: hw };
+  }
+
+  if (tpl.construction === "escritorio") {
+    out.push(piece(m, n, "Tablero de escritorio", 1, w, d, t, mat));
+    out.push(piece(m, n, "Costado", 2, h - t, d - SHELF_SETBACK_MM, t, mat));
+    out.push(piece(m, n, "Faldón", 1, w - 2 * t, 300, t, mat));
+    return { pieces: out.filter(Boolean) as Piece[], hardware: hw };
+  }
+
+  // Cajas (caja y caja_baja)
+  const boxDepth = f > 0 ? d - f : d;
+  const innerW = w - 2 * t;
+  const k = m.divisions;
+  const compartments = k + 1;
+  const compW = (innerW - k * t) / compartments;
+
+  out.push(piece(m, n, "Lateral", 2, h, boxDepth, t, mat));
+  out.push(piece(m, n, "Piso", 1, innerW, boxDepth, t, mat));
+  if (tpl.construction === "caja_baja") {
+    out.push(piece(m, n, "Listón superior", 2, innerW, RAIL_WIDTH_MM, t, mat));
+  } else {
+    out.push(piece(m, n, "Techo", 1, innerW, boxDepth, t, mat));
+  }
+  if (f > 0) out.push(piece(m, n, "Fondo", 1, w, h, f, backMat));
+  if (k > 0) out.push(piece(m, n, "División", k, h - 2 * t, boxDepth, t, mat));
+  if (m.shelves > 0) {
+    out.push(piece(m, n, "Repisa interior", m.shelves * compartments, compW, boxDepth - SHELF_SETBACK_MM, t, mat));
+    addHw("Soportes de repisa", m.shelves * compartments * 4);
+  }
+
+  // Frentes: cajones arriba, puertas abajo
+  let drawerZone = 0;
+  if (m.drawers > 0) {
+    drawerZone = m.doors > 0 ? Math.min(m.drawers * DRAWER_FRONT_IN_DOOR_MODULE_MM, h - 200) : h;
+    const frontH = (drawerZone - GAP_MM * m.drawers) / m.drawers;
+    out.push(piece(m, n, "Frente de cajón", m.drawers, w - GAP_MM, frontH, t, mat));
+    const L = slideLength(boxDepth);
+    const boxH = Math.max(80, frontH - 50);
+    const boxW = innerW - SLIDE_CLEARANCE_MM;
+    out.push(piece(m, n, "Lateral de cajón", 2 * m.drawers, L, boxH, t, mat));
+    out.push(piece(m, n, "Frente y trasera interior de cajón", 2 * m.drawers, boxW - 2 * t, boxH, t, mat));
+    out.push(piece(m, n, "Fondo de cajón", m.drawers, boxW, L, f > 0 ? f : DEFAULT_BACK_MM, backMat));
+    addHw("Correderas (pares)", m.drawers, `${L / 10} cm`);
+  }
+  if (m.doors > 0) {
+    const doorH = h - drawerZone - GAP_MM;
+    const doorW = (w - GAP_MM * m.doors) / m.doors;
+    if (tpl.glass) {
+      out.push(piece(m, n, "Puerta de vidrio", m.doors, doorW, doorH, GLASS_MM, GLASS_MATERIAL));
+      addHw("Bisagras para vidrio", m.doors * hingesPerDoor(doorH));
+    } else {
+      out.push(piece(m, n, "Puerta", m.doors, doorW, doorH, t, mat));
+      addHw("Bisagras", m.doors * hingesPerDoor(doorH));
+    }
+  }
+  addHw("Tiradores / manijas", m.doors + m.drawers);
+  if (tpl.rod) addHw("Tubo de colgar", compartments, `${Math.round(compW) / 10} cm c/u`);
+  if (m.led) {
+    // Una cinta por repisa y una bajo el techo, a lo ancho de cada espacio
+    const runs = (m.shelves + 1) * compartments;
+    addHw("Cinta LED (metros, aprox.)", Math.ceil((runs * compW) / 100) / 10, "más fuente y cable");
+  }
+  if (m.y >= 50 && m.y <= 200) addHw("Patas regulables", w > 1000 ? 6 : 4);
+  if (m.y >= 1000) addHw("Colgadores de mueble alto", 2);
+
+  return { pieces: out.filter(Boolean) as Piece[], hardware: hw };
+}
+
+export type MaterialTotal = { material: string; thickness: number; pieces: number; areaM2: number };
+
+export type CutList = {
+  pieces: Piece[];
+  hardware: HardwareItem[];
+  /** Piezas iguales juntas (mismo material, espesor, medidas y nombre). */
+  consolidated: { name: string; material: string; thickness: number; length: number; width: number; qty: number; modules: number[] }[];
+  materials: MaterialTotal[];
+  hardwareTotals: { name: string; qty: number }[];
+  metalModules: number[];
+};
+
+export function cutList(layout: Layout): CutList {
+  const nums = moduleNumbers(layout);
+  const sorted = [...layout.modules].sort((a, b) => (nums.get(a.id) ?? 0) - (nums.get(b.id) ?? 0));
+  const pieces: Piece[] = [];
+  const hardware: HardwareItem[] = [];
+  const metalModules: number[] = [];
+  for (const m of sorted) {
+    const n = nums.get(m.id) ?? 0;
+    if (templateOf(m.template).construction === "metal") metalModules.push(n);
+    const r = modulePieces(m, n);
+    pieces.push(...r.pieces);
+    hardware.push(...r.hardware);
+  }
+
+  const groups = new Map<string, CutList["consolidated"][number]>();
+  for (const p of pieces) {
+    const key = [p.material, p.thickness, p.length, p.width, p.name].join("|");
+    const g = groups.get(key);
+    if (g) {
+      g.qty += p.qty;
+      if (!g.modules.includes(p.moduleNumber)) g.modules.push(p.moduleNumber);
+    } else {
+      groups.set(key, { name: p.name, material: p.material, thickness: p.thickness, length: p.length, width: p.width, qty: p.qty, modules: [p.moduleNumber] });
+    }
+  }
+  const consolidated = [...groups.values()].sort(
+    (a, b) => a.material.localeCompare(b.material, "es") || b.thickness - a.thickness || b.length - a.length || b.width - a.width,
+  );
+
+  const mats = new Map<string, MaterialTotal>();
+  for (const p of pieces) {
+    const key = `${p.material}|${p.thickness}`;
+    const cur = mats.get(key) ?? { material: p.material, thickness: p.thickness, pieces: 0, areaM2: 0 };
+    cur.pieces += p.qty;
+    cur.areaM2 += (p.qty * p.length * p.width) / 1_000_000;
+    mats.set(key, cur);
+  }
+  const materials = [...mats.values()]
+    .map((m) => ({ ...m, areaM2: Math.round(m.areaM2 * 100) / 100 }))
+    .sort((a, b) => a.material.localeCompare(b.material, "es") || b.thickness - a.thickness);
+
+  const hw = new Map<string, number>();
+  for (const h of hardware) hw.set(h.name, (hw.get(h.name) ?? 0) + h.qty);
+  const hardwareTotals = [...hw.entries()].map(([name, qty]) => ({ name, qty: Math.round(qty * 10) / 10 })).sort((a, b) => a.name.localeCompare(b.name, "es"));
+
+  return { pieces, hardware, consolidated, materials, hardwareTotals, metalModules };
+}

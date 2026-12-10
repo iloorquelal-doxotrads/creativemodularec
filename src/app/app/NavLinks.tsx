@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { appHref, type NavItem } from "@/config/navigation";
+import { appHref, isReady, type NavItem } from "@/config/navigation";
 import { t } from "@/i18n";
 
 /** Enlaces del menú de CreativeOS. Marca el módulo activo. */
@@ -25,7 +25,7 @@ export function NavLinks({ items, onNavigate }: { items: readonly NavItem[]; onN
               }`}
             >
               <span>{t(item.labelKey)}</span>
-              {item.phase > 1 ? (
+              {!isReady(item) ? (
                 <span className="text-[10px] font-medium uppercase tracking-wide text-blue-300">F{item.phase}</span>
               ) : null}
             </Link>

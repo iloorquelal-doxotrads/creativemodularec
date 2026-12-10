@@ -1,0 +1,27 @@
+import { templateOf } from "./library";
+import type { StudioModule } from "./types";
+import { cm } from "./units";
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Descripción corta de un módulo para el cliente: "2 puertas · 3 repisas · luz LED". */
+export function describeModule(m: StudioModule): string {
+  const tpl = templateOf(m.template);
+  const parts: string[] = [];
+  if (tpl.construction === "caja" || tpl.construction === "caja_baja") {
+    if (m.doors) parts.push(plural(m.doors, tpl.glass ? "puerta de vidrio" : "puerta", tpl.glass ? "puertas de vidrio" : "puertas"));
+    if (m.drawers) parts.push(plural(m.drawers, "cajón", "cajones"));
+    if (m.shelves) parts.push(plural(m.shelves, "repisa", "repisas") + (m.divisions ? " por espacio" : ""));
+    if (m.divisions) parts.push(plural(m.divisions, "división", "divisiones"));
+    if (tpl.rod) parts.push("barra de colgar");
+    if (!m.doors && !m.drawers) parts.push("abierto");
+  }
+  if (m.led) parts.push("luz LED");
+  if (m.offset > 0) parts.push(`separado ${cm(m.offset)} cm de la pared`);
+  return parts.join(" · ");
+}
+
+/** "120 × 95 × 60 cm" (ancho × alto × fondo). */
+export function moduleSize(m: StudioModule): string {
+  return `${cm(m.width)} × ${cm(m.height)} × ${cm(m.depth)} cm`;
+}

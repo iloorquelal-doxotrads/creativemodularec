@@ -11,6 +11,8 @@ export type NavItem = {
   phase: 1 | 2 | 3 | 4 | 5 | 6;
   /** Quién ve el módulo en el menú. Sin valor: solo la dueña. */
   roles?: readonly Role[];
+  /** Ya funciona aunque su fase del plan sea posterior (se adelantó). */
+  ready?: boolean;
 };
 
 const everyone = ["owner", "kitim", "luisao"] as const;
@@ -24,7 +26,8 @@ export const appNavigation: readonly NavItem[] = [
   { slug: "calendario", roles: everyone, labelKey: "nav.calendario", phase: 1 },
   { slug: "tareas", roles: everyone, labelKey: "nav.tareas", phase: 1 },
   { slug: "ordenes-de-trabajo", labelKey: "nav.ordenes", phase: 3 },
-  { slug: "modular-studio", labelKey: "nav.modularStudio", phase: 5 },
+  // Adelantado a pedido de la dueña (dic 2026) para mostrar diseños a clientes.
+  { slug: "modular-studio", labelKey: "nav.modularStudio", phase: 5, ready: true },
   { slug: "materiales", labelKey: "nav.materiales", phase: 2 },
   { slug: "inventario", labelKey: "nav.inventario", phase: 3 },
   { slug: "compras", labelKey: "nav.compras", phase: 3 },
@@ -53,8 +56,12 @@ export function appHref(item: NavItem): string {
 export function navigationFor(role: Role | null): NavItem[] {
   if (!role) return [];
   if (role === "owner") return [...appNavigation];
-  return appNavigation.filter((item) => item.phase === 1 && (role === "kitim" || item.roles?.includes(role)));
+  return appNavigation.filter((item) => isReady(item) && (role === "kitim" || item.roles?.includes(role)));
+}
+
+export function isReady(item: NavItem): boolean {
+  return item.phase === 1 || item.ready === true;
 }
 
 /** Módulos que aún no se construyen (se muestran como "Próximamente"). */
-export const plannedModules = appNavigation.filter((item) => item.phase > 1);
+export const plannedModules = appNavigation.filter((item) => !isReady(item));

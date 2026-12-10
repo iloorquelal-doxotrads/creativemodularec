@@ -1,0 +1,187 @@
+import { describe, expect, it } from "vitest";
+import { moduleLibrary, findTemplate } from "@/lib/studio/library";
+import { cutList, hingesPerDoor, modulePieces, slideLength } from "@/lib/studio/pieces";
+import { modulePlanRect, roomOf } from "@/lib/studio/plan";
+import { layoutToPayload, LayoutError, rowsToLayout } from "@/lib/studio/serialize";
+import type { Layout, Obstacle, StudioModule, Wall } from "@/lib/studio/types";
+import { cm, parseCm } from "@/lib/studio/units";
+import { findFreeX, largestGap, usableWidth, validateLayout } from "@/lib/studio/validate";
+
+const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+function wall(p: Partial<Wall> = {}): Wall {
+  return { id: uid(1), label: "Pared A", side: "fondo", width: 3000, widthTop: null, widthBottom: null, height: 2400, heightRight: null, depth: null, floorUnevenness: null, notes: null, ...p };
+}
+function mod(p: Partial<StudioModule> = {}): StudioModule {
+  return {
+    id: uid(100), wallId: uid(1), template: "cocina_bajo", label: "Bajo", x: 0, y: 100, width: 600, height: 720, depth: 560, offset: 0,
+    color: "#ffffff", frontColor: "#ffffff", topColor: null, board: 18, back: 4, doors: 2, drawers: 0, shelves: 1, divisions: 0, led: false,
+    material: "Melamina blanca", finish: null, hardwareNotes: null, notes: null, ...p,
+  };
+}
+function obs(p: Partial<Obstacle> = {}): Obstacle {
+  return { id: uid(200), wallId: uid(1), kind: "ventana", x: 1000, y: 1100, width: 1000, height: 1000, depth: null, notes: null, ...p };
+}
+const layout = (p: Partial<Layout> = {}): Layout => ({ walls: [wall()], obstacles: [], modules: [], ...p });
+
+describe("Modular Studio: medidas", () => {
+  it("usa la medida más corta si la pared no es recta", () => {
+    expect(usableWidth(wall({ width: 3000, widthTop: 2990, widthBottom: 3010 }))).toBe(2990);
+  });
+  it("convierte centímetros escritos con coma", () => {
+    expect(parseCm("60,5")).toBe(605);
+    expect(parseCm("257.5")).toBe(2575);
+    expect(parseCm("abc")).toBeNull();
+    expect(cm(2575)).toBe("257,5");
+  });
+  it("la biblioteca no repite códigos y no trae precios", () => {
+    const codes = moduleLibrary.map((t) => t.code);
+    expect(new Set(codes).size).toBe(codes.length);
+    for (const t of moduleLibrary) expect(JSON.stringify(t)).not.toMatch(/precio|price|\$/i);
+  });
+});
+
+describe("Modular Studio: revisión del diseño", () => {
+  it("un diseño que entra no tiene errores", () => {
+    const issues = validateLayout(layout({ modules: [mod()] }));
+    expect(issues.filter((i) => i.level === "error")).toHaveLength(0);
+  });
+  it("avisa cuando un módulo se sale de la pared o pasa el techo", () => {
+    const issues = validateLayout(layout({ modules: [mod({ x: 2600, height: 2400 })] }));
+    const text = issues.map((i) => i.message).join(" | ");
+    expect(text).toContain("se sale de la pared por 20 cm");
+    expect(text).toContain("pasa el techo");
+  });
+  it("avisa si es más profundo que el espacio disponible (con separación)", () => {
+    const issues = validateLayout(layout({ walls: [wall({ depth: 500 })], modules: [mod()] }));
+    expect(issues.some((i) => i.level === "error" && i.message.includes("solo hay 50 cm"))).toBe(true);
+  });
+  it("detecta módulos que se cruzan, pero no una góndola separada de la pared", () => {
+    const a = mod({ id: uid(101) });
+    const b = mod({ id: uid(102), x: 500 });
+    expect(validateLayout(layout({ modules: [a, b] })).some((i) => i.message.includes("se cruza con el módulo 1"))).toBe(true);
+    const gondola = mod({ id: uid(103), template: "gondola", x: 0, offset: 1000, depth: 700 });
+    expect(validateLayout(layout({ modules: [a, gondola] })).some((i) => i.message.includes("se cruza"))).toBe(false);
+  });
+  it("un mueble alto que tapa la ventana es error; uno bajo bajo la ventana no", () => {
+    const tall = mod({ template: "exhibidor_pared", x: 1200, height: 2200, y: 100 });
+    expect(validateLayout(layout({ obstacles: [obs()], modules: [tall] })).some((i) => i.message.includes("tapa ventana"))).toBe(true);
+    const low = mod({ x: 1200 });
+    expect(validateLayout(layout({ obstacles: [obs()], modules: [low] })).filter((i) => i.level === "error")).toHaveLength(0);
+  });
+  it("un enchufe detrás solo es información", () => {
+    const issues = validateLayout(layout({ obstacles: [obs({ kind: "enchufe", x: 100, y: 300, width: 100, height: 100 })], modules: [mod()] }));
+    expect(issues.find((i) => i.message.includes("enchufe"))?.level).toBe("info");
+  });
+  it("fregadero sin punto de agua: aviso", () => {
+    const issues = validateLayout(layout({ modules: [mod({ template: "cocina_bajo_fregadero" })] }));
+    expect(issues.some((i) => i.level === "aviso" && i.message.includes("punto de agua"))).toBe(true);
+  });
+  it("detecta choques en la esquina entre dos paredes", () => {
+    const fondo = wall({ id: uid(1), side: "fondo", width: 3000 });
+    const izq = wall({ id: uid(2), side: "izquierda", label: "Pared B", width: 2500 });
+    const a = mod({ id: uid(101), wallId: fondo.id, x: 0 });
+    // En la pared izquierda, x crece hacia el fondo: x = 2500 - 600 queda en la esquina del fondo.
+    const b = mod({ id: uid(102), wallId: izq.id, x: 1900 });
+    const issues = validateLayout({ walls: [fondo, izq], obstacles: [], modules: [a, b] });
+    expect(issues.some((i) => i.message.includes("choca en la esquina"))).toBe(true);
+  });
+  it("una columna que sobresale choca con el mueble de la pared vecina", () => {
+    const fondo = wall({ id: uid(1), side: "fondo", width: 3225 });
+    const der = wall({ id: uid(2), side: "derecha", label: "Derecha", width: 2650 });
+    // Columna en la pared derecha, junto a la entrada: 69 cm a lo largo, sobresale 35 cm
+    const col = obs({ id: uid(201), wallId: der.id, kind: "columna", x: 2650 - 690, y: 0, width: 690, height: 2400, depth: 350 });
+    const frente = wall({ id: uid(3), side: "frente", label: "Entrada", width: 3225 });
+    const m = mod({ id: uid(101), wallId: frente.id, x: 0, width: 600 });
+    const issues = validateLayout({ walls: [fondo, der, frente], obstacles: [col], modules: [m] });
+    expect(issues.some((i) => i.message.includes("choca con columna"))).toBe(true);
+  });
+});
+
+describe("Modular Studio: planta", () => {
+  it("ubica los módulos según la pared", () => {
+    const l: Layout = {
+      walls: [wall({ id: uid(1), side: "fondo", width: 3000 }), wall({ id: uid(2), side: "izquierda", width: 2000 }), wall({ id: uid(3), side: "derecha", width: 2000 })],
+      obstacles: [], modules: [],
+    };
+    const room = roomOf(l);
+    expect(room).toEqual({ width: 3000, depth: 2000 });
+    expect(modulePlanRect(mod({ x: 100 }), l.walls[0], room)).toEqual({ x: 100, z: 0, w: 600, d: 560 });
+    expect(modulePlanRect(mod({ x: 0 }), l.walls[1], room)).toEqual({ x: 0, z: 1400, w: 560, d: 600 });
+    expect(modulePlanRect(mod({ x: 0 }), l.walls[2], room)).toEqual({ x: 2440, z: 0, w: 560, d: 600 });
+  });
+  it("busca el primer lugar libre sin tapar la ventana", () => {
+    const l = layout({ obstacles: [obs({ x: 600, y: 0, width: 900, height: 2100, kind: "puerta" })], modules: [mod()] });
+    expect(findFreeX(l.walls[0], l, { y: 100, width: 600, height: 720 })).toBe(1500);
+    expect(largestGap(l.walls[0], l, { y: 100, height: 720 })).toEqual({ x: 1500, width: 1500 });
+  });
+});
+
+describe("Modular Studio: lista de piezas (estimada)", () => {
+  it("caja de mueble bajo de 60 cm con 2 puertas y 1 repisa", () => {
+    const { pieces, hardware } = modulePieces(mod(), 1);
+    const get = (n: string) => pieces.find((p) => p.name === n);
+    expect(get("Lateral")).toMatchObject({ qty: 2, length: 720, width: 556, thickness: 18 });
+    expect(get("Piso")).toMatchObject({ qty: 1, length: 564, width: 556 });
+    expect(get("Listón superior")).toMatchObject({ qty: 2, length: 564, width: 100 });
+    expect(get("Fondo")).toMatchObject({ qty: 1, length: 720, width: 600, thickness: 4 });
+    expect(get("Repisa interior")).toMatchObject({ qty: 1, length: 564, width: 536 });
+    expect(get("Puerta")).toMatchObject({ qty: 2, length: 717, width: 297 });
+    expect(hardware.find((h) => h.name === "Bisagras")?.qty).toBe(4);
+    expect(hardware.find((h) => h.name === "Patas regulables")?.qty).toBe(4);
+  });
+  it("cajonera: frentes, cajones y correderas", () => {
+    const { pieces, hardware } = modulePieces(mod({ template: "cocina_cajonera", doors: 0, drawers: 3, shelves: 0 }), 1);
+    expect(pieces.find((p) => p.name === "Frente de cajón")?.qty).toBe(3);
+    expect(pieces.find((p) => p.name === "Lateral de cajón")?.qty).toBe(6);
+    expect(hardware.find((h) => h.name === "Correderas (pares)")).toMatchObject({ qty: 3, detail: "50 cm" });
+  });
+  it("reglas de bisagras y correderas", () => {
+    expect(hingesPerDoor(700)).toBe(2);
+    expect(hingesPerDoor(1200)).toBe(3);
+    expect(hingesPerDoor(1900)).toBe(4);
+    expect(slideLength(556)).toBe(500);
+    expect(slideLength(200)).toBe(250);
+  });
+  it("vitrina usa vidrio; estructura metálica no da piezas de tablero", () => {
+    const v = modulePieces(mod({ template: "vitrina" }), 1);
+    expect(v.pieces.find((p) => p.name === "Puerta de vidrio")?.material).toMatch(/Vidrio/);
+    expect(modulePieces(mod({ template: "estructura_metalica" }), 1).pieces).toHaveLength(0);
+  });
+  it("junta piezas iguales y suma m² por material", () => {
+    const list = cutList(layout({ modules: [mod({ id: uid(101) }), mod({ id: uid(102), x: 600 })] }));
+    const laterales = list.consolidated.find((c) => c.name === "Lateral");
+    expect(laterales).toMatchObject({ qty: 4, modules: [1, 2] });
+    const mel = list.materials.find((m) => m.material === "Melamina blanca" && m.thickness === 18);
+    expect(mel?.areaM2).toBeGreaterThan(0);
+    expect(list.hardwareTotals.find((h) => h.name === "Bisagras")?.qty).toBe(8);
+  });
+});
+
+describe("Modular Studio: guardar", () => {
+  it("convierte y vuelve sin perder datos", () => {
+    const l = layout({ obstacles: [obs()], modules: [mod({ offset: 250, color: "#112233" })] });
+    const p = layoutToPayload(l);
+    const back = rowsToLayout(p.walls.map((w, i) => ({ ...w, sort: i })), p.obstacles, p.modules);
+    expect(back.modules[0]).toMatchObject({ offset: 250, color: "#112233", width: 600 });
+    expect(back.walls[0].width).toBe(3000);
+  });
+  it("rechaza medidas imposibles y elementos sin pared", () => {
+    expect(() => layoutToPayload(layout({ walls: [wall({ width: 0 })] }))).toThrow(LayoutError);
+    expect(() => layoutToPayload(layout({ modules: [mod({ wallId: uid(9) })] }))).toThrow(LayoutError);
+    expect(() => layoutToPayload({ walls: [] , obstacles: [], modules: [] })).toThrow(LayoutError);
+  });
+  it("todas las plantillas existen", () => {
+    expect(findTemplate("mostrador")?.group).toBe("Comercial");
+  });
+});
+
+describe("Modular Studio: pasillos", () => {
+  it("no cuenta como pasillo el espacio entre muebles vecinos de la misma pared", async () => {
+    const { minAisle } = await import("@/lib/studio/plan");
+    const l = layout({ modules: [mod({ id: uid(101), x: 0 }), mod({ id: uid(102), x: 700 })] });
+    expect(minAisle(l)).toBeNull();
+    const isla = mod({ id: uid(103), x: 0, offset: 1000, depth: 800 });
+    expect(minAisle(layout({ modules: [mod({ id: uid(101) }), isla] }))).toBe(440);
+  });
+});

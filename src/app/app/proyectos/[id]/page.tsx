@@ -90,6 +90,7 @@ async function Content({ params }: { params: PageProps<"/app/proyectos/[id]">["p
           <Badge tone={projectStatusTone(p.status)}>{projectStatuses.label(p.status)}</Badge>
           <Badge tone={priorityTone(p.priority)}>Prioridad {priorities.label(p.priority).toLowerCase()}</Badge>
           {wa ? <a href={wa} target="_blank" rel="noreferrer" className={buttonClasses("secondary")}>WhatsApp cliente</a> : null}
+          {user.isOwner ? <Link href={`/app/modular-studio/nuevo?proyecto=${p.id}`} className={buttonClasses("secondary")}>Diseñar en Modular Studio</Link> : null}
         </>}
       />
       {p.archived_at ? <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-warning">Proyecto archivado.</p> : null}

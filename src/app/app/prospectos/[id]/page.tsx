@@ -69,6 +69,7 @@ async function Content({ params }: { params: PageProps<"/app/prospectos/[id]">["
         actions={<>
           <Badge tone={leadStageTone(l.stage)}>{leadStages.label(l.stage)}</Badge>
           {wa ? <a href={wa} target="_blank" rel="noreferrer" className={buttonClasses("secondary")}>WhatsApp</a> : null}
+          <Link href={`/app/modular-studio/nuevo?prospecto=${l.id}`} className={buttonClasses("primary")}>Diseñar en Modular Studio</Link>
         </>}
       />
 
