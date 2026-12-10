@@ -42,3 +42,11 @@ next-env.d.ts
 
 # plantilla de variables (sin valores reales)
 !.env.example
+!.env.production
+
+# Cloudflare (OpenNext / Wrangler)
+.open-next/
+.wrangler/
+.dev.vars*
+!.dev.vars.example
+cloudflare-env.d.ts

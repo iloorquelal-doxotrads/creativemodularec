@@ -48,21 +48,30 @@ No hay contraseñas por defecto. Pasos exactos en **[GUIA-PRIMER-ACCESO.md](./GU
 
 ---
 
-## 3. Publicación de la aplicación (hosting) ⏳ Cloudflare Workers (elegido)
+## 3. Publicación de la aplicación (hosting) ✅ Cloudflare Workers (elegido)
 
-La dueña eligió Cloudflare Workers (gratis, permite uso comercial). Los pasos exactos se agregan aquí al iniciar la Fase 1. Comparación en [PLAN.md, punto 10](./PLAN.md#10-límites-de-los-planes-gratuitos-verificados-en-diciembre-2026). Como referencia, estos eran los pasos de Vercel (no se usará):
+Cloudflare publica la app sola cada vez que se aprueba un cambio en la rama `main` de GitHub. Los valores públicos (dirección de Supabase y clave publicable) ya están en el archivo `.env.production` del repositorio, así que **no tienes que copiar ninguna clave**.
 
-1. Entra a [vercel.com](https://vercel.com) → **Sign Up** → **Continue with GitHub**.
-2. **Add New…** → **Project** → busca `creativemodularec` → **Import**.
-   - Si no aparece: **Adjust GitHub App Permissions** → elige el repositorio → **Save**.
-3. **Framework Preset:** Next.js (se detecta solo). No cambies los comandos.
-4. Abre **Environment Variables** y agrega una por una las de [VARIABLES-DE-ENTORNO.md](./VARIABLES-DE-ENTORNO.md):
-   - `NEXT_PUBLIC_SITE_URL`
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-   - `SUPABASE_SECRET_KEY` (márcala como **Sensitive**)
-5. Haz clic en **Deploy**.
-6. Dominio: **Settings** → **Domains** → escribe `www.creativemodularec.com` y sigue las instrucciones de DNS en el sitio donde compraste el dominio.
+**Pasos (una sola vez, unos 10 minutos):**
+
+1. Entra a [dash.cloudflare.com](https://dash.cloudflare.com) con tu cuenta (la misma del dominio).
+2. Menú izquierdo: **Workers & Pages** → botón **Create application**.
+3. Elige **Import a repository** / **GitHub** → **Connect GitHub** → autoriza a Cloudflare y dale acceso solo al repositorio `creativemodularec`.
+4. Selecciona `creativemodularec` y completa:
+   - **Project name:** `creativemodularec` (debe ser exactamente este nombre).
+   - **Build command:** `npx opennextjs-cloudflare build`
+   - **Deploy command:** `npx opennextjs-cloudflare deploy`
+   - **Production branch:** `main`
+   - No agregues variables: no hacen falta.
+5. Haz clic en **Create and deploy** (o **Save and Deploy**). Espera unos 3 a 5 minutos.
+6. Al terminar verás una dirección como `https://creativemodularec.<tu-cuenta>.workers.dev`. Ábrela y entra a `/login`.
+
+**Conectar el dominio (después de probar):**
+
+1. En el Worker `creativemodularec`: **Settings** → **Domains & Routes** → **Add** → **Custom domain**.
+2. Escribe `www.creativemodularec.com` → **Add domain**. Cloudflare crea solo el registro necesario; **no toca el correo** (MX/TXT).
+
+**Notas técnicas:** se usa el adaptador gratuito OpenNext (`open-next.config.ts`, `wrangler.jsonc`). La opción `cacheComponents` de Next.js está apagada porque todavía no funciona en Cloudflare (las páginas se colgaban); se puede volver a encender cuando OpenNext lo soporte ([seguimiento](https://github.com/opennextjs/opennextjs-cloudflare/pull/1318)). Para probar en tu computadora: `npm run cf:preview`.
 
 ---
 

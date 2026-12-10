@@ -23,7 +23,7 @@ Qué hace cada parte, en lenguaje simple. Todo guarda datos reales en Supabase y
 
 ## Pendiente (próximas fases o mejoras)
 
-- **Publicar en internet** (Cloudflare Workers, gratis). Es el siguiente paso.
+- **Publicar en internet** (Cloudflare Workers, gratis): la app ya está preparada; pasos en CONFIGURACION-DE-CUENTAS.md, punto 3.
 - **Fotos y evidencias** de tareas (Supabase Storage, 1 GB gratis): por ahora se describe en comentarios.
 - Avisos por WhatsApp o correo (hoy solo dentro de la app).
 - Arrastrar tarjetas en el tablero (hoy el estado se cambia dentro del proyecto).
