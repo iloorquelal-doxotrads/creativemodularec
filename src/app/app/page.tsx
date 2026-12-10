@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { displayCode, leadStages, projectStatuses, taskKinds, taskStatuses } from "@/config/domain";
 import { BarList } from "@/components/ui/BarList";
@@ -30,7 +30,9 @@ async function Content({ searchParams }: { searchParams: PageProps<"/app">["sear
   return (
     <>
       {sp["sin-permiso"] ? <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-warning">No tienes permiso para esa sección.</p> : null}
-      {user.isOwner ? <OwnerDashboard /> : <MyDay user={user} />}
+      {user.isAdmin || (user.isOwner && sp.vista === "panel")
+        ? <OwnerDashboard />
+        : <MyDay user={user} extra={user.isOwner ? <OwnerQuickBlocks /> : null} />}
     </>
   );
 }
@@ -195,7 +197,68 @@ async function OwnerDashboard() {
   );
 }
 
-async function MyDay({ user }: { user: CurrentUser }) {
+/**
+ * Inicio simple para Kitim (co-dueño): accesos grandes y solo lo que pide
+ * acción hoy. El panel completo sigue disponible con un toque.
+ */
+async function OwnerQuickBlocks() {
+  const supabase = await createSupabaseServerClient();
+  const endOfToday = startOfEcuadorDay(addDays(todayInEcuador(), 1)).toISOString();
+  const [{ data: leads }, { data: blocked }] = await Promise.all([
+    supabase.from("leads").select("id, title, next_action, next_action_at, clients(full_name)")
+      .is("archived_at", null).not("stage", "in", "(ganado,perdido)").lt("next_action_at", endOfToday)
+      .order("next_action_at").limit(20),
+    supabase.from("tasks").select("id, title, blocked_reason").eq("status", "bloqueada").limit(20),
+  ]);
+  const calls = (leads ?? []) as unknown as { id: string; title: string; next_action: string | null; next_action_at: string | null; clients: { full_name: string } | null }[];
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-3">
+        {[
+          { href: "/app/clientes", icon: "👥", label: "Clientes" },
+          { href: "/app/proyectos", icon: "📁", label: "Proyectos" },
+          { href: "/app/calendario", icon: "📅", label: "Calendario" },
+        ].map((b) => (
+          <Link key={b.href} href={b.href} className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-line bg-white text-base font-bold text-brand-deep shadow-sm hover:bg-blue-50">
+            <span aria-hidden className="text-3xl">{b.icon}</span>{b.label}
+          </Link>
+        ))}
+      </div>
+      <Card>
+        <CardTitle>Clientes por atender hoy ({calls.length})</CardTitle>
+        {calls.length ? (
+          <ul className="divide-y divide-line">
+            {calls.map((l) => (
+              <li key={l.id}>
+                <Link href={`/app/prospectos/${l.id}`} className="block py-3">
+                  <span className="block text-base font-semibold text-brand-deep">{l.clients?.full_name ?? l.title}</span>
+                  <span className="block text-sm text-ink-muted">{l.next_action} · {formatDateTime(l.next_action_at)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-base text-ink-muted">Nadie pendiente hoy. 👍</p>}
+      </Card>
+      {blocked?.length ? (
+        <Card>
+          <CardTitle>Trabajos detenidos ({blocked.length})</CardTitle>
+          <ul className="divide-y divide-line">
+            {blocked.map((t) => (
+              <li key={t.id}>
+                <Link href={`/app/tareas/${t.id}`} className="block py-3">
+                  <span className="block text-base font-semibold text-danger">{t.title}</span>
+                  {t.blocked_reason ? <span className="block text-sm text-ink-muted">{t.blocked_reason}</span> : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
+async function MyDay({ user, extra }: { user: CurrentUser; extra?: ReactNode }) {
   const supabase = await createSupabaseServerClient();
   const today = todayInEcuador();
   const in7 = addDays(today, 7);
@@ -218,13 +281,13 @@ async function MyDay({ user }: { user: CurrentUser }) {
       {list.length ? (
         <ul className="divide-y divide-line">
           {list.map((t) => (
-            <li key={t.id} className="py-2.5">
+            <li key={t.id} className="py-3.5">
               <Link href={`/app/tareas/${t.id}`} className="block">
                 <span className="flex items-start justify-between gap-2">
-                  <span className={`font-semibold ${tone === "red" ? "text-danger" : "text-brand-deep"}`}>{t.title}</span>
+                  <span className={`text-base font-semibold ${tone === "red" ? "text-danger" : "text-brand-deep"}`}>{t.title}</span>
                   <Badge tone={taskStatusTone(t.status)}>{taskStatuses.label(t.status)}</Badge>
                 </span>
-                <span className="block text-xs text-ink-muted">
+                <span className="block text-sm text-ink-muted">
                   {taskKinds.label(t.kind)}{t.projects ? ` · ${t.projects.code} ${t.projects.name}` : ""}
                   {t.starts_at && t.ends_at ? ` · ${formatRange(t.starts_at, t.ends_at)}` : t.due_date ? ` · Límite ${formatDate(t.due_date)}` : ""}
                   {t.task_assignees.length > 1 ? ` · con ${t.task_assignees.filter((a) => a.profile_id !== user.id).map((a) => names.get(a.profile_id)).join(", ")}` : ""}
@@ -233,18 +296,24 @@ async function MyDay({ user }: { user: CurrentUser }) {
             </li>
           ))}
         </ul>
-      ) : <p className="text-sm text-ink-muted">Nada aquí.</p>}
+      ) : <p className="text-base text-ink-muted">Nada aquí.</p>}
     </Card>
   );
 
   return (
     <>
-      <PageHeader title={`Hola, ${user.fullName}`} subtitle={`Tu día: ${formatDate(today)}. Toca una tarea para actualizarla.`} />
+      <PageHeader title={`Hola, ${user.fullName}`} subtitle={`Hoy es ${formatDate(today)}. Toca una tarea para decir cómo va.`} />
       <div className="space-y-4">
+        {extra}
         {overdue.length ? section("Atrasadas", overdue, "red") : null}
-        {section("Hoy", todayTasks)}
+        {section(user.isOwner ? "Mis tareas de hoy" : "Hoy", todayTasks)}
         {section("Próximos 7 días", week)}
-        <p className="text-center text-sm"><Link href="/app/tareas" className="text-brand-blue hover:underline">Ver todas mis tareas →</Link> · <Link href="/app/tareas?vista=reporte" className="text-brand-blue hover:underline">Reporte del día</Link></p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <ButtonLink href="/app/tareas" variant="secondary" className="min-h-14 text-base">Ver todas mis tareas</ButtonLink>
+          {user.isOwner
+            ? <ButtonLink href="/app?vista=panel" variant="secondary" className="min-h-14 text-base">Ver panel completo</ButtonLink>
+            : <ButtonLink href="/app/tareas?vista=reporte" variant="secondary" className="min-h-14 text-base">Reporte del día</ButtonLink>}
+        </div>
       </div>
     </>
   );

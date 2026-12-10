@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { displayCode, priorities, taskCommentKinds, taskKinds, taskRecurrences, taskStatuses, teamTaskStatuses } from "@/config/domain";
+import { QuickActions } from "./QuickActions";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { Badge, Card, CardTitle, PageHeader, PageLoading } from "@/components/ui/Card";
 import { Field, FormGrid, Select, TextArea } from "@/components/ui/Fields";
@@ -104,6 +105,26 @@ async function Content({ params, searchParams }: Pick<PageProps<"/app/tareas/[id
 
       <div className="grid gap-4 lg:grid-cols-5">
         <div className="space-y-4 lg:col-span-3">
+          {canUpdate ? (
+            <Card>
+              <CardTitle>¿Cómo va?</CardTitle>
+              <QuickActions taskId={t.id} status={t.status} />
+              <details className="mt-5 border-t border-line pt-4">
+              <summary className="cursor-pointer text-sm font-semibold text-brand-blue">Más opciones (avance, horas, estado)</summary>
+              <div className="mt-3">
+              <ActionForm action={updateTaskProgress.bind(null, t.id)} submitLabel="Guardar avance">
+                <FormGrid>
+                  <Select label="Estado" name="status" options={user.isOwner ? taskStatuses.list : teamTaskStatuses} defaultValue={t.status} />
+                  <Field label="Avance (%)" name="progress" type="number" min={0} max={100} step={5} defaultValue={t.progress} inputMode="numeric" />
+                  <Field label="Horas trabajadas (total)" name="actual_hours" inputMode="decimal" defaultValue={t.actual_hours ?? ""} />
+                  <Field label="Si está bloqueada, ¿por qué?" name="blocked_reason" defaultValue={t.blocked_reason ?? ""} maxLength={1000} />
+                </FormGrid>
+              </ActionForm>
+              </div>
+              </details>
+            </Card>
+          ) : null}
+
           <Card>
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <Info label="Personas" value={assigneeIds.map((a) => names.get(a)).filter(Boolean).join(", ") || "Sin asignar"} />
@@ -120,20 +141,6 @@ async function Content({ params, searchParams }: Pick<PageProps<"/app/tareas/[id
               </p>
             ) : null}
           </Card>
-
-          {canUpdate ? (
-            <Card>
-              <CardTitle>Actualizar avance</CardTitle>
-              <ActionForm action={updateTaskProgress.bind(null, t.id)} submitLabel="Guardar avance">
-                <FormGrid>
-                  <Select label="Estado" name="status" options={user.isOwner ? taskStatuses.list : teamTaskStatuses} defaultValue={t.status} />
-                  <Field label="Avance (%)" name="progress" type="number" min={0} max={100} step={5} defaultValue={t.progress} inputMode="numeric" />
-                  <Field label="Horas trabajadas (total)" name="actual_hours" inputMode="decimal" defaultValue={t.actual_hours ?? ""} />
-                  <Field label="Si está bloqueada, ¿por qué?" name="blocked_reason" defaultValue={t.blocked_reason ?? ""} maxLength={1000} />
-                </FormGrid>
-              </ActionForm>
-            </Card>
-          ) : null}
 
           <Card>
             <CardTitle>Comentarios y reportes</CardTitle>
