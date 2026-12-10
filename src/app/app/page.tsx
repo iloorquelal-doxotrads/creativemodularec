@@ -1,8 +1,251 @@
-import { appNavigation } from "@/config/navigation";
-import { ModulePlaceholder } from "./ModulePlaceholder";
+import { Suspense } from "react";
+import Link from "next/link";
+import { displayCode, leadStages, projectStatuses, taskKinds, taskStatuses } from "@/config/domain";
+import { BarList } from "@/components/ui/BarList";
+import { ButtonLink } from "@/components/ui/Button";
+import { Badge, Card, CardTitle, PageHeader, PageLoading, Stat } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { taskStatusTone } from "@/components/ui/tones";
+import { requireStaff, type CurrentUser } from "@/lib/auth";
+import { getAssignableTeam, getTeam, nameMap } from "@/lib/data";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { addDays, formatDate, formatDateTime, formatRange, isoDateInEcuador, mondayOf, startOfEcuadorDay, todayInEcuador } from "@/lib/dates";
+import { hoursByPerson, isProjectFinished, isProjectLate, isTaskOverdue, projectRiskReasons, type TaskLike } from "@/lib/metrics";
 
 export const metadata = { title: "Dashboard" };
 
-export default function DashboardPage() {
-  return <ModulePlaceholder item={appNavigation[0]} />;
+export default function DashboardPage({ searchParams }: PageProps<"/app">) {
+  return (
+    <div className="mx-auto max-w-6xl">
+      <Suspense fallback={<PageLoading />}>
+        <Content searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Content({ searchParams }: { searchParams: PageProps<"/app">["searchParams"] }) {
+  const user = await requireStaff();
+  const sp = await searchParams;
+  return (
+    <>
+      {sp["sin-permiso"] ? <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-warning">No tienes permiso para esa sección.</p> : null}
+      {user.isOwner ? <OwnerDashboard /> : <MyDay user={user} />}
+    </>
+  );
+}
+
+type ProjectRow = { id: string; code: string; name: string; status: string; planned_delivery: string | null; delivery_confirmed: boolean; clients: { full_name: string } | null };
+type TaskRow = TaskLike & { id: string; number: number; title: string; kind: string; starts_at: string | null; project_id: string | null; blocked_reason: string | null; task_assignees: { profile_id: string }[] };
+type LeadRow = { id: string; number: number; title: string; stage: string; next_action: string | null; next_action_at: string | null; clients: { full_name: string } | null };
+
+async function OwnerDashboard() {
+  const supabase = await createSupabaseServerClient();
+  const today = todayInEcuador();
+  const monday = mondayOf(today);
+  const weekFrom = startOfEcuadorDay(monday);
+  const weekTo = startOfEcuadorDay(addDays(monday, 7));
+  const in14 = startOfEcuadorDay(addDays(today, 15)).toISOString();
+  const now = new Date();
+
+  const [projRes, taskRes, leadRes, bookingsRes, conflictsRes, installEvents, team] = await Promise.all([
+    supabase.from("projects").select("id, code, name, status, planned_delivery, delivery_confirmed, clients(full_name)").is("archived_at", null).limit(1000),
+    supabase.from("tasks").select("id, number, title, kind, status, due_date, starts_at, ends_at, project_id, blocked_reason, task_assignees(profile_id)").in("status", ["pendiente", "lista", "en_progreso", "bloqueada", "en_revision"]).limit(2000),
+    supabase.from("leads").select("id, number, title, stage, next_action, next_action_at, clients(full_name)").is("archived_at", null).limit(1000),
+    supabase.from("resource_bookings").select("profile_id, starts_at, ends_at").lt("starts_at", weekTo.toISOString()).gt("ends_at", weekFrom.toISOString()),
+    supabase.rpc("schedule_conflicts", { p_from: now.toISOString(), p_to: in14 }),
+    supabase.from("calendar_events").select("id, title, starts_at, ends_at").eq("kind", "instalacion").gte("starts_at", now.toISOString()).lt("starts_at", in14).order("starts_at"),
+    getAssignableTeam(),
+  ]);
+  const projects = (projRes.data ?? []) as unknown as ProjectRow[];
+  const tasks = (taskRes.data ?? []) as unknown as TaskRow[];
+  const leads = (leadRes.data ?? []) as unknown as LeadRow[];
+  const names = nameMap(await getTeam());
+
+  const active = projects.filter((p) => !isProjectFinished(p));
+  const late = active.filter((p) => isProjectLate(p, today));
+  const atRisk = active.map((p) => ({ p, reasons: projectRiskReasons(p, tasks, today, now) })).filter((r) => r.reasons.length && !isProjectLate(r.p, today));
+  const deliveriesThisWeek = active.filter((p) => p.planned_delivery && p.planned_delivery >= monday && p.planned_delivery <= addDays(monday, 6));
+  const overdueTasks = tasks.filter((t) => isTaskOverdue(t, today, now));
+  const blockedTasks = tasks.filter((t) => t.status === "bloqueada");
+  const activeLeads = leads.filter((l) => l.stage !== "ganado" && l.stage !== "perdido");
+  const lateLeads = activeLeads.filter((l) => l.next_action_at && Date.parse(l.next_action_at) < now.getTime());
+  const conflicts = conflictsRes.data ?? [];
+  const installTasks = tasks.filter((t) => t.kind === "instalacion" && t.starts_at && t.starts_at >= now.toISOString() && t.starts_at < in14);
+  const installs = [
+    ...installTasks.map((t) => ({ key: `t${t.id}`, href: `/app/tareas/${t.id}`, title: t.title, at: t.starts_at!, end: t.ends_at, people: t.task_assignees.map((a) => names.get(a.profile_id)).join(", ") })),
+    ...(installEvents.data ?? []).map((e) => ({ key: `e${e.id}`, href: `/app/calendario/eventos/${e.id}`, title: e.title as string, at: e.starts_at as string, end: e.ends_at as string, people: "" })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+  const hours = hoursByPerson((bookingsRes.data ?? []) as { profile_id: string; starts_at: string; ends_at: string }[], weekFrom, weekTo);
+  const empty = !projects.length && !leads.length && !tasks.length;
+
+  return (
+    <>
+      <PageHeader
+        title="Dashboard"
+        subtitle={`Hoy, ${formatDate(today)}. Todas las cifras salen de los registros reales.`}
+        actions={<>
+          <ButtonLink href="/app/prospectos/nuevo" variant="secondary">+ Prospecto</ButtonLink>
+          <ButtonLink href="/app/tareas/nueva">+ Tarea</ButtonLink>
+        </>}
+      />
+
+      {empty ? (
+        <div className="mb-6">
+          <EmptyState title="Todavía no hay datos" body="Empieza registrando un cliente o un prospecto. Este panel se llenará solo con la información que registres." />
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Proyectos activos" value={active.length} href="/app/proyectos" />
+        <Stat label="Proyectos atrasados" value={late.length} tone={late.length ? "red" : "neutral"} href="/app/proyectos" />
+        <Stat label="Proyectos en riesgo" value={atRisk.length} tone={atRisk.length ? "amber" : "neutral"} href="/app/proyectos" />
+        <Stat label="Entregas esta semana" value={deliveriesThisWeek.length} href="/app/calendario" />
+        <Stat label="Tareas atrasadas" value={overdueTasks.length} tone={overdueTasks.length ? "red" : "neutral"} href="/app/tareas" />
+        <Stat label="Prospectos activos" value={activeLeads.length} hint={lateLeads.length ? `${lateLeads.length} con acción vencida` : undefined} tone={lateLeads.length ? "amber" : "neutral"} href="/app/prospectos" />
+        <Stat label="Choques (14 días)" value={conflicts.length} tone={conflicts.length ? "amber" : "neutral"} href="/app/calendario" />
+        <Stat label="Instalaciones (14 días)" value={installs.length} href="/app/calendario" />
+      </div>
+
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardTitle>Requiere tu atención</CardTitle>
+          {late.length + atRisk.length + lateLeads.length + blockedTasks.length === 0 ? (
+            <p className="text-sm text-ink-muted">Nada urgente por ahora.</p>
+          ) : (
+            <ul className="space-y-2 text-sm">
+              {late.map((p) => (
+                <li key={p.id}><Badge tone="red">Atrasado</Badge>{" "}
+                  <Link className="text-brand-blue hover:underline" href={`/app/proyectos/${p.id}`}>{p.code} {p.name}</Link> · entrega era {formatDate(p.planned_delivery)}</li>
+              ))}
+              {atRisk.map(({ p, reasons }) => (
+                <li key={p.id}><Badge tone="amber">En riesgo</Badge>{" "}
+                  <Link className="text-brand-blue hover:underline" href={`/app/proyectos/${p.id}`}>{p.code} {p.name}</Link> · {reasons.join(", ")}</li>
+              ))}
+              {blockedTasks.map((t) => (
+                <li key={t.id}><Badge tone="red">Bloqueada</Badge>{" "}
+                  <Link className="text-brand-blue hover:underline" href={`/app/tareas/${t.id}`}>{displayCode.task(t.number)} {t.title}</Link>{t.blocked_reason ? ` · ${t.blocked_reason}` : ""}</li>
+              ))}
+              {lateLeads.map((l) => (
+                <li key={l.id}><Badge tone="amber">Seguimiento</Badge>{" "}
+                  <Link className="text-brand-blue hover:underline" href={`/app/prospectos/${l.id}`}>{l.clients?.full_name}: {l.next_action}</Link> · era {formatDateTime(l.next_action_at)}</li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card>
+          <CardTitle>Carga del equipo esta semana</CardTitle>
+          {team.length ? (
+            <ul className="space-y-3 text-sm">
+              {team.map((m) => {
+                const h = hours.get(m.id) ?? 0;
+                const open = tasks.filter((t) => t.task_assignees.some((a) => a.profile_id === m.id)).length;
+                return (
+                  <li key={m.id} title={`${m.full_name}: ${h.toFixed(1)} h agendadas, ${open} tareas abiertas`}>
+                    <div className="flex justify-between"><span className="font-medium">{m.full_name}</span><span className="tabular-nums text-ink-muted">{h.toFixed(1)} h · {open} tareas abiertas</span></div>
+                    <div className="mt-1 h-2 rounded-r bg-blue-50"><div className={`h-2 rounded-r-[4px] ${h > 48 ? "bg-danger" : "bg-brand-blue"}`} style={{ width: `${Math.min(100, (h / 48) * 100)}%` }} /></div>
+                  </li>
+                );
+              })}
+              <li className="text-xs text-ink-muted">Horas agendadas en tareas y eventos (barra llena = 48 h). Rojo = más de 48 h.</li>
+            </ul>
+          ) : <p className="text-sm text-ink-muted">Aún no hay personas con rol. Agrégalas en Configuración.</p>}
+        </Card>
+
+        <Card>
+          <BarList
+            title="Proyectos activos por estado"
+            emptyText="Sin proyectos activos."
+            rows={projectStatuses.list.filter((s) => !isProjectFinished({ status: s.value })).map((s) => ({ label: s.label, value: active.filter((p) => p.status === s.value).length }))}
+          />
+        </Card>
+
+        <Card>
+          <BarList
+            title="Prospectos activos por etapa"
+            emptyText="Sin prospectos activos."
+            rows={leadStages.list.filter((s) => s.value !== "ganado" && s.value !== "perdido").map((s) => ({ label: s.label, value: activeLeads.filter((l) => l.stage === s.value).length }))}
+          />
+        </Card>
+
+        <Card>
+          <CardTitle>Próximas instalaciones y entregas</CardTitle>
+          {installs.length || deliveriesThisWeek.length ? (
+            <ul className="space-y-2 text-sm">
+              {installs.map((i) => (
+                <li key={i.key}>🛠️ <Link className="text-brand-blue hover:underline" href={i.href}>{i.title}</Link> · {i.end ? formatRange(i.at, i.end) : formatDateTime(i.at)}{i.people ? ` · ${i.people}` : ""}</li>
+              ))}
+              {deliveriesThisWeek.map((p) => (
+                <li key={p.id}>📦 <Link className="text-brand-blue hover:underline" href={`/app/proyectos/${p.id}`}>Entrega {p.code} {p.name}</Link> · {formatDate(p.planned_delivery)}{p.delivery_confirmed ? " · confirmada" : " · interna"}</li>
+              ))}
+            </ul>
+          ) : <p className="text-sm text-ink-muted">Nada agendado en los próximos días.</p>}
+        </Card>
+
+        <Card>
+          <CardTitle>Finanzas</CardTitle>
+          <EmptyState
+            title="Se activa en la Fase 2"
+            body="Ventas del mes, cobros, saldos por cobrar, gastos y utilidad por proyecto se calcularán desde pagos y gastos reales. No se muestran cifras de ejemplo."
+          />
+        </Card>
+      </div>
+    </>
+  );
+}
+
+async function MyDay({ user }: { user: CurrentUser }) {
+  const supabase = await createSupabaseServerClient();
+  const today = todayInEcuador();
+  const in7 = addDays(today, 7);
+  const { data: mine } = await supabase.from("task_assignees").select("task_id").eq("profile_id", user.id).limit(2000);
+  const ids = (mine ?? []).map((r) => r.task_id as string);
+  const { data } = ids.length
+    ? await supabase.from("tasks").select("id, number, title, kind, status, due_date, starts_at, ends_at, project_id, blocked_reason, projects(code, name), task_assignees(profile_id)")
+        .in("id", ids).in("status", ["pendiente", "lista", "en_progreso", "bloqueada", "en_revision"]).order("starts_at", { ascending: true, nullsFirst: false })
+    : { data: [] };
+  const tasks = (data ?? []) as unknown as (TaskRow & { projects: { code: string; name: string } | null })[];
+  const names = nameMap(await getTeam());
+  const day = (t: TaskRow) => (t.starts_at ? isoDateInEcuador(t.starts_at) : t.due_date);
+  const overdue = tasks.filter((t) => isTaskOverdue(t, today));
+  const todayTasks = tasks.filter((t) => !overdue.includes(t) && day(t) === today);
+  const week = tasks.filter((t) => !overdue.includes(t) && (day(t) ?? "") > today && (day(t) ?? "") <= in7);
+
+  const section = (title: string, list: typeof tasks, tone?: "red") => (
+    <Card>
+      <CardTitle>{title} ({list.length})</CardTitle>
+      {list.length ? (
+        <ul className="divide-y divide-line">
+          {list.map((t) => (
+            <li key={t.id} className="py-2.5">
+              <Link href={`/app/tareas/${t.id}`} className="block">
+                <span className="flex items-start justify-between gap-2">
+                  <span className={`font-semibold ${tone === "red" ? "text-danger" : "text-brand-deep"}`}>{t.title}</span>
+                  <Badge tone={taskStatusTone(t.status)}>{taskStatuses.label(t.status)}</Badge>
+                </span>
+                <span className="block text-xs text-ink-muted">
+                  {taskKinds.label(t.kind)}{t.projects ? ` · ${t.projects.code} ${t.projects.name}` : ""}
+                  {t.starts_at && t.ends_at ? ` · ${formatRange(t.starts_at, t.ends_at)}` : t.due_date ? ` · Límite ${formatDate(t.due_date)}` : ""}
+                  {t.task_assignees.length > 1 ? ` · con ${t.task_assignees.filter((a) => a.profile_id !== user.id).map((a) => names.get(a.profile_id)).join(", ")}` : ""}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-sm text-ink-muted">Nada aquí.</p>}
+    </Card>
+  );
+
+  return (
+    <>
+      <PageHeader title={`Hola, ${user.fullName}`} subtitle={`Tu día: ${formatDate(today)}. Toca una tarea para actualizarla.`} />
+      <div className="space-y-4">
+        {overdue.length ? section("Atrasadas", overdue, "red") : null}
+        {section("Hoy", todayTasks)}
+        {section("Próximos 7 días", week)}
+        <p className="text-center text-sm"><Link href="/app/tareas" className="text-brand-blue hover:underline">Ver todas mis tareas →</Link> · <Link href="/app/tareas?vista=reporte" className="text-brand-blue hover:underline">Reporte del día</Link></p>
+      </div>
+    </>
+  );
 }

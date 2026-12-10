@@ -10,9 +10,9 @@ La plantilla está en [`.env.example`](../.env.example).
 | Variable | ¿Pública? | Dónde se obtiene | Para qué sirve | ¿Se usa ya? |
 |---|---|---|---|---|
 | `NEXT_PUBLIC_SITE_URL` | Sí | Tu dominio, por ejemplo `https://www.creativemodularec.com` | Enlaces del mapa del sitio y buscadores | Sí |
-| `NEXT_PUBLIC_SUPABASE_URL` | Sí | Supabase → botón **Connect** → Project URL | Dirección de la base de datos | Fase 1 |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Sí | Supabase → **Connect** → Publishable key (`sb_publishable_...`) | Conectar el navegador a Supabase. Es segura de exponer: los permisos los controla Row Level Security | Fase 1 |
-| `SUPABASE_SECRET_KEY` | **No, secreta** | Supabase → **Settings** → **API Keys** → Secret key (`sb_secret_...`) | Tareas administrativas solo del servidor | Fase 1+ |
+| `NEXT_PUBLIC_SUPABASE_URL` | Sí | Supabase → botón **Connect** → Project URL | Dirección de la base de datos | Sí (Fase 1) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Sí | Supabase → **Connect** → Publishable key (`sb_publishable_...`) | Conectar el navegador a Supabase. Es segura de exponer: los permisos los controla Row Level Security | Sí (Fase 1) |
+| `SUPABASE_SECRET_KEY` | **No, secreta** | Supabase → **Settings** → **API Keys** → Secret key (`sb_secret_...`) | Tareas administrativas solo del servidor | No todavía: la Fase 1 no la necesita |
 
 ## Reglas
 

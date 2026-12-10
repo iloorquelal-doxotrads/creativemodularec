@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { appHref, appNavigation } from "@/config/navigation";
+import { appHref, type NavItem } from "@/config/navigation";
 import { t } from "@/i18n";
 
 /** Enlaces del menú de CreativeOS. Marca el módulo activo. */
-export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+export function NavLinks({ items, onNavigate }: { items: readonly NavItem[]; onNavigate?: () => void }) {
   const pathname = usePathname();
 
   return (
     <ul className="space-y-0.5">
-      {appNavigation.map((item) => {
+      {items.map((item) => {
         const href = appHref(item);
         const active = href === "/app" ? pathname === "/app" : pathname.startsWith(href);
         return (
@@ -20,14 +20,14 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
               href={href}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors ${
+              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors lg:py-2 ${
                 active ? "bg-white/15 font-semibold text-white" : "text-blue-100 hover:bg-white/10 hover:text-white"
               }`}
             >
               <span>{t(item.labelKey)}</span>
-              <span className="text-[10px] font-medium uppercase tracking-wide text-blue-300">
-                F{item.phase}
-              </span>
+              {item.phase > 1 ? (
+                <span className="text-[10px] font-medium uppercase tracking-wide text-blue-300">F{item.phase}</span>
+              ) : null}
             </Link>
           </li>
         );

@@ -15,3 +15,10 @@ grant usage on schema auth to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
 -- Supabase da por defecto estos permisos a las tablas nuevas de "public":
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+
+-- Tabla mínima de usuarios de Supabase Auth (la real tiene muchas más columnas).
+create table if not exists auth.users (
+  id uuid primary key default gen_random_uuid(),
+  email text,
+  raw_user_meta_data jsonb not null default '{}'::jsonb
+);

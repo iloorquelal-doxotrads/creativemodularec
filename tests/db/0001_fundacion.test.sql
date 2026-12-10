@@ -58,9 +58,10 @@ end $$;
 -- 3. Usuarios de la app (anon / authenticated) no pueden leer la bitácora
 do $$
 begin
-  if has_table_privilege('anon', 'public.activity_logs', 'select')
-     or has_table_privilege('authenticated', 'public.activity_logs', 'select') then
-    raise exception 'FALLÓ: anon/authenticated pueden leer activity_logs';
+  -- Desde la Fase 1, authenticated tiene SELECT pero RLS solo deja ver a la dueña
+  -- (se prueba en 0002). anon nunca.
+  if has_table_privilege('anon', 'public.activity_logs', 'select') then
+    raise exception 'FALLÓ: anon puede leer activity_logs';
   end if;
   if not (select relrowsecurity from pg_class where oid = 'public.activity_logs'::regclass) then
     raise exception 'FALLÓ: RLS no está activado en activity_logs';

@@ -13,8 +13,6 @@ export const es = {
   "site.servicesNote": "Estas son las líneas de trabajo. El detalle de cada servicio llegará en la Fase 4.",
 
   "app.title": "CreativeOS",
-  "app.phaseBanner":
-    "Fase 0: esta es la estructura del sistema. Todavía no guarda datos. El acceso con usuario y contraseña llega en la Fase 1.",
   "app.comingSoon": "Próximamente",
   "app.phase": "Fase",
   "app.emptyTitle": "Aún no hay datos",

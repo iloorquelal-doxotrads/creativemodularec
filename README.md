@@ -4,7 +4,7 @@
 
 Plataforma digital de CreativeModularEC: sitio web público, **CreativeOS** (gestión del negocio) y **Modular Studio** (planificación técnica de muebles), en una sola aplicación con una sola base de datos.
 
-## Estado actual: Fase 0 terminada (fundación)
+## Estado actual: Fase 1 construida (núcleo de CreativeOS)
 
 | Qué | Estado |
 |---|---|
@@ -15,7 +15,8 @@ Plataforma digital de CreativeModularEC: sitio web público, **CreativeOS** (ges
 | Estructura de Supabase y primera migración (auditoría inmutable) | ✅ probada |
 | Pruebas automáticas y verificación en GitHub | ✅ |
 | Proyecto de Supabase en la nube | ✅ creado, migración de fundación aplicada |
-| Publicación en internet | ⏳ en Cloudflare Workers, al iniciar la Fase 1 |
+| Publicación en internet | ✅ lista para Cloudflare Workers (falta conectar en el panel) |
+| **Fase 1:** acceso seguro, roles, dashboard, CRM, proyectos, calendario, tareas, avisos | ✅ migración aplicada en Supabase y probada |
 
 ## Documentación
 
@@ -26,6 +27,8 @@ Plataforma digital de CreativeModularEC: sitio web público, **CreativeOS** (ges
 | [docs/VARIABLES-DE-ENTORNO.md](docs/VARIABLES-DE-ENTORNO.md) | Variables de configuración y reglas de seguridad |
 | [docs/SISTEMA-DE-DISENO.md](docs/SISTEMA-DE-DISENO.md) | Logo, colores, tipografía, componentes |
 | [docs/ARQUITECTURA-BASE-DE-DATOS.md](docs/ARQUITECTURA-BASE-DE-DATOS.md) | Diseño de la base de datos, diagrama, permisos |
+| [docs/GUIA-PRIMER-ACCESO.md](docs/GUIA-PRIMER-ACCESO.md) | Crear la cuenta de la dueña y del equipo, qué ve cada rol |
+| [docs/FASE-1.md](docs/FASE-1.md) | Qué hace cada módulo de la Fase 1 y qué queda pendiente |
 
 ## Para programar
 
