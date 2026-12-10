@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1081 1240" role="img" aria-label="CreativeModularEC">
+  <title>CreativeModularEC</title>
+  <g shape-rendering="geometricPrecision">
+    <polygon fill="#033D90" points="20,320 20,920 540.5,1220 540.5,1020 193.5,820 193.5,620 540.5,820 540.5,620"/>
+    <polygon fill="#033D90" points="540.5,220 540.5,420 887.5,620 887.5,420"/>
+    <polygon fill="#006EBD" points="20,320 540.5,620 714,520 367,320 540.5,220 887.5,420 1061,320 540.5,20"/>
+    <polygon fill="#006EBD" points="1061,720 887.5,620 540.5,820 367,720 193.5,820 540.5,1020"/>
+    <polygon fill="#00C1FC" points="1061,720 540.5,1020 540.5,1220 1061,920"/>
+    <polygon fill="#00C1FC" points="193.5,620 193.5,820 367,720"/>
+    <polygon fill="#00C1FC" points="714,520 540.5,620 540.5,820 714,720"/>
+    <polygon fill="#00C1FC" points="1061,320 887.5,420 887.5,620 1061,520"/>
+    <polygon fill="#00C1FC" points="367,320 540.5,420 540.5,220"/>
+  </g>
+</svg>

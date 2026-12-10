@@ -1,0 +1,112 @@
+# Arquitectura de la base de datos
+
+PostgreSQL en Supabase. Este documento es el **diseño**: las tablas se crean fase por fase con migraciones en `supabase/migrations/`. En la Fase 0 solo existe la fundación (auditoría y funciones base).
+
+## Principios
+
+1. **Normalizada:** cada dato vive en un solo lugar (un cliente no se repite por cada proyecto).
+2. **Claves:** toda tabla usa `id uuid` como clave primaria (`gen_random_uuid()`), salvo bitácoras de alto volumen (`bigint`).
+3. **Columnas estándar:** `created_at`, `updated_at` (automático con `app_private.set_updated_at`), `created_by`.
+4. **Seguridad:** Row Level Security activado en **todas** las tablas (una prueba automática lo exige). Sin política = sin acceso.
+5. **Auditoría:** las tablas importantes llevan el disparador `app_private.audit_row`, que guarda quién cambió qué, con valores antes y después, en `activity_logs` (que nadie puede editar ni borrar).
+6. **Finanzas inmutables:** pagos, gastos y movimientos no se borran ni se editan. Una corrección es un **asiento de reverso** que apunta al original (`reverses_id`) con su motivo.
+7. **Precios con historia:** el precio de un material vive en `material_prices` con fecha. Cada versión de cotización guarda una **copia** del precio usado; cambiar un precio no altera cotizaciones viejas.
+8. **Nada fijo en el código:** márgenes, categorías, límites de aprobación de compras y estados son datos configurables.
+9. **Dinero:** `numeric(12,2)` en USD. Nunca decimales flotantes.
+10. **Borrado:** registros de negocio se archivan (`archived_at`) en lugar de borrarse.
+
+## Mapa general (relaciones principales)
+
+```mermaid
+erDiagram
+  profiles ||--o{ task_assignees : "asignado a"
+  roles ||--o{ profiles : "tiene"
+
+  clients ||--o{ leads : "origina"
+  leads ||--o{ lead_activities : "seguimiento"
+  clients ||--o{ projects : "contrata"
+  leads |o--o| projects : "se convierte"
+
+  projects ||--o{ spaces : "ambientes"
+  spaces ||--o{ measurements : "medidas"
+  spaces ||--o{ obstacles : "puertas, ventanas, tomas"
+  spaces ||--o{ modules : "muebles"
+  furniture_types ||--o{ modules : "tipo"
+  modules ||--o{ module_components : "piezas"
+  materials ||--o{ module_components : "material"
+
+  projects ||--o{ quotations : "cotiza"
+  quotations ||--o{ quotation_versions : "versiones"
+  quotation_versions ||--o{ quotation_items : "líneas"
+  projects ||--o{ cost_estimates : "costo estimado"
+  projects ||--o{ actual_costs : "costo real"
+
+  projects ||--o{ work_orders : "órdenes"
+  work_orders ||--o{ tasks : "tareas"
+  tasks ||--o{ task_assignees : "personas"
+  tasks ||--o{ task_dependencies : "depende de"
+  tasks ||--o{ resource_bookings : "reserva tiempo"
+  calendar_events }o--|| projects : "agenda"
+
+  materials ||--o{ material_prices : "historial de precios"
+  suppliers ||--o{ supplier_products : "ofrece"
+  materials ||--o{ supplier_products : "vendido por"
+  materials ||--o{ inventory_items : "stock"
+  inventory_items ||--o{ inventory_movements : "entradas y salidas"
+  purchase_requests ||--o| purchase_orders : "aprobada"
+  purchase_orders ||--o{ purchase_order_items : "líneas"
+  suppliers ||--o{ purchase_orders : "proveedor"
+
+  accounts ||--o{ transactions : "movimientos"
+  projects ||--o{ payments : "cobros"
+  projects ||--o{ expenses : "gastos"
+  payments ||--|| transactions : "registra"
+  expenses ||--|| transactions : "registra"
+
+  transport_providers ||--o{ transport_bookings : "servicios"
+  projects ||--o{ transport_bookings : "traslados"
+  projects ||--o{ installations : "instalación"
+  projects ||--o{ quality_checks : "control"
+  projects ||--o{ reviews : "reseña"
+  projects ||--o{ warranty_claims : "garantía"
+```
+
+## Tablas por área y fase
+
+| Área | Tablas | Fase |
+|---|---|---|
+| Usuarios y permisos | `profiles` (1 por usuario de Supabase Auth), `roles` (dueña, kitim, lusao; futuros: comercial, contabilidad, jefe de proyecto) | 1 |
+| CRM | `clients` (categoría, origen, WhatsApp normalizado para evitar duplicados), `leads` (etapa del embudo, **próxima acción obligatoria** si está activo), `lead_activities` | 1 |
+| Proyectos | `projects` (código `CM-AAAA-NNNN` generado por secuencia anual, estado, prioridad, fechas planificada/real), `project_stages` (historial de estados) | 1 |
+| Calendario y capacidad | `calendar_events`, `resource_bookings` (persona o recurso + rango de tiempo), `tasks`, `task_assignees` (varias personas por tarea), `task_dependencies` | 1 |
+| Avisos y documentos | `notifications`, `documents` (archivos en Supabase Storage privado) | 1 |
+| Materiales y costos | `materials`, `material_prices`, `cost_estimates`, `actual_costs` | 2 |
+| Cotizaciones | `quotations`, `quotation_versions` (precios congelados, margen usado), `quotation_items` | 2 |
+| Finanzas | `accounts` (caja, bancos), `transactions` (libro inmutable), `payments` (anticipos, abonos, saldo final), `expenses` (incluye retiros de la dueña en categoría separada) | 2 |
+| Operaciones | `work_orders`, `suppliers`, `supplier_products`, `inventory_items`, `inventory_movements`, `purchase_requests`, `purchase_orders`, `purchase_order_items` | 3 |
+| Logística y calidad | `transport_providers` (Don Gato como **proveedor externo**, no empleado), `transport_bookings`, `installations`, `quality_checks` (listas obligatorias) | 3 |
+| Posventa | `reviews` (solo reales), `warranty_claims` | 3–4 |
+| Modular Studio | `spaces`, `measurements`, `obstacles`, `furniture_types`, `modules`, `module_components` | 5 |
+| Auditoría | `activity_logs` ✅ **ya creada** | 0 |
+
+## Detección de conflictos de agenda (Fase 1)
+
+`resource_bookings` guarda `(persona, inicio, fin)`. Una consulta busca reservas que se cruzan para la misma persona (operador de rangos `&&` de PostgreSQL con índice GiST). El sistema **avisa** a la dueña; no bloquea, porque a veces hay razones válidas. Nunca promete fechas al cliente sin aprobación.
+
+## Permisos (Row Level Security) previstos
+
+| Rol | Puede ver | Puede modificar |
+|---|---|---|
+| Dueña | Todo | Todo (finanzas solo por asientos nuevos) |
+| Kitim | Proyectos y tareas asignadas, materiales, compras, Modular Studio | Sus tareas, solicitudes de compra, planificación modular |
+| Lusao | Proyectos y tareas asignadas, instalaciones | Sus tareas, evidencias, checklists de instalación |
+| Todos menos dueña | — | **No ven finanzas** ni márgenes |
+
+Toda autorización se verifica también en el servidor, no solo en la pantalla.
+
+## Migraciones
+
+- Nombre: `AAAAMMDDHHMMSS_descripcion.sql` (lo valida una prueba).
+- Nunca se edita una migración ya aplicada: se crea una nueva.
+- `npm run test:db` aplica todas las migraciones en un PostgreSQL temporal y ejecuta las pruebas de `tests/db/`.
+- Datos de prueba solo en `supabase/seed.sql`, marcados como "PRUEBA".

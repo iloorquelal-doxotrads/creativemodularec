@@ -1,0 +1,52 @@
+/*
+ * CreativeModularEC — tokens de diseño (fuente única de verdad)
+ *
+ * Los tres azules se midieron directamente sobre el logo oficial
+ * (ver docs/SISTEMA-DE-DISENO.md). Cualquier cambio de color se hace
+ * AQUÍ y en src/config/brand.ts, nunca en componentes sueltos.
+ *
+ * Regla de marca: no usar beige, dorado ni café como colores corporativos.
+ */
+
+@theme {
+  /* Marca ---------------------------------------------------------- */
+  --color-brand-blue: #006ebd; /* Azul principal: acciones importantes */
+  --color-brand-deep: #033d90; /* Azul profundo: navegación, títulos */
+  --color-brand-cyan: #00c1fc; /* Cian eléctrico: acentos (no para texto sobre blanco) */
+  --color-brand-white: #ffffff;
+
+  /* Escala de azul para estados de interfaz (derivada del azul principal) */
+  --color-blue-50: #eef7fd;
+  --color-blue-100: #d6ecfa;
+  --color-blue-200: #a9d6f4;
+  --color-blue-300: #6db8ea;
+  --color-blue-400: #2b95d8;
+  --color-blue-500: #006ebd;
+  --color-blue-600: #005ea3;
+  --color-blue-700: #034c91;
+  --color-blue-800: #033d90;
+  --color-blue-900: #062a5e;
+  --color-blue-950: #04193a;
+
+  /* Neutros fríos (sin tonos cálidos) */
+  --color-ink: #0b1b33; /* texto principal */
+  --color-ink-muted: #475569; /* texto secundario */
+  --color-line: #dbe3ee; /* bordes */
+  --color-surface: #ffffff; /* áreas de trabajo */
+  --color-surface-muted: #f4f7fb; /* fondos suaves */
+
+  /* Estados del sistema */
+  --color-success: #0f8a5f;
+  --color-warning: #b45309;
+  --color-danger: #c62828;
+  --color-info: #006ebd;
+
+  /* Tipografía ---------------------------------------------------- */
+  --font-heading: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* Formas y profundidad ------------------------------------------- */
+  --radius-card: 0.875rem;
+  --radius-control: 0.625rem;
+  --shadow-card: 0 1px 2px rgb(11 27 51 / 0.06), 0 4px 16px rgb(11 27 51 / 0.06);
+}
