@@ -11,7 +11,10 @@ export function ClientFields({ v = {}, compact = false }: { v?: ClientValues; co
   return (
     <>
       <FormGrid>
-        <Field label="Nombre completo" name="full_name" defaultValue={v.full_name} required maxLength={200} autoComplete="off" />
+        {/* En el formulario de prospecto (compact) estos datos son opcionales si se elige un
+            cliente existente; si se marcara "required", el navegador bloquearía el envío
+            por un campo escondido. El servidor valida que haya cliente. */}
+        <Field label="Nombre completo" name="full_name" defaultValue={v.full_name} required={!compact} maxLength={200} autoComplete="off" />
         <Field label="WhatsApp" name="whatsapp" defaultValue={v.whatsapp ?? ""} inputMode="tel" placeholder="099 123 4567" maxLength={40} />
         <Field label="Teléfono" name="phone" defaultValue={v.phone ?? ""} inputMode="tel" maxLength={40} />
         <Field label="Correo" name="email" type="email" defaultValue={v.email ?? ""} maxLength={200} />
