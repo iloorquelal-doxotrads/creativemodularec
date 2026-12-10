@@ -10,6 +10,7 @@ do $$
 begin
   if has_table_privilege('anon', 'public.studio_spaces', 'select')
      or has_table_privilege('anon', 'public.studio_modules', 'select')
+     or has_table_privilege('anon', 'public.studio_notes', 'select')
      or has_function_privilege('anon', 'public.save_studio_layout(uuid, jsonb)', 'execute') then
     raise exception 'FALLÓ: anon puede usar Modular Studio';
   end if;
@@ -140,6 +141,48 @@ begin
     raise exception 'FALLÓ: Luisao pudo cambiar un diseño';
   end if;
   raise notice 'OK: Luisao ve (sin editar) los diseños de sus proyectos';
+end $$;
+
+-- 4. Pedidos y fotos del diseño: dueños escriben, Luisao solo lee
+select set_config('request.jwt.claim.sub', :kitim, false);
+do $$
+declare s uuid;
+begin
+  select id into s from public.studio_spaces where name = 'PRUEBA Cocina';
+  insert into public.studio_notes (space_id, body) values (s, 'PRUEBA cambiar la tira dorada');
+  insert into public.studio_notes (space_id, image_data) values (s, 'data:image/png;base64,iVBORw0KGgo=');
+  begin
+    insert into public.studio_notes (space_id, body) values (s, '   ');
+    raise exception 'FALLÓ: se guardó un pedido vacío';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.studio_notes (space_id, image_data) values (s, 'javascript:alert(1)');
+    raise exception 'FALLÓ: se guardó una imagen no válida';
+  exception when check_violation then null;
+  end;
+  update public.studio_notes set done_at = now() where body = 'PRUEBA cambiar la tira dorada';
+  raise notice 'OK: Kitim escribe pedidos y sube fotos';
+end $$;
+
+select set_config('request.jwt.claim.sub', :luisao, false);
+do $$
+declare s uuid;
+begin
+  select id into s from public.studio_spaces where name = 'PRUEBA Cocina';
+  if (select count(*) from public.studio_notes where space_id = s) <> 2 then
+    raise exception 'FALLÓ: Luisao no ve los pedidos del diseño de su proyecto';
+  end if;
+  begin
+    insert into public.studio_notes (space_id, body) values (s, 'PRUEBA Luisao');
+    raise exception 'FALLÓ: Luisao pudo escribir un pedido';
+  exception when insufficient_privilege then null;
+  end;
+  delete from public.studio_notes where space_id = s;
+  if (select count(*) from public.studio_notes where space_id = s) <> 2 then
+    raise exception 'FALLÓ: Luisao pudo borrar pedidos';
+  end if;
+  raise notice 'OK: Luisao ve los pedidos sin cambiarlos';
 end $$;
 
 reset role;
