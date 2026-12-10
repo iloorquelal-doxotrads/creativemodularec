@@ -18,7 +18,14 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    const privado = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // CreativeOS es solo de uso interno: que ningún buscador lo muestre.
+      { source: "/app/:path*", headers: privado },
+      { source: "/app", headers: privado },
+      { source: "/login", headers: privado },
+    ];
   },
 };
 
