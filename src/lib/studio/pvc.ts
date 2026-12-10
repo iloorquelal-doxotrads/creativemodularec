@@ -10,11 +10,15 @@ export const PVC_SHEET_H = 2400;
 export const PVC_MATERIAL = "Lámina PVC mármol blanco con vetas grises (1,20 × 2,40 m)";
 export const PVC_COLOR = "#f2f0ec";
 export const GOLD_TRIM_FINISH = "Apliques dorados en las uniones";
+/** Apliques solo en las uniones verticales (sin la tira horizontal). */
+export const GOLD_TRIM_VERTICAL_FINISH = "Apliques dorados solo en las uniones verticales";
 export const GOLD_TRIM_MM = 15;
 export const GOLD_HEX = "#c9a24a";
 
 export const isPvcPanel = (m: Pick<StudioModule, "material">) => /\bpvc\b/i.test(m.material ?? "");
 export const hasGoldTrim = (m: Pick<StudioModule, "finish">) => /dorad/i.test(m.finish ?? "");
+/** ¿Lleva aplique también en las uniones horizontales? */
+export const hasHorizontalTrim = (m: Pick<StudioModule, "finish">) => hasGoldTrim(m) && !/solo en las uniones verticales/i.test(m.finish ?? "");
 
 /** Cómo se reparten las láminas: columnas, filas y dónde quedan las uniones (mm desde la esquina). */
 export function pvcGrid(width: number, height: number) {
@@ -26,9 +30,9 @@ export function pvcGrid(width: number, height: number) {
 }
 
 /** Metros de aplique dorado para cubrir las uniones (sin bordes). */
-export function goldTrimMeters(width: number, height: number): number {
+export function goldTrimMeters(width: number, height: number, horizontal = true): number {
   const g = pvcGrid(width, height);
-  return Math.ceil((g.xJoints.length * height + g.yJoints.length * width) / 100) / 10;
+  return Math.ceil((g.xJoints.length * height + (horizontal ? g.yJoints.length * width : 0)) / 100) / 10;
 }
 
 /** Paneles que muestran el logo del cliente (letras corpóreas). Se guarda en el acabado. */

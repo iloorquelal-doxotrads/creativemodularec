@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { libraryGroups, moduleLibrary, templateOf, type ModuleTemplate } from "@/lib/studio/library";
 import { handleColors, obstacleKinds, wallSides, type HandleColor, type Obstacle, type ObstacleKind, type SpaceStyle, type StudioModule, type Wall } from "@/lib/studio/types";
-import { GOLD_TRIM_FINISH, hasGoldTrim, isLogoPanel, isPvcPanel, LOGO_FINISH, LOGO_MAX_CHARS, PVC_COLOR, PVC_MATERIAL, pvcGrid } from "@/lib/studio/pvc";
+import { GOLD_TRIM_FINISH, GOLD_TRIM_VERTICAL_FINISH, hasGoldTrim, hasHorizontalTrim, isLogoPanel, isPvcPanel, LOGO_FINISH, LOGO_MAX_CHARS, PVC_COLOR, PVC_MATERIAL, pvcGrid } from "@/lib/studio/pvc";
 import { cm } from "@/lib/studio/units";
 import { CmField, ColorPicker, Stepper, TextInput } from "./Inputs";
 
@@ -152,7 +152,21 @@ export function ModulePanel({
         <Toggle checked={isLogoPanel(m)} onChange={(v) => onChange(v ? { finish: LOGO_FINISH, slats: false } : { finish: null })} label="Lleva el logo del cliente (letras corpóreas)" />
       ) : null}
       {tpl.construction === "panel" && isPvcPanel(m) ? (
-        <Toggle checked={hasGoldTrim(m)} onChange={(v) => onChange({ finish: v ? GOLD_TRIM_FINISH : null })} label="Apliques dorados en las uniones" />
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-medium">Apliques dorados en las uniones</legend>
+          <div className="grid grid-cols-3 gap-2">
+            {([
+              { label: "Sin apliques", finish: null, on: !hasGoldTrim(m) },
+              { label: "En todas", finish: GOLD_TRIM_FINISH, on: hasHorizontalTrim(m) },
+              { label: "Solo verticales", finish: GOLD_TRIM_VERTICAL_FINISH, on: hasGoldTrim(m) && !hasHorizontalTrim(m) },
+            ] as const).map((o) => (
+              <button key={o.label} type="button" onClick={() => onChange({ finish: o.finish })}
+                className={`min-h-11 rounded-xl border px-2 text-sm font-semibold ${o.on ? "border-brand-blue bg-blue-50 text-brand-deep" : "border-line bg-white"}`}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
       ) : null}
       {box || (tpl.construction === "panel" && !isPvcPanel(m)) ? (
         <Toggle checked={m.slats} onChange={(v) => onChange({ slats: v })} label={box ? "Frente ranurado (listones)" : "Panel ranurado (listones)"} />

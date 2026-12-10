@@ -1,5 +1,5 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { GOLD_HEX, GOLD_TRIM_MM, hasGoldTrim, isLogoPanel, isPvcPanel, pvcGrid } from "@/lib/studio/pvc";
+import { GOLD_HEX, GOLD_TRIM_MM, hasGoldTrim, hasHorizontalTrim, isLogoPanel, isPvcPanel, pvcGrid } from "@/lib/studio/pvc";
 import { templateOf } from "@/lib/studio/library";
 import type { Layout, Obstacle, StudioModule, Wall } from "@/lib/studio/types";
 import { cm, usableHeight, usableWidth } from "@/lib/studio/units";
@@ -231,7 +231,9 @@ function ModuleShape({ m, Y, fs, n, selected, error, interactive, onClick, onPoi
       const color = hasGoldTrim(m) ? GOLD_HEX : "#94a3b8";
       const sw = hasGoldTrim(m) ? Math.max(GOLD_TRIM_MM, fs * 0.1) : fs * 0.05;
       g.xJoints.forEach((jx, i) => els.push(<line key={`pj${i}`} x1={x + jx} x2={x + jx} y1={y} y2={y + h} stroke={color} strokeWidth={sw} />));
-      g.yJoints.forEach((jy, i) => els.push(<line key={`ph${i}`} x1={x} x2={x + w} y1={y + h - jy} y2={y + h - jy} stroke={color} strokeWidth={sw} />));
+      const hColor = hasHorizontalTrim(m) || !hasGoldTrim(m) ? color : "#cbd5e1";
+      const hSw = hasHorizontalTrim(m) || !hasGoldTrim(m) ? sw : fs * 0.04;
+      g.yJoints.forEach((jy, i) => els.push(<line key={`ph${i}`} x1={x} x2={x + w} y1={y + h - jy} y2={y + h - jy} stroke={hColor} strokeWidth={hSw} />));
     }
     if (tpl.construction === "caja" || tpl.construction === "caja_baja") {
       // Interior visible cuando no hay puertas: repisas y divisiones
