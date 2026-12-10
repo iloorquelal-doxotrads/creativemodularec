@@ -7,7 +7,8 @@ import { ActionForm } from "@/components/ui/ActionForm";
 import { buttonClasses } from "@/components/ui/Button";
 import { Badge, Card, CardTitle, PageHeader, PageLoading } from "@/components/ui/Card";
 import { Field, FormGrid, Select, TextArea } from "@/components/ui/Fields";
-import { leadStageTone } from "@/components/ui/tones";
+import { leadStageTone, quoteStatusTone } from "@/components/ui/tones";
+import { quoteStatuses } from "@/config/quotes";
 import { requireOwner } from "@/lib/auth";
 import { getTeam, nameMap } from "@/lib/data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -48,10 +49,11 @@ async function Content({ params }: { params: PageProps<"/app/prospectos/[id]">["
   if (!data) notFound();
   const l = data as unknown as Lead;
 
-  const [{ data: activities }, { data: project }, team] = await Promise.all([
+  const [{ data: activities }, { data: project }, team, { data: quotes }] = await Promise.all([
     supabase.from("lead_activities").select("id, kind, body, occurred_at, created_by").eq("lead_id", id).order("occurred_at", { ascending: false }),
     supabase.from("projects").select("id, code, name").eq("lead_id", id).maybeSingle(),
     getTeam(),
+    supabase.from("quotations").select("id, number, title, status").eq("lead_id", id).order("number", { ascending: false }),
   ]);
   const names = nameMap(team);
   const wa = whatsappLink(l.clients?.whatsapp ?? l.clients?.phone);
@@ -120,6 +122,19 @@ async function Content({ params }: { params: PageProps<"/app/prospectos/[id]">["
         </div>
 
         <div className="space-y-4 lg:col-span-2">
+          <Card>
+            <CardTitle action={<Link href={`/app/cotizaciones/nueva?prospecto=${l.id}`} className="text-sm font-semibold text-brand-blue hover:underline">+ Nueva</Link>}>Cotizaciones</CardTitle>
+            {quotes?.length ? (
+              <ul className="space-y-2 text-sm">
+                {quotes.map((x) => (
+                  <li key={x.id} className="flex items-center justify-between gap-2">
+                    <Link href={`/app/cotizaciones/${x.id}`} className="text-brand-blue hover:underline">N.º {x.number} · {x.title}</Link>
+                    <Badge tone={quoteStatusTone(x.status)}>{quoteStatuses.label(x.status)}</Badge>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-sm text-ink-muted">Sin cotizaciones todavía.</p>}
+          </Card>
           <Card>
             <CardTitle>Proyecto</CardTitle>
             {project ? (

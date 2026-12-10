@@ -5,7 +5,7 @@ import { t } from "@/i18n";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { Badge, Card, CardTitle, PageHeader, PageLoading } from "@/components/ui/Card";
 import { Field, FormGrid, Select } from "@/components/ui/Fields";
-import { buttonClasses } from "@/components/ui/Button";
+import { buttonClasses, ButtonLink } from "@/components/ui/Button";
 import { requireStaff } from "@/lib/auth";
 import { getTeam } from "@/lib/data";
 import { signOut } from "@/app/login/actions";
@@ -56,6 +56,14 @@ async function Content() {
           <button className={buttonClasses("secondary")}>Cerrar sesión</button>
         </form>
       </Card>
+
+      {user.isOwner ? (
+        <Card>
+          <CardTitle>Cotizaciones</CardTitle>
+          <p className="mb-3 text-sm text-ink-muted">Márgenes por tipo de servicio, datos de la empresa para el PDF, IVA y numeración.</p>
+          <ButtonLink href="/app/configuracion/cotizaciones" variant="secondary">Márgenes y datos de cotización</ButtonLink>
+        </Card>
+      ) : null}
 
       {user.isAdmin ? (
         <>

@@ -12,6 +12,7 @@ import { getAssignableTeam, getTeam, nameMap } from "@/lib/data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime, formatRange, todayInEcuador } from "@/lib/dates";
 import { isUuid } from "@/lib/forms";
+import { formatMoney } from "@/lib/quotes/calc";
 import { isTaskOverdue, projectProgress, projectRiskReasons } from "@/lib/metrics";
 import { whatsappLink } from "@/lib/phone";
 import { setProjectArchived, updateProject, updateProjectStatus } from "../actions";
@@ -53,6 +54,14 @@ async function Content({ params }: { params: PageProps<"/app/proyectos/[id]">["p
     .maybeSingle();
   if (!data) notFound();
   const p = data as unknown as Project;
+  // Montos: solo los dueños (Luisao ve el proyecto, pero no el valor).
+  const { data: quotes } = user.isOwner
+    ? await supabase.from("quotations").select("id, number, status, approved_version_id").eq("project_id", id).order("number", { ascending: false })
+    : { data: null };
+  const approved = quotes?.find((x) => x.status === "aprobada" && x.approved_version_id);
+  const { data: approvedTotals } = approved
+    ? await supabase.from("quotation_version_totals").select("total").eq("version_id", approved.approved_version_id).maybeSingle()
+    : { data: null };
 
   const [{ data: taskData }, { data: stages }, { data: members }, { data: events }, team, assignable] = await Promise.all([
     supabase.from("tasks").select("id, number, title, kind, status, priority, progress, starts_at, ends_at, due_date, completed_at, created_at, project_id, task_assignees(profile_id)").eq("project_id", id).order("starts_at", { ascending: true, nullsFirst: false }),
@@ -90,6 +99,10 @@ async function Content({ params }: { params: PageProps<"/app/proyectos/[id]">["p
           <Badge tone={projectStatusTone(p.status)}>{projectStatuses.label(p.status)}</Badge>
           <Badge tone={priorityTone(p.priority)}>Prioridad {priorities.label(p.priority).toLowerCase()}</Badge>
           {wa ? <a href={wa} target="_blank" rel="noreferrer" className={buttonClasses("secondary")}>WhatsApp cliente</a> : null}
+          {user.isOwner ? (
+            approved ? <Link href={`/app/cotizaciones/${approved.id}`} className={buttonClasses("secondary")}>Cotización N.º {approved.number}</Link>
+              : <Link href={`/app/cotizaciones/nueva?proyecto=${p.id}`} className={buttonClasses("secondary")}>Cotizar</Link>
+          ) : null}
           {user.isOwner ? <Link href={`/app/modular-studio/nuevo?proyecto=${p.id}`} className={buttonClasses("secondary")}>Diseñar en Modular Studio</Link> : null}
         </>}
       />
@@ -104,6 +117,7 @@ async function Content({ params }: { params: PageProps<"/app/proyectos/[id]">["p
               <Info label="Entrega planificada" value={`${formatDate(p.planned_delivery)}${p.planned_delivery ? (p.delivery_confirmed ? " · confirmada" : " · no confirmada al cliente") : ""}`} />
               <Info label="Entrega real" value={formatDate(p.actual_delivery)} />
               <Info label="Avance (según tareas)" value={progress === null ? "Sin tareas" : `${progress} %`} />
+              {user.isOwner ? <Info label="Valor contratado" value={approvedTotals ? formatMoney(approvedTotals.total) : "Sin cotización aprobada"} /> : null}
             </div>
             {progress !== null ? (
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-blue-50" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>

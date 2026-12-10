@@ -1,6 +1,6 @@
 # Arquitectura de la base de datos
 
-PostgreSQL en Supabase. Este documento es el **diseño**: las tablas se crean fase por fase con migraciones en `supabase/migrations/`. Aplicadas: fundación (Fase 0) y núcleo de CreativeOS (Fase 1, `20261210024528_nucleo_creativeos.sql`).
+PostgreSQL en Supabase. Este documento es el **diseño**: las tablas se crean fase por fase con migraciones en `supabase/migrations/`. Aplicadas: fundación (Fase 0) y núcleo de CreativeOS (Fase 1, `20261210024528_nucleo_creativeos.sql`). Cotizaciones y materiales: `20261210080000_cotizaciones.sql` (ver COTIZACIONES.md).
 
 ## Principios
 
@@ -81,8 +81,8 @@ erDiagram
 | Calendario y capacidad | `calendar_events`, `resource_bookings` (persona o recurso + rango de tiempo), `tasks`, `task_assignees` (varias personas por tarea), `task_dependencies` | 1 |
 | Avisos | `notifications` (creadas por disparadores: tarea asignada, tarea bloqueada/en revisión/completada, problema o material pedido, cambio de estado de proyecto, choque de horario) | 1 |
 | Documentos y fotos | `documents` (archivos en Supabase Storage privado) | 2–3 |
-| Materiales y costos | `materials`, `material_prices`, `cost_estimates`, `actual_costs` | 2 |
-| Cotizaciones | `quotations`, `quotation_versions` (precios congelados, margen usado), `quotation_items` | 2 |
+| Materiales y costos | `materials`, `material_prices` ✅ (vista `material_current_prices`), `cost_estimates`, `actual_costs` | 2 |
+| Cotizaciones | ✅ `quote_settings`, `quote_margins`, `quotations`, `quotation_versions` (congeladas al enviar), `quotation_items` (lo que ve el cliente), `quotation_costs` (costos internos con precio copiado) | 2 |
 | Finanzas | `accounts` (caja, bancos), `transactions` (libro inmutable), `payments` (anticipos, abonos, saldo final), `expenses` (incluye retiros de la dueña en categoría separada) | 2 |
 | Operaciones | `work_orders`, `suppliers`, `supplier_products`, `inventory_items`, `inventory_movements`, `purchase_requests`, `purchase_orders`, `purchase_order_items` | 3 |
 | Logística y calidad | `transport_providers` (Don Gato como **proveedor externo**, no empleado), `transport_bookings`, `installations`, `quality_checks` (listas obligatorias) | 3 |
