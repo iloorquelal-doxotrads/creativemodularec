@@ -44,10 +44,16 @@ export function appHref(item: NavItem): string {
   return item.slug ? `/app/${item.slug}` : "/app";
 }
 
-/** Módulos visibles en el menú para un rol. Cuenta pendiente: ninguno. */
+/**
+ * Módulos visibles en el menú para un rol. Cuenta pendiente: ninguno.
+ * La Dueña ve todo (también lo que está en construcción). Kitim (co-dueño) ve
+ * todos los módulos que ya funcionan. Luisao, solo los suyos. A Kitim y Luisao
+ * no se les muestran módulos "Próximamente", para que el menú sea simple.
+ */
 export function navigationFor(role: Role | null): NavItem[] {
   if (!role) return [];
-  return appNavigation.filter((item) => role === "owner" || item.roles?.includes(role));
+  if (role === "owner") return [...appNavigation];
+  return appNavigation.filter((item) => item.phase === 1 && (role === "kitim" || item.roles?.includes(role)));
 }
 
 /** Módulos que aún no se construyen (se muestran como "Próximamente"). */

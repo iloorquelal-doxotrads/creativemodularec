@@ -21,7 +21,7 @@ export type Role = "owner" | "kitim" | "luisao";
 
 export const roles = options([
   { value: "owner", label: "Dueña" },
-  { value: "kitim", label: "Kitim" },
+  { value: "kitim", label: "Kitim (co-dueño)" },
   { value: "luisao", label: "Luisao" },
 ] as const);
 

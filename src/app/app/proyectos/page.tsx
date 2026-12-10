@@ -64,7 +64,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/app/proyectos
       {!rows.length && !error ? (
         <EmptyState
           title="Aún no hay proyectos"
-          body={user.isOwner ? "Crea un proyecto desde un prospecto ganado o con el botón “Nuevo proyecto”." : "Cuando la dueña te agregue a un proyecto o te asigne una tarea, aparecerá aquí."}
+          body={user.isOwner ? "Crea un proyecto desde un prospecto ganado o con el botón “Nuevo proyecto”." : "Cuando te agreguen a un proyecto o te asigne una tarea, aparecerá aquí."}
         />
       ) : (
         <>

@@ -24,7 +24,7 @@ export default function LoginPage() {
           </Suspense>
         </div>
         <p className="mt-4 text-center text-xs text-ink-muted">
-          ¿Olvidaste tu contraseña? Pídele a la dueña que te la restablezca.
+          ¿Olvidaste tu contraseña? Pídele a Ivanna que te la restablezca.
         </p>
         <p className="mt-2 text-center text-xs">
           <Link href="/" className="text-brand-blue hover:underline">Volver al sitio web</Link>

@@ -226,40 +226,71 @@ begin
 end $$;
 set role authenticated;
 
--- 6. Lo que ve y puede hacer Kitim -------------------------------------
+-- 6. Kitim es co-dueño: ve el negocio, pero no cambia roles ----------
 select set_config('request.jwt.claim.sub', :kitim, false);
+do $$
+begin
+  if not exists (select 1 from public.leads) then
+    raise exception 'FALLÓ: Kitim (co-dueño) no ve prospectos';
+  end if;
+  if (select count(*) from public.projects) <> 2 then
+    raise exception 'FALLÓ: Kitim debería ver todos los proyectos, ve %', (select count(*) from public.projects);
+  end if;
+  if not exists (select 1 from public.tasks where title = 'PRUEBA Mantenimiento sierra') then
+    raise exception 'FALLÓ: Kitim no ve las tareas del equipo';
+  end if;
+  insert into public.clients (full_name, whatsapp) values ('PRUEBA K', '0992222222');
+  begin
+    update public.profiles set role = 'owner' where id = auth.uid();
+    raise exception 'FALLÓ: Kitim se dio rol de dueña';
+  exception when insufficient_privilege then null;
+  end;
+  update public.profiles set role = null where email = 'luisao@prueba.test';
+  if (select role from public.profiles where email = 'luisao@prueba.test') is null then
+    raise exception 'FALLÓ: Kitim quitó el rol a Luisao';
+  end if;
+  begin
+    update public.roles set name = 'x' where code = 'kitim';
+    raise exception 'FALLÓ: Kitim cambió la tabla de roles';
+  exception when insufficient_privilege then null;
+  end;
+  raise notice 'OK: Kitim co-dueño ve todo el negocio, pero no cambia roles ni cuentas';
+end $$;
+
+-- 6b. Lo que ve y puede hacer Luisao (equipo) ---------------------------
+select set_config('request.jwt.claim.sub', :luisao, false);
 do $$
 declare t uuid;
 begin
   if exists (select 1 from public.leads) or exists (select 1 from public.lead_activities) then
-    raise exception 'FALLÓ: Kitim ve prospectos';
+    raise exception 'FALLÓ: Luisao ve prospectos';
   end if;
   if (select count(*) from public.projects) <> 1 then
-    raise exception 'FALLÓ: Kitim debería ver solo 1 proyecto (donde tiene tareas), ve %', (select count(*) from public.projects);
+    raise exception 'FALLÓ: Luisao debería ver solo 1 proyecto (donde tiene tareas), ve %', (select count(*) from public.projects);
   end if;
   if (select count(*) from public.clients) <> 1 then
-    raise exception 'FALLÓ: Kitim debería ver solo el cliente de su proyecto';
+    raise exception 'FALLÓ: Luisao debería ver solo el cliente de su proyecto';
   end if;
-  if exists (select 1 from public.tasks where title = 'PRUEBA Mantenimiento sierra') then
-    raise exception 'FALLÓ: Kitim ve una tarea que no es suya';
+  if exists (select 1 from public.tasks where title = 'PRUEBA Compra de tableros') then
+    raise exception 'FALLÓ: Luisao ve una tarea que no es suya';
   end if;
   if exists (select 1 from public.activity_logs) then
-    raise exception 'FALLÓ: Kitim ve la bitácora de auditoría';
+    raise exception 'FALLÓ: Luisao ve la bitácora de auditoría';
   end if;
   if exists (select 1 from public.notifications where recipient_id <> auth.uid()) then
-    raise exception 'FALLÓ: Kitim ve avisos de otros';
+    raise exception 'FALLÓ: Luisao ve avisos de otros';
   end if;
 
-  select id into t from public.tasks where title = 'PRUEBA Compra de tableros';
+  select id into t from public.tasks where title = 'PRUEBA Instalación cocina';
   update public.tasks set status = 'en_progreso', progress = 40 where id = t;
   begin
     update public.tasks set title = 'cambiado' where id = t;
-    raise exception 'FALLÓ: Kitim cambió el título';
+    raise exception 'FALLÓ: Luisao cambió el título';
   exception when insufficient_privilege then null;
   end;
   begin
     update public.tasks set status = 'cancelada' where id = t;
-    raise exception 'FALLÓ: Kitim canceló una tarea';
+    raise exception 'FALLÓ: Luisao canceló una tarea';
   exception when insufficient_privilege then null;
   end;
   begin
@@ -270,18 +301,18 @@ begin
   update public.tasks set status = 'bloqueada', blocked_reason = 'Falta tablero blanco 18 mm' where id = t;
   insert into public.task_comments (task_id, kind, body) values (t, 'material_necesario', 'PRUEBA 2 tableros');
   begin
-    insert into public.clients (full_name, whatsapp) values ('PRUEBA K', '0992222222');
-    raise exception 'FALLÓ: Kitim creó un cliente';
+    insert into public.clients (full_name, whatsapp) values ('PRUEBA L', '0993333333');
+    raise exception 'FALLÓ: Luisao creó un cliente';
   exception when insufficient_privilege then null;
   end;
   begin
-    insert into public.tasks (title) values ('PRUEBA K');
-    raise exception 'FALLÓ: Kitim creó una tarea';
+    insert into public.tasks (title) values ('PRUEBA L');
+    raise exception 'FALLÓ: Luisao creó una tarea';
   exception when insufficient_privilege then null;
   end;
   -- Actualizar una tarea ajena no afecta filas (RLS la oculta)
-  update public.tasks set progress = 99 where title = 'PRUEBA Mantenimiento sierra';
-  raise notice 'OK: Kitim solo ve lo suyo y solo cambia estado/avance';
+  update public.tasks set progress = 99 where title = 'PRUEBA Compra de tableros';
+  raise notice 'OK: Luisao solo ve lo suyo y solo cambia estado/avance';
 end $$;
 
 -- 7. Luisao completa una tarea recurrente → se crea la siguiente -------
@@ -289,9 +320,6 @@ select set_config('request.jwt.claim.sub', :luisao, false);
 do $$
 declare t uuid; n int;
 begin
-  if (select progress from public.tasks where title = 'PRUEBA Mantenimiento sierra' and recurrence_parent_id is null) = 99 then
-    raise exception 'FALLÓ: Kitim modificó una tarea ajena';
-  end if;
   select id into t from public.tasks where title = 'PRUEBA Mantenimiento sierra';
   update public.tasks set status = 'completada', actual_hours = 1 where id = t;
   select count(*) into n from public.tasks where title = 'PRUEBA Mantenimiento sierra';
@@ -307,6 +335,9 @@ end $$;
 select set_config('request.jwt.claim.sub', :duena, false);
 do $$
 begin
+  if (select progress from public.tasks where title = 'PRUEBA Compra de tableros') = 99 then
+    raise exception 'FALLÓ: Luisao modificó una tarea ajena';
+  end if;
   if not exists (select 1 from public.activity_logs where table_name = 'clients') then
     raise exception 'FALLÓ: la dueña no ve la auditoría de clientes';
   end if;
@@ -331,3 +362,12 @@ begin
 end $$;
 
 reset role;
+
+do $$
+begin
+  if not exists (select 1 from public.notifications where recipient_id = 'aaaaaaaa-0000-0000-0000-000000000002'
+                 and kind = 'tarea_problema') then
+    raise exception 'FALLÓ: Kitim (co-dueño) no recibió aviso de material necesario';
+  end if;
+  raise notice 'OK: Kitim (co-dueño) recibe los avisos de dueños';
+end $$;

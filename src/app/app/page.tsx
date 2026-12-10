@@ -29,7 +29,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/app">["sear
   const sp = await searchParams;
   return (
     <>
-      {sp["sin-permiso"] ? <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-warning">Esa sección es solo para la dueña.</p> : null}
+      {sp["sin-permiso"] ? <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-warning">No tienes permiso para esa sección.</p> : null}
       {user.isOwner ? <OwnerDashboard /> : <MyDay user={user} />}
     </>
   );

@@ -57,7 +57,7 @@ async function Content() {
         </form>
       </Card>
 
-      {user.isOwner ? (
+      {user.isAdmin ? (
         <>
           <Card>
             <CardTitle>Equipo</CardTitle>

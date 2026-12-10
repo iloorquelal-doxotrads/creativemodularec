@@ -2,14 +2,14 @@
 
 import { refresh } from "next/cache";
 import { roles } from "@/config/domain";
-import { requireOwner, requireUser } from "@/lib/auth";
+import { requireAdmin, requireUser } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { passwordProblem } from "@/lib/password";
 import { dbErrorMessage, FormError, isUuid, requiredText, text, toFormState, type FormState } from "@/lib/forms";
 
 export async function updateMember(id: string, _prev: FormState, form: FormData): Promise<FormState> {
   try {
-    await requireOwner();
+    await requireAdmin();
     if (!isUuid(id)) throw new FormError("Persona no válida.");
     const roleRaw = String(form.get("role") ?? "");
     const role = roleRaw === "" ? null : roles.is(roleRaw) ? roleRaw : null;

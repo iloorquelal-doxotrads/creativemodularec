@@ -11,7 +11,10 @@ export type CurrentUser = {
   fullName: string;
   /** null = cuenta pendiente: aún sin rol asignado por la dueña. */
   role: Role | null;
+  /** Dueños del negocio: la Dueña y Kitim (co-dueño). Ven clientes, prospectos, montos. */
   isOwner: boolean;
+  /** Solo la Dueña: configuración del sistema, cuentas y roles. */
+  isAdmin: boolean;
 };
 
 /**
@@ -36,7 +39,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     email: (profile?.email as string | null) ?? (data?.claims?.email as string | undefined) ?? null,
     fullName: (profile?.full_name as string | undefined) ?? "Usuario",
     role,
-    isOwner: role === "owner",
+    isOwner: role === "owner" || role === "kitim",
+    isAdmin: role === "owner",
   };
 });
 
@@ -54,9 +58,16 @@ export async function requireStaff(): Promise<CurrentUser & { role: Role }> {
   return user as CurrentUser & { role: Role };
 }
 
-/** Exige la cuenta de la dueña. */
-export async function requireOwner(): Promise<CurrentUser & { role: "owner" }> {
+/** Exige uno de los dueños del negocio (Dueña o Kitim). */
+export async function requireOwner(): Promise<CurrentUser & { role: Role }> {
   const user = await requireStaff();
   if (!user.isOwner) redirect("/app?sin-permiso=1");
-  return user as CurrentUser & { role: "owner" };
+  return user;
+}
+
+/** Exige la Dueña (administra cuentas, roles y configuración). */
+export async function requireAdmin(): Promise<CurrentUser & { role: Role }> {
+  const user = await requireStaff();
+  if (!user.isAdmin) redirect("/app?sin-permiso=1");
+  return user;
 }

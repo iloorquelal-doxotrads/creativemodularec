@@ -49,11 +49,13 @@ describe("menú por rol", () => {
   it("la dueña ve los 22 módulos", () => {
     expect(navigationFor("owner")).toHaveLength(22);
   });
-  it("Kitim y Luisao no ven clientes, prospectos ni finanzas", () => {
-    for (const role of ["kitim", "luisao"] as const) {
-      const slugs = navigationFor(role).map((i) => i.slug);
-      expect(slugs).toEqual(["", "proyectos", "calendario", "tareas", "configuracion"]);
-    }
+  it("Kitim (co-dueño) ve los módulos que ya funcionan, sin los de 'Próximamente'", () => {
+    const slugs = navigationFor("kitim").map((i) => i.slug);
+    expect(slugs).toEqual(["", "clientes", "prospectos", "proyectos", "calendario", "tareas", "configuracion"]);
+  });
+  it("Luisao no ve clientes, prospectos ni finanzas", () => {
+    const slugs = navigationFor("luisao").map((i) => i.slug);
+    expect(slugs).toEqual(["", "proyectos", "calendario", "tareas", "configuracion"]);
   });
   it("una cuenta sin rol no ve nada", () => {
     expect(navigationFor(null)).toEqual([]);
