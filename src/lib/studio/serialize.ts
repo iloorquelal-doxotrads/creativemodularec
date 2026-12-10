@@ -1,3 +1,4 @@
+import { DEFAULT_BOARD_MM } from "./library";
 import { obstacleKinds, wallSides, type Layout, type Obstacle, type SpaceStyle, type StudioModule, type Wall } from "./types";
 
 /** Conversión entre filas de la base de datos y el diseño en pantalla. */
@@ -53,7 +54,7 @@ export function rowsToLayout(walls: Row[], obstacles: Row[], modules: Row[]): La
       color: color(m.color, "#ffffff"),
       frontColor: color(m.front_color, "#ffffff"),
       topColor: typeof m.top_color === "string" && HEX.test(m.top_color) ? m.top_color.toLowerCase() : null,
-      board: num(m.board_mm) ?? 18,
+      board: num(m.board_mm) ?? DEFAULT_BOARD_MM,
       back: num(m.back_mm) ?? 4,
       doors: num(m.doors) ?? 0,
       drawers: num(m.drawers) ?? 0,
