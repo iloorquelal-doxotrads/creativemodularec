@@ -31,8 +31,7 @@ revoke all on function app_private.is_admin() from public;
 grant execute on function app_private.is_admin() to authenticated;
 
 -- Roles y cuentas: solo la Dueña (administradora).
-drop policy profiles_update_owner on public.profiles;
-create policy profiles_update_admin on public.profiles for update to authenticated
+alter policy profiles_update_owner on public.profiles
   using ((select app_private.is_admin())) with check ((select app_private.is_admin()));
 
 create or replace function app_private.profiles_guard()
