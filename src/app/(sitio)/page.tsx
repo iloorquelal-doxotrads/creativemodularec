@@ -1,5 +1,4 @@
 import { Logo } from "@/components/brand/Logo";
-import { ButtonLink } from "@/components/ui/Button";
 import { serviceCategories } from "@/config/services";
 import { site } from "@/config/site";
 import { t } from "@/i18n";
@@ -60,9 +59,6 @@ export default function HomePage() {
               © {site.name} · {t("site.location")}
             </span>
           </div>
-          <ButtonLink href="/app" variant="ghost">
-            CreativeOS
-          </ButtonLink>
         </div>
       </footer>
     </main>
