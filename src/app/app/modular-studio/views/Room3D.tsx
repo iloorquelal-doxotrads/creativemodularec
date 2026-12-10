@@ -7,7 +7,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { templateOf } from "@/lib/studio/library";
 import { PLINTH_SETBACK_MM, SLAT_GAP_MM, SLAT_WIDTH_MM, slatCount } from "@/lib/studio/pieces";
 import { roomOf } from "@/lib/studio/plan";
-import type { Layout, Obstacle, SpaceStyle, StudioModule, Wall } from "@/lib/studio/types";
+import { handleColors, type Layout, type Obstacle, type SpaceStyle, type StudioModule, type Wall } from "@/lib/studio/types";
 import { usableHeight } from "@/lib/studio/units";
 
 /**
@@ -272,12 +272,18 @@ function buildModule(m: StudioModule): THREE.Group {
   }
   const gap = 0.003, ft = Math.max(m.board, 15) * MM;
   const handle = !m.handleless && !m.slats;
+  const hc = handleColors.find((c) => c.value === m.handleColor) ?? handleColors[0];
+  const handleBox = (w: number, h: number) => {
+    const b = box(w, h, 0.02, hc.hex, { edges: false, rough: hc.rough });
+    (b.material as THREE.MeshStandardMaterial).metalness = hc.metal;
+    return b;
+  };
   if (m.drawers > 0) {
     const fh = (drawerZone - gap * m.drawers) / m.drawers;
     for (let i = 0; i < m.drawers; i++) {
       const y = h - gap / 2 - (i + 1) * fh - i * gap;
       add(box(w - gap, fh, ft, m.frontColor, { surface: front }), gap / 2, y, d);
-      if (handle) add(box(Math.min(0.2, w * 0.3), 0.012, 0.02, "#3f4652", { edges: false, rough: 0.3 }), w / 2 - Math.min(0.1, w * 0.15), y + fh - Math.min(fh * 0.3, 0.05), d + ft);
+      if (handle) add(handleBox(Math.min(0.2, w * 0.3), 0.012), w / 2 - Math.min(0.1, w * 0.15), y + fh - Math.min(fh * 0.3, 0.05), d + ft);
       else if (!m.slats) add(box(w - gap - 0.02, 0.004, 0.002, shade(m.frontColor, 0.6), { edges: false }), gap / 2 + 0.01, y + fh - 0.004, d + ft);
     }
   }
@@ -289,7 +295,7 @@ function buildModule(m: StudioModule): THREE.Group {
       add(box(dw, dz, tpl.glass ? 0.006 : ft, tpl.glass ? "#a5f3fc" : m.frontColor, { opacity: tpl.glass ? 0.3 : undefined, surface: tpl.glass ? undefined : front }), x, gap / 2, d);
       const left = m.doors > 1 && i % 2 === 1;
       const hy = m.y >= 1000 ? gap / 2 + 0.03 : gap / 2 + dz - Math.min(0.2, dz * 0.3) - 0.03;
-      if (handle) add(box(0.012, Math.min(0.15, dz * 0.25), 0.02, "#3f4652", { edges: false, rough: 0.3 }), left ? x + 0.03 : x + dw - 0.042, hy, d + ft);
+      if (handle) add(handleBox(0.012, Math.min(0.15, dz * 0.25)), left ? x + 0.03 : x + dw - 0.042, hy, d + ft);
     }
   }
   if (m.slats) {

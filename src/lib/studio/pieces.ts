@@ -1,4 +1,5 @@
 import { DEFAULT_BACK_MM, templateOf } from "./library";
+import { handleColorLabel } from "./describe";
 import type { Layout, StudioModule } from "./types";
 import { moduleNumbers } from "./validate";
 
@@ -157,7 +158,7 @@ export function modulePieces(m: StudioModule, n = 1): { pieces: Piece[]; hardwar
     if (m.doors + m.drawers === 0) out.push(piece(m, n, "Frente fijo", 1, w, h, t, mat));
   }
   if (m.handleless) addHw("Expulsores push (sin jaladeras)", m.doors + m.drawers);
-  else addHw("Tiradores / manijas", m.doors + m.drawers);
+  else addHw("Tiradores / manijas", m.doors + m.drawers, handleColorLabel(m.handleColor).toLowerCase());
   if (tpl.rod) addHw("Tubo de colgar", compartments, `${Math.round(compW) / 10} cm c/u`);
   if (m.led) {
     // Una cinta por repisa y una bajo el techo, a lo ancho de cada espacio
