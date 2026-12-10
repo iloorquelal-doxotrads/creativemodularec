@@ -42,7 +42,7 @@ Resumen:
 
 - **GitHub:** el repositorio privado `creativemodularec` ya existe y tiene el código de la Fase 0.
 - **Supabase:** falta crear el proyecto en la nube. Lo hacemos juntas cuando apruebes la Fase 1 (es una acción en tu cuenta).
-- **Publicación (hosting):** hay una decisión pendiente; ver el punto 10.
+- **Publicación (hosting):** Cloudflare Workers (gratis, permite uso comercial). Se configura al iniciar la Fase 1.
 
 ## 5. Estructura de carpetas
 
@@ -114,7 +114,7 @@ Ver **[VARIABLES-DE-ENTORNO.md](./VARIABLES-DE-ENTORNO.md)**.
 | **Vercel Hobby** | 100 GB de transferencia · 1 millón de llamadas al servidor · 4 horas de CPU · 5.000 optimizaciones de imagen/mes | Técnicamente suficiente, **pero sus términos dicen que el plan Hobby es solo para uso personal o no comercial.** Un sitio de empresa es uso comercial. |
 | **Cloudflare Workers Free** (alternativa) | 100.000 visitas al servidor por día · permite uso comercial | Opción gratuita que cumple los términos. Requiere un adaptador para Next.js. |
 
-### Decisión pendiente: ¿dónde publicamos la aplicación?
+### Decisión tomada (10 dic 2026): publicaremos en Cloudflare Workers ($0)
 
 | Opción | Costo | Comentario |
 |---|---|---|

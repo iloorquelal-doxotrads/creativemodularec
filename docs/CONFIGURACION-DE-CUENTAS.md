@@ -48,9 +48,9 @@ No habrá contraseñas por defecto. En la Fase 1:
 
 ---
 
-## 3. Publicación de la aplicación (hosting) ⏳ decisión pendiente
+## 3. Publicación de la aplicación (hosting) ⏳ Cloudflare Workers (elegido)
 
-Ver la comparación en [PLAN.md, punto 10](./PLAN.md#10-límites-de-los-planes-gratuitos-verificados-en-diciembre-2026). Cuando elijas, te dejo aquí los pasos exactos. Como referencia, estos son los de Vercel:
+La dueña eligió Cloudflare Workers (gratis, permite uso comercial). Los pasos exactos se agregan aquí al iniciar la Fase 1. Comparación en [PLAN.md, punto 10](./PLAN.md#10-límites-de-los-planes-gratuitos-verificados-en-diciembre-2026). Como referencia, estos eran los pasos de Vercel (no se usará):
 
 1. Entra a [vercel.com](https://vercel.com) → **Sign Up** → **Continue with GitHub**.
 2. **Add New…** → **Project** → busca `creativemodularec` → **Import**.
