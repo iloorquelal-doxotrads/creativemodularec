@@ -9,7 +9,7 @@ Plataforma digital de CreativeModularEC: sitio web público, **CreativeOS** (ges
 | Qué | Estado |
 |---|---|
 | Aplicación Next.js + TypeScript + Tailwind | ✅ |
-| Sistema de diseño (colores del logo, Manrope + Inter, logo en vector) | ✅ (logo pendiente de aprobación) |
+| Sistema de diseño (colores del logo, Manrope + Inter, logo en vector) | ✅ (logo aprobado) |
 | Portada provisional del sitio (`/`) | ✅ |
 | Estructura de CreativeOS con los 22 módulos (`/app`) | ✅ solo estructura, sin datos |
 | Estructura de Supabase y primera migración (auditoría inmutable) | ✅ probada |

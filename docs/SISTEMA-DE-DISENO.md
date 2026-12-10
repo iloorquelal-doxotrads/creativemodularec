@@ -10,7 +10,7 @@ Fuente única de verdad: [`src/styles/tokens.css`](../src/styles/tokens.css) y [
 | `public/brand/logo-simbolo.svg` | Solo el cubo. Tamaños pequeños (menú, ícono del navegador). |
 | `public/brand/logo.png` | PNG transparente 1081 × 1240 para documentos y redes. |
 
-**Origen:** la dueña no tenía el archivo original, solo una captura de pantalla con fondo oscuro. El SVG se trazó a mano sobre esa captura, siguiendo la cuadrícula isométrica exacta del cubo. Se respetaron forma, proporciones y los tres azules. El texto "CreativeModularEc" usa la tipografía Inter porque la fuente original no se conoce. **Estado: pendiente de aprobación de la dueña.**
+**Origen:** la dueña no tenía el archivo original, solo una captura de pantalla con fondo oscuro. El SVG se trazó a mano sobre esa captura, siguiendo la cuadrícula isométrica exacta del cubo. Se respetaron forma, proporciones y los tres azules. El texto "CreativeModularEc" usa la tipografía Inter porque la fuente original no se conoce. **Estado: aprobado por la dueña como logo oficial (10 dic 2026).**
 
 Reglas:
 - No recolorear, deformar, recortar ni rotar.
