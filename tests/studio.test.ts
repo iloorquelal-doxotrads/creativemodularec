@@ -184,4 +184,13 @@ describe("Modular Studio: pasillos", () => {
     const isla = mod({ id: uid(103), x: 0, offset: 1000, depth: 800 });
     expect(minAisle(layout({ modules: [mod({ id: uid(101) }), isla] }))).toBe(440);
   });
+  it("no avisa de pasillo si otro mueble llena el hueco de la esquina", async () => {
+    const { minAisle } = await import("@/lib/studio/plan");
+    const walls = [wall(), wall({ id: uid(2), side: "izquierda" })];
+    const lateral = mod({ id: uid(101), wallId: uid(2), x: 2600, width: 400, depth: 400 });
+    const apoyo = mod({ id: uid(102), x: 1000, width: 1000, depth: 350 });
+    expect(minAisle(layout({ walls, modules: [lateral, apoyo] }))).toBe(600);
+    const torre = mod({ id: uid(103), x: 400, width: 600, depth: 400, offset: 1 });
+    expect(minAisle(layout({ walls, modules: [lateral, apoyo, torre] }))).toBeNull();
+  });
 });

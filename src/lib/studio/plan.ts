@@ -71,7 +71,17 @@ export function minAisle(layout: Layout): number | null {
       let gap: number | null = null;
       if (overlapX && !overlapZ) gap = Math.max(b.z - (a.z + a.d), a.z - (b.z + b.d));
       if (overlapZ && !overlapX) gap = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w));
-      if (gap !== null && gap > 0 && (min === null || gap < min)) min = gap;
+      if (gap === null || gap <= 0) continue;
+      // Si otro mueble ocupa ese hueco, no es un pasillo (p. ej. una torre en la esquina)
+      const hole = overlapX
+        ? { x: Math.max(a.x, b.x), w: Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x),
+            z: Math.min(a.z + a.d, b.z + b.d), d: gap }
+        : { x: Math.min(a.x + a.w, b.x + b.w), w: gap,
+            z: Math.max(a.z, b.z), d: Math.min(a.z + a.d, b.z + b.d) - Math.max(a.z, b.z) };
+      const filled = items.some((it, k) => k !== i && k !== j &&
+        it.r.x < hole.x + hole.w && hole.x < it.r.x + it.r.w && it.r.z < hole.z + hole.d && hole.z < it.r.z + it.r.d);
+      if (filled) continue;
+      if (min === null || gap < min) min = gap;
     }
   }
   return min;
