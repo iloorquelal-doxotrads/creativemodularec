@@ -1,6 +1,6 @@
 import { DEFAULT_BACK_MM, templateOf } from "./library";
 import { handleColorLabel } from "./describe";
-import { goldTrimMeters, GOLD_TRIM_MM, hasGoldTrim, isLogoPanel, isPvcPanel, pvcGrid } from "./pvc";
+import { goldTrimMeters, GOLD_TRIM_MM, hasGoldTrim, hasHorizontalTrim, isLogoPanel, isPvcPanel, pvcGrid } from "./pvc";
 import type { Layout, StudioModule } from "./types";
 import { moduleNumbers } from "./validate";
 
@@ -97,7 +97,7 @@ export function modulePieces(m: StudioModule, n = 1): { pieces: Piece[]; hardwar
     out.push(piece(m, n, "Lámina PVC cortada a medida", g.sheets, g.pieceW, g.pieceH, 3, "Lámina PVC mármol blanco vetas grises (espesor por confirmar)"));
     addHw("Láminas PVC 1,20 × 2,40 m (comprar)", g.sheets);
     addHw("Adhesivo para PVC (tubos, aprox.)", Math.max(1, Math.ceil((w * h) / 1_000_000 / 1.5)));
-    if (hasGoldTrim(m) && (g.xJoints.length || g.yJoints.length)) addHw("Aplique dorado para uniones (metros)", goldTrimMeters(w, h), `${GOLD_TRIM_MM} mm de ancho aprox.`);
+    if (hasGoldTrim(m) && goldTrimMeters(w, h, hasHorizontalTrim(m)) > 0) addHw("Aplique dorado para uniones (metros)", goldTrimMeters(w, h, hasHorizontalTrim(m)), `${GOLD_TRIM_MM} mm de ancho aprox.`);
     if (m.led) addHw("Cinta LED (metros, aprox.)", Math.ceil((2 * (w + h)) / 100) / 10, "contorno, más fuente y cable");
     return { pieces: out.filter(Boolean) as Piece[], hardware: hw };
   }

@@ -262,3 +262,16 @@ describe("Modular Studio: logo del cliente en letras corpóreas", () => {
     expect(sanitizeStyle({ logo: "data:image/png;base64," + "A".repeat(500_000) }).logo_data).toBeNull();
   });
 });
+
+describe("Modular Studio: apliques dorados solo en uniones verticales", () => {
+  it("no cuenta la tira horizontal", async () => {
+    const { goldTrimMeters, hasHorizontalTrim, PVC_MATERIAL, GOLD_TRIM_VERTICAL_FINISH, GOLD_TRIM_FINISH } = await import("@/lib/studio/pvc");
+    const { modulePieces } = await import("@/lib/studio/pieces");
+    expect(goldTrimMeters(2625, 2550)).toBe(7.8);
+    expect(goldTrimMeters(2625, 2550, false)).toBe(5.1);
+    expect(hasHorizontalTrim({ finish: GOLD_TRIM_FINISH })).toBe(true);
+    expect(hasHorizontalTrim({ finish: GOLD_TRIM_VERTICAL_FINISH })).toBe(false);
+    const m = mod({ template: "panel_decorativo", width: 2625, height: 2550, depth: 15, doors: 0, shelves: 0, material: PVC_MATERIAL, finish: GOLD_TRIM_VERTICAL_FINISH });
+    expect(modulePieces(m).hardware.find((h) => h.name.startsWith("Aplique dorado"))?.qty).toBe(5.1);
+  });
+});

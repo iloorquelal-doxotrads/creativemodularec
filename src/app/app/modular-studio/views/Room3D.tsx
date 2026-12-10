@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { templateOf } from "@/lib/studio/library";
-import { GOLD_HEX, GOLD_TRIM_MM, hasGoldTrim, isLogoPanel, isPvcPanel, PVC_COLOR, PVC_SHEET_H, PVC_SHEET_W, pvcGrid } from "@/lib/studio/pvc";
+import { GOLD_HEX, GOLD_TRIM_MM, hasGoldTrim, hasHorizontalTrim, isLogoPanel, isPvcPanel, PVC_COLOR, PVC_SHEET_H, PVC_SHEET_W, pvcGrid } from "@/lib/studio/pvc";
 import { PLINTH_SETBACK_MM, SLAT_GAP_MM, SLAT_WIDTH_MM, slatCount } from "@/lib/studio/pieces";
 import { roomOf } from "@/lib/studio/plan";
 import { handleColors, type Layout, type Obstacle, type SpaceStyle, type StudioModule, type Wall } from "@/lib/studio/types";
@@ -237,7 +237,7 @@ function buildModule(m: StudioModule, logo: THREE.Texture | null = null): THREE.
       };
       const tw = GOLD_TRIM_MM * MM;
       for (const x of gr.xJoints) add(gold(tw, h), x * MM - tw / 2, 0, 0.006);
-      for (const y of gr.yJoints) add(gold(w, tw), 0, y * MM - tw / 2, 0.006);
+      if (hasHorizontalTrim(m)) for (const y of gr.yJoints) add(gold(w, tw), 0, y * MM - tw / 2, 0.006);
     }
     if (m.led) {
       const halo = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.12, h + 0.12), new THREE.MeshBasicMaterial({ color: "#ffe9b0", transparent: true, opacity: 0.35 }));
