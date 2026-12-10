@@ -71,8 +71,8 @@ La dueña eligió Cloudflare Workers (gratis, permite uso comercial). Los pasos 
 La dueña confirmó que el dominio ya está registrado a su nombre. Al publicar:
 - La dirección principal será `https://www.creativemodularec.com` y `creativemodularec.com` redirigirá a ella.
 - `NEXT_PUBLIC_SITE_URL` debe ser `https://www.creativemodularec.com`.
-- Los pasos de DNS dependen de dónde está registrado el dominio (GoDaddy, Namecheap, NIC.ec, etc.). Con Cloudflare, lo más simple es usar Cloudflare como DNS del dominio (gratis): se cambian los "nameservers" en el registrador. El registro del dominio sigue donde está.
-- Si el dominio tiene correo configurado, hay que copiar sus registros MX antes de cambiar nada para no cortar el correo.
+- El dominio está registrado en **Cloudflare**, así que su DNS ya está ahí: no hay que mover nada. Solo se conecta el dominio al Worker desde el panel de Cloudflare.
+- El dominio tiene correo activo (`info@creativemodularec.com`): no se tocan los registros MX ni TXT del correo.
 
 ## 5. En tu computadora (solo si alguien va a programar localmente)
 
