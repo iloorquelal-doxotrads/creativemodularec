@@ -30,3 +30,11 @@ export function goldTrimMeters(width: number, height: number): number {
   const g = pvcGrid(width, height);
   return Math.ceil((g.xJoints.length * height + g.yJoints.length * width) / 100) / 10;
 }
+
+/** Paneles que muestran el logo del cliente (letras corpóreas). Se guarda en el acabado. */
+export const LOGO_FINISH = "Logo del cliente en letras corpóreas";
+export const isLogoPanel = (m: Pick<StudioModule, "finish">) => /logo del cliente/i.test(m.finish ?? "");
+/** Tamaño máximo del logo guardado (base64). */
+export const LOGO_MAX_CHARS = 400_000;
+export const isLogoData = (v: unknown): v is string =>
+  typeof v === "string" && v.startsWith("data:image/png;base64,") && v.length <= LOGO_MAX_CHARS;

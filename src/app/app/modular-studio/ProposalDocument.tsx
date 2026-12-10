@@ -87,7 +87,7 @@ export function ProposalDocument({ s, backHref }: { s: SpaceData; backHref?: str
             <div className="mt-3 space-y-6">
               {wallsWithModules.map((w) => (
                 <div key={w.id} className="print:break-inside-avoid">
-                  <Elevation wall={w} layout={layout} numbers={nums} wallColor={s.style.wallColor} onlyOnWall className="mx-auto print:h-[115mm] print:w-auto" />
+                  <Elevation wall={w} layout={layout} numbers={nums} wallColor={s.style.wallColor} logo={s.style.logo} onlyOnWall className="mx-auto print:h-[115mm] print:w-auto" />
                 </div>
               ))}
             </div>

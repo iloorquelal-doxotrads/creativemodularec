@@ -23,7 +23,7 @@ export async function loadSpace(id: string): Promise<SpaceData | null> {
   const supabase = await createSupabaseServerClient();
   const { data: s } = await supabase
     .from("studio_spaces")
-    .select("id, name, room_type, notes, updated_at, archived_at, wall_color, floor_color, clients(id, full_name, city), projects(id, code, name), leads(id, title)")
+    .select("id, name, room_type, notes, updated_at, archived_at, wall_color, floor_color, logo_data, clients(id, full_name, city), projects(id, code, name), leads(id, title)")
     .eq("id", id)
     .maybeSingle();
   if (!s) return null;
@@ -37,7 +37,7 @@ export async function loadSpace(id: string): Promise<SpaceData | null> {
     : [{ data: [] }, { data: [] }];
   const row = s as unknown as {
     id: string; name: string; room_type: string; notes: string | null; updated_at: string; archived_at: string | null;
-    wall_color: string | null; floor_color: string | null;
+    wall_color: string | null; floor_color: string | null; logo_data: string | null;
     clients: SpaceData["client"]; projects: SpaceData["project"]; leads: SpaceData["lead"];
   };
   return {
@@ -47,7 +47,7 @@ export async function loadSpace(id: string): Promise<SpaceData | null> {
     notes: row.notes,
     updatedAt: row.updated_at,
     archivedAt: row.archived_at,
-    style: { wallColor: row.wall_color ?? defaultStyle.wallColor, floorColor: row.floor_color ?? defaultStyle.floorColor },
+    style: { wallColor: row.wall_color ?? defaultStyle.wallColor, floorColor: row.floor_color ?? defaultStyle.floorColor, logo: row.logo_data ?? null },
     layout: rowsToLayout(walls ?? [], obstacles ?? [], modules ?? []),
     client: row.clients,
     project: row.projects,

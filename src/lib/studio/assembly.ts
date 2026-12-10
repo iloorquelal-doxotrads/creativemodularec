@@ -1,7 +1,7 @@
 import { templateOf } from "./library";
 import { hingesPerDoor, modulePieces, slatCount, SLAT_GAP_MM, type HardwareItem, type Piece } from "./pieces";
 import type { Layout, StudioModule } from "./types";
-import { hasGoldTrim, isPvcPanel, pvcGrid } from "./pvc";
+import { hasGoldTrim, isLogoPanel, isPvcPanel, pvcGrid } from "./pvc";
 import { cm } from "./units";
 import { moduleNumbers } from "./validate";
 
@@ -57,6 +57,16 @@ export function moduleSteps(m: StudioModule): { steps: string[]; warnings: strin
     steps.push("Suelda primero el marco de abajo y el de arriba; luego los parantes. Revisa que las diagonales midan igual.");
     steps.push("Pule las soldaduras, limpia y aplica fondo anticorrosivo y pintura.");
     warnings.push("Definir perfiles y espesores con Luisao antes de comprar.");
+    return { steps, warnings };
+  }
+
+  if (tpl.construction === "panel" && isLogoPanel(m)) {
+    steps.push(`Pide el logo en archivo vectorial (AI, PDF o SVG) e imprímelo a escala real: ${cm(m.width)} × ${cm(m.height)} cm.`);
+    steps.push("Corta las letras en el tablero con CNC (o caladora siguiendo la plantilla). Lija y sella los cantos.");
+    steps.push("Presenta las letras en la pared con la plantilla y marca con nivel dónde van los separadores.");
+    if (m.led) steps.push("Pega la cinta LED por detrás de las letras, a 1 cm del borde, para que la luz salga como halo sobre la pared. Lleva el cable por un hueco detrás de una letra.");
+    steps.push("Fija los separadores a la pared y luego las letras a los separadores (quedan a unos 3 cm de la pared).");
+    warnings.push("El logo de la propuesta está reconstruido desde un render: para cortar hace falta el archivo original del cliente.");
     return { steps, warnings };
   }
 

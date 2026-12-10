@@ -244,3 +244,21 @@ describe("Modular Studio: panel de lámina PVC con apliques dorados", () => {
     expect(moduleSteps(m).steps.join(" ")).toMatch(/apliques dorados/);
   });
 });
+
+describe("Modular Studio: logo del cliente en letras corpóreas", () => {
+  it("lista letras CNC y separadores, y solo guarda logos PNG pequeños", async () => {
+    const { LOGO_FINISH } = await import("@/lib/studio/pvc");
+    const { modulePieces } = await import("@/lib/studio/pieces");
+    const { moduleSteps } = await import("@/lib/studio/assembly");
+    const { sanitizeStyle } = await import("@/lib/studio/serialize");
+    const m = mod({ template: "panel_decorativo", width: 900, height: 290, depth: 15, doors: 0, shelves: 0, finish: LOGO_FINISH, led: true });
+    const r = modulePieces(m);
+    expect(r.pieces.some((p) => p.name.startsWith("Letras del logo"))).toBe(true);
+    expect(r.hardware.some((h) => h.name.startsWith("Separadores"))).toBe(true);
+    expect(moduleSteps(m).steps.join(" ")).toMatch(/logo/i);
+    const png = "data:image/png;base64,iVBORw0KGgo=";
+    expect(sanitizeStyle({ wallColor: "#ffffff", logo: png }).logo_data).toBe(png);
+    expect(sanitizeStyle({ logo: "javascript:alert(1)" }).logo_data).toBeNull();
+    expect(sanitizeStyle({ logo: "data:image/png;base64," + "A".repeat(500_000) }).logo_data).toBeNull();
+  });
+});

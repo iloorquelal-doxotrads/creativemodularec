@@ -1,6 +1,6 @@
 import { DEFAULT_BACK_MM, templateOf } from "./library";
 import { handleColorLabel } from "./describe";
-import { goldTrimMeters, GOLD_TRIM_MM, hasGoldTrim, isPvcPanel, pvcGrid } from "./pvc";
+import { goldTrimMeters, GOLD_TRIM_MM, hasGoldTrim, isLogoPanel, isPvcPanel, pvcGrid } from "./pvc";
 import type { Layout, StudioModule } from "./types";
 import { moduleNumbers } from "./validate";
 
@@ -99,6 +99,13 @@ export function modulePieces(m: StudioModule, n = 1): { pieces: Piece[]; hardwar
     addHw("Adhesivo para PVC (tubos, aprox.)", Math.max(1, Math.ceil((w * h) / 1_000_000 / 1.5)));
     if (hasGoldTrim(m) && (g.xJoints.length || g.yJoints.length)) addHw("Aplique dorado para uniones (metros)", goldTrimMeters(w, h), `${GOLD_TRIM_MM} mm de ancho aprox.`);
     if (m.led) addHw("Cinta LED (metros, aprox.)", Math.ceil((2 * (w + h)) / 100) / 10, "contorno, más fuente y cable");
+    return { pieces: out.filter(Boolean) as Piece[], hardware: hw };
+  }
+
+  if (tpl.construction === "panel" && isLogoPanel(m)) {
+    out.push(piece(m, n, "Letras del logo (corte CNC, del tablero)", 1, w, h, t, mat));
+    addHw("Separadores para letras (3 cm)", Math.max(4, Math.ceil(w / 150)));
+    if (m.led) addHw("Cinta LED detrás de las letras (metros, aprox.)", Math.ceil((2 * (w + h)) / 100) / 10, "luz de halo, más fuente y cable");
     return { pieces: out.filter(Boolean) as Piece[], hardware: hw };
   }
 

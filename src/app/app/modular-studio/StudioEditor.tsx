@@ -372,7 +372,7 @@ export function StudioEditor({ space, canEdit, offline = false, links }: {
               <PlanView layout={layout} numbers={numbers} floorColor={style.floorColor} selectedId={sel?.id} errorIds={errorIds} onSelect={select} className="max-h-[62vh]" />
             ) : currentWall ? (
               <Elevation
-                wall={currentWall} layout={layout} numbers={numbers} wallColor={style.wallColor}
+                wall={currentWall} layout={layout} numbers={numbers} wallColor={style.wallColor} logo={style.logo}
                 selectedId={sel?.id} errorIds={errorIds} onSelect={canEdit ? undefined : select} onPointerDownItem={onPointerDownItem}
                 className="max-h-[62vh]"
               />
