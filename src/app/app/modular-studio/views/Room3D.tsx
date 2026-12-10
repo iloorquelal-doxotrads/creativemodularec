@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { templateOf } from "@/lib/studio/library";
+import { GOLD_HEX, GOLD_TRIM_MM, hasGoldTrim, isPvcPanel, PVC_COLOR, PVC_SHEET_H, PVC_SHEET_W, pvcGrid } from "@/lib/studio/pvc";
 import { PLINTH_SETBACK_MM, SLAT_GAP_MM, SLAT_WIDTH_MM, slatCount } from "@/lib/studio/pieces";
 import { roomOf } from "@/lib/studio/plan";
 import { handleColors, type Layout, type Obstacle, type SpaceStyle, type StudioModule, type Wall } from "@/lib/studio/types";
@@ -186,6 +187,29 @@ function buildModule(m: StudioModule): THREE.Group {
     for (const y of [0, h - b]) {
       add(box(w, b, b, "#334155"), 0, y, 0); add(box(w, b, b, "#334155"), 0, y, d - b);
       add(box(b, b, d, "#334155"), 0, y, 0); add(box(b, b, d, "#334155"), w - b, y, 0);
+    }
+    return g;
+  }
+  if (tpl.construction === "panel" && isPvcPanel(m)) {
+    const gr = pvcGrid(m.width, m.height);
+    const sheet = box(w, h, Math.min(d, 0.006), PVC_COLOR, { surface: "marmol", edges: false, rough: 0.18 });
+    const sm = sheet.material as THREE.MeshStandardMaterial;
+    if (sm.map) { sm.map = sm.map.clone(); sm.map.repeat.set(w / (PVC_SHEET_W * MM), h / (PVC_SHEET_H * MM) * 2); sm.map.needsUpdate = true; }
+    add(sheet, 0, 0, 0);
+    if (hasGoldTrim(m)) {
+      const gold = (gw: number, gh: number) => {
+        const b = box(gw, gh, 0.004, GOLD_HEX, { edges: false, rough: 0.28 });
+        (b.material as THREE.MeshStandardMaterial).metalness = 0.9;
+        return b;
+      };
+      const tw = GOLD_TRIM_MM * MM;
+      for (const x of gr.xJoints) add(gold(tw, h), x * MM - tw / 2, 0, 0.006);
+      for (const y of gr.yJoints) add(gold(w, tw), 0, y * MM - tw / 2, 0.006);
+    }
+    if (m.led) {
+      const halo = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.12, h + 0.12), new THREE.MeshBasicMaterial({ color: "#ffe9b0", transparent: true, opacity: 0.35 }));
+      halo.position.set(w / 2, h / 2, 0.001);
+      g.add(halo);
     }
     return g;
   }

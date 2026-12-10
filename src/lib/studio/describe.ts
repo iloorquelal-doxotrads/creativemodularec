@@ -2,6 +2,7 @@ import { templateOf } from "./library";
 import { handleColors, type HandleColor, type StudioModule } from "./types";
 
 export const handleColorLabel = (c: HandleColor) => handleColors.find((h) => h.value === c)?.label ?? c;
+import { hasGoldTrim, isPvcPanel } from "./pvc";
 import { cm } from "./units";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -19,7 +20,8 @@ export function describeModule(m: StudioModule): string {
     if (!m.doors && !m.drawers) parts.push("abierto");
   }
   if (m.led) parts.push("luz LED");
-  if (m.slats) parts.push("frente ranurado");
+  if (isPvcPanel(m)) parts.push("lámina PVC efecto mármol" + (hasGoldTrim(m) ? " con apliques dorados en las uniones" : ""));
+  else if (m.slats) parts.push("frente ranurado");
   if (m.handleless) parts.push("sin jaladeras (push)");
   else if ((tpl.construction === "caja" || tpl.construction === "caja_baja") && m.doors + m.drawers > 0 && !m.slats) {
     parts.push(`jaladeras ${handleColorLabel(m.handleColor).toLowerCase()}`);

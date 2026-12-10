@@ -228,3 +228,19 @@ describe("Modular Studio: color de jaladeras", () => {
     expect(modulePieces(m).hardware.find((h) => h.name.startsWith("Tiradores"))?.detail).toBe("dorado");
   });
 });
+
+describe("Modular Studio: panel de lámina PVC con apliques dorados", () => {
+  it("reparte láminas de 1,20 × 2,40 m y calcula los apliques de las uniones", async () => {
+    const { pvcGrid, goldTrimMeters, PVC_MATERIAL, GOLD_TRIM_FINISH } = await import("@/lib/studio/pvc");
+    const { modulePieces } = await import("@/lib/studio/pieces");
+    const { moduleSteps } = await import("@/lib/studio/assembly");
+    expect(pvcGrid(1225, 1500)).toMatchObject({ cols: 2, rows: 1, sheets: 2, xJoints: [613] });
+    expect(goldTrimMeters(1225, 1500)).toBe(1.5);
+    const m = mod({ template: "panel_decorativo", width: 1225, height: 1500, depth: 15, doors: 0, shelves: 0, material: PVC_MATERIAL, finish: GOLD_TRIM_FINISH });
+    const r = modulePieces(m);
+    expect(r.pieces.some((p) => p.name === "Panel")).toBe(false);
+    expect(r.hardware.find((h) => h.name.startsWith("Láminas PVC"))?.qty).toBe(2);
+    expect(r.hardware.find((h) => h.name.startsWith("Aplique dorado"))?.qty).toBe(1.5);
+    expect(moduleSteps(m).steps.join(" ")).toMatch(/apliques dorados/);
+  });
+});

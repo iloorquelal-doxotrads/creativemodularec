@@ -1,5 +1,6 @@
 import { DEFAULT_BACK_MM, templateOf } from "./library";
 import { handleColorLabel } from "./describe";
+import { goldTrimMeters, GOLD_TRIM_MM, hasGoldTrim, isPvcPanel, pvcGrid } from "./pvc";
 import type { Layout, StudioModule } from "./types";
 import { moduleNumbers } from "./validate";
 
@@ -88,6 +89,16 @@ export function modulePieces(m: StudioModule, n = 1): { pieces: Piece[]; hardwar
   if (tpl.construction === "repisa") {
     out.push(piece(m, n, "Repisa", 1, w, d, t, mat));
     addHw("Soportes ocultos de repisa", w > 900 ? 3 : 2);
+    return { pieces: out.filter(Boolean) as Piece[], hardware: hw };
+  }
+
+  if (tpl.construction === "panel" && isPvcPanel(m)) {
+    const g = pvcGrid(w, h);
+    out.push(piece(m, n, "Lámina PVC cortada a medida", g.sheets, g.pieceW, g.pieceH, 3, "Lámina PVC mármol blanco vetas grises (espesor por confirmar)"));
+    addHw("Láminas PVC 1,20 × 2,40 m (comprar)", g.sheets);
+    addHw("Adhesivo para PVC (tubos, aprox.)", Math.max(1, Math.ceil((w * h) / 1_000_000 / 1.5)));
+    if (hasGoldTrim(m) && (g.xJoints.length || g.yJoints.length)) addHw("Aplique dorado para uniones (metros)", goldTrimMeters(w, h), `${GOLD_TRIM_MM} mm de ancho aprox.`);
+    if (m.led) addHw("Cinta LED (metros, aprox.)", Math.ceil((2 * (w + h)) / 100) / 10, "contorno, más fuente y cable");
     return { pieces: out.filter(Boolean) as Piece[], hardware: hw };
   }
 

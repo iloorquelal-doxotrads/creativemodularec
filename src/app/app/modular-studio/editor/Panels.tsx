@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { libraryGroups, moduleLibrary, templateOf, type ModuleTemplate } from "@/lib/studio/library";
 import { handleColors, obstacleKinds, wallSides, type HandleColor, type Obstacle, type ObstacleKind, type SpaceStyle, type StudioModule, type Wall } from "@/lib/studio/types";
+import { GOLD_TRIM_FINISH, hasGoldTrim, isPvcPanel, PVC_COLOR, PVC_MATERIAL, pvcGrid } from "@/lib/studio/pvc";
 import { cm } from "@/lib/studio/units";
 import { CmField, ColorPicker, Stepper, TextInput } from "./Inputs";
 
@@ -125,7 +126,32 @@ export function ModulePanel({
       ) : null}
 
       {box ? <Toggle checked={m.led} onChange={(v) => onChange({ led: v })} label="Luz LED en repisas" /> : null}
-      {box || tpl.construction === "panel" ? (
+      {tpl.construction === "panel" ? (
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-medium">Material del panel</legend>
+          <div className="grid grid-cols-2 gap-1.5">
+            {[
+              { pvc: false, label: "Melamina" },
+              { pvc: true, label: "Lámina PVC mármol" },
+            ].map((o) => (
+              <button key={o.label} type="button" aria-pressed={isPvcPanel(m) === o.pvc}
+                onClick={() => onChange(o.pvc
+                  ? { material: PVC_MATERIAL, frontColor: PVC_COLOR, color: PVC_COLOR, slats: false }
+                  : { material: "Melamina", finish: null })}
+                className={`min-h-11 rounded-xl border px-2 text-sm font-semibold ${isPvcPanel(m) === o.pvc ? "border-brand-blue bg-blue-50 text-brand-deep" : "border-line bg-white"}`}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+          {isPvcPanel(m) ? (
+            <p className="mt-1 text-xs text-ink-muted">Láminas de 1,20 × 2,40 m: {pvcGrid(m.width, m.height).sheets} lámina(s) para este panel.</p>
+          ) : null}
+        </fieldset>
+      ) : null}
+      {tpl.construction === "panel" && isPvcPanel(m) ? (
+        <Toggle checked={hasGoldTrim(m)} onChange={(v) => onChange({ finish: v ? GOLD_TRIM_FINISH : null })} label="Apliques dorados en las uniones" />
+      ) : null}
+      {box || (tpl.construction === "panel" && !isPvcPanel(m)) ? (
         <Toggle checked={m.slats} onChange={(v) => onChange({ slats: v })} label={box ? "Frente ranurado (listones)" : "Panel ranurado (listones)"} />
       ) : null}
       {box && (m.doors > 0 || m.drawers > 0) ? (

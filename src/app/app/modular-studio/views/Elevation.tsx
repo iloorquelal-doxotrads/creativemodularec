@@ -1,4 +1,5 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
+import { GOLD_HEX, GOLD_TRIM_MM, hasGoldTrim, isPvcPanel, pvcGrid } from "@/lib/studio/pvc";
 import { templateOf } from "@/lib/studio/library";
 import type { Layout, Obstacle, StudioModule, Wall } from "@/lib/studio/types";
 import { cm, usableHeight, usableWidth } from "@/lib/studio/units";
@@ -219,6 +220,13 @@ function ModuleShape({ m, Y, fs, n, selected, error, interactive, onClick, onPoi
     );
   } else {
     els.push(<rect key="body" x={x} y={y} width={w} height={h} fill={m.color} stroke="#334155" strokeWidth={fs * 0.08} />);
+    if (tpl.construction === "panel" && isPvcPanel(m)) {
+      const g = pvcGrid(m.width, m.height);
+      const color = hasGoldTrim(m) ? GOLD_HEX : "#94a3b8";
+      const sw = hasGoldTrim(m) ? Math.max(GOLD_TRIM_MM, fs * 0.1) : fs * 0.05;
+      g.xJoints.forEach((jx, i) => els.push(<line key={`pj${i}`} x1={x + jx} x2={x + jx} y1={y} y2={y + h} stroke={color} strokeWidth={sw} />));
+      g.yJoints.forEach((jy, i) => els.push(<line key={`ph${i}`} x1={x} x2={x + w} y1={y + h - jy} y2={y + h - jy} stroke={color} strokeWidth={sw} />));
+    }
     if (tpl.construction === "caja" || tpl.construction === "caja_baja") {
       // Interior visible cuando no hay puertas: repisas y divisiones
       const innerX = x + t, innerW = w - 2 * t;
