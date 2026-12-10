@@ -8,7 +8,8 @@ import { DEFAULT_HANDLE_COLOR, roomTypes, wallSides, type Layout, type Obstacle,
 import { cm, usableHeight, usableWidth } from "@/lib/studio/units";
 import { findFreeX, largestGap, moduleNumbers, validateLayout } from "@/lib/studio/validate";
 import { duplicateSpace, saveSpace, setSpaceArchived } from "./actions";
-import type { SpaceData } from "./load";
+import type { SpaceData, StudioNote } from "./load";
+import { StudioNotes } from "./editor/StudioNotes";
 import { Elevation } from "./views/Elevation";
 import { PlanView } from "./views/PlanView";
 import { LibraryPanel, ModulePanel, StylePanel, WallPanel, btnPrimary, btnSecondary, newObstacle } from "./editor/Panels";
@@ -26,8 +27,10 @@ type SaveState = "guardado" | "sin_guardar" | "guardando" | "error";
 const SNAP = 10; // 1 cm
 const EDGE_SNAP = 40; // imán a bordes: 4 cm
 
-export function StudioEditor({ space, canEdit, offline = false, links }: {
+export function StudioEditor({ space, canEdit, offline = false, links, notes: requests }: {
   space: SpaceData;
+  /** Pedidos y fotos del diseño (no se muestran en la vista de práctica). */
+  notes?: StudioNote[];
   canEdit: boolean;
   /** Sin guardar en la base de datos (vista de práctica). */
   offline?: boolean;
@@ -411,6 +414,10 @@ export function StudioEditor({ space, canEdit, offline = false, links }: {
             ) : null}
             <p className="mt-2 text-xs text-ink-muted">Ayuda para planificar: confirma las medidas en sitio antes de fabricar.</p>
           </div>
+          {requests && !offline ? (
+            <StudioNotes spaceId={space.id} initial={requests} canEdit={canEdit}
+              onUseAsLogo={canEdit ? (logo) => { setStyle((st) => ({ ...st, logo })); touchMeta(); flash("Logo del cliente actualizado. Se guarda solo en unos segundos."); } : undefined} />
+          ) : null}
         </section>
 
         {/* Panel lateral */}

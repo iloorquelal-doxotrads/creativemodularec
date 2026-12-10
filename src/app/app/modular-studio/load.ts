@@ -54,3 +54,28 @@ export async function loadSpace(id: string): Promise<SpaceData | null> {
     lead: row.leads,
   };
 }
+
+export type StudioNote = {
+  id: string;
+  body: string | null;
+  image: string | null;
+  doneAt: string | null;
+  createdAt: string;
+  author: string | null;
+};
+
+/** Pedidos y fotos del diseño (los más antiguos primero, como un chat). */
+export async function loadNotes(spaceId: string): Promise<StudioNote[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("studio_notes")
+    .select("id, body, image_data, done_at, created_at, profiles(full_name)")
+    .eq("space_id", spaceId)
+    .order("created_at");
+  return ((data ?? []) as unknown as {
+    id: string; body: string | null; image_data: string | null; done_at: string | null; created_at: string;
+    profiles: { full_name: string | null } | null;
+  }[]).map((n) => ({
+    id: n.id, body: n.body, image: n.image_data, doneAt: n.done_at, createdAt: n.created_at, author: n.profiles?.full_name ?? null,
+  }));
+}

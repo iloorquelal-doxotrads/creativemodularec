@@ -140,3 +140,41 @@ export async function setSpaceArchived(id: string, archived: boolean) {
   refresh();
   if (archived) redirect("/app/modular-studio");
 }
+
+const NOTE_IMAGE = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
+
+/** Agrega un pedido (texto y/o foto) al diseño. */
+export async function addStudioNote(spaceId: string, input: { body?: string | null; image?: string | null }) {
+  await requireOwner();
+  if (!isUuid(spaceId)) return { ok: false as const, error: "Diseño no válido." };
+  const body = typeof input.body === "string" ? input.body.trim().slice(0, 4000) || null : null;
+  const image = typeof input.image === "string" && input.image.length <= 700_000 && NOTE_IMAGE.test(input.image) ? input.image : null;
+  if (input.image && !image) return { ok: false as const, error: "La imagen no es válida o es muy pesada." };
+  if (!body && !image) return { ok: false as const, error: "Escribe el pedido o adjunta una imagen." };
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("studio_notes")
+    .insert({ space_id: spaceId, body, image_data: image })
+    .select("id, created_at")
+    .single();
+  if (error || !data) return { ok: false as const, error: error ? dbErrorMessage(error) : "No se pudo guardar." };
+  return { ok: true as const, id: data.id as string, createdAt: data.created_at as string };
+}
+
+/** Marca un pedido como hecho (o lo vuelve a abrir). */
+export async function setStudioNoteDone(id: string, done: boolean) {
+  await requireOwner();
+  if (!isUuid(id)) return { ok: false as const, error: "Pedido no válido." };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("studio_notes").update({ done_at: done ? new Date().toISOString() : null }).eq("id", id);
+  return error ? { ok: false as const, error: dbErrorMessage(error) } : { ok: true as const };
+}
+
+/** Borra un pedido escrito por error. */
+export async function deleteStudioNote(id: string) {
+  await requireOwner();
+  if (!isUuid(id)) return { ok: false as const, error: "Pedido no válido." };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("studio_notes").delete().eq("id", id);
+  return error ? { ok: false as const, error: dbErrorMessage(error) } : { ok: true as const };
+}

@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { libraryGroups, moduleLibrary, templateOf, type ModuleTemplate } from "@/lib/studio/library";
 import { handleColors, obstacleKinds, wallSides, type HandleColor, type Obstacle, type ObstacleKind, type SpaceStyle, type StudioModule, type Wall } from "@/lib/studio/types";
-import { GOLD_TRIM_FINISH, GOLD_TRIM_VERTICAL_FINISH, hasGoldTrim, hasHorizontalTrim, isLogoPanel, isPvcPanel, LOGO_FINISH, LOGO_MAX_CHARS, PVC_COLOR, PVC_MATERIAL, pvcGrid } from "@/lib/studio/pvc";
+import { GOLD_TRIM_FINISH, GOLD_TRIM_VERTICAL_FINISH, hasGoldTrim, hasHorizontalTrim, isLogoPanel, isPvcPanel, LOGO_FINISH, PVC_COLOR, PVC_MATERIAL, pvcGrid } from "@/lib/studio/pvc";
 import { cm } from "@/lib/studio/units";
 import { CmField, ColorPicker, Stepper, TextInput } from "./Inputs";
+import { toSmallPng } from "./images";
 
 const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors disabled:opacity-40";
 export const btnPrimary = `${btn} bg-brand-blue text-white hover:bg-blue-600`;
@@ -379,30 +380,6 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
 }
 
 /** Reduce la imagen a un PNG pequeño (máx. 900 px) para guardarla con el diseño. */
-async function toSmallPng(file: File): Promise<string> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((ok, fail) => {
-      const i = new Image();
-      i.onload = () => ok(i);
-      i.onerror = () => fail(new Error("No se pudo abrir la imagen."));
-      i.src = url;
-    });
-    for (const max of [900, 700, 500, 350]) {
-      const k = Math.min(1, max / Math.max(img.width, img.height));
-      const cv = document.createElement("canvas");
-      cv.width = Math.max(1, Math.round(img.width * k));
-      cv.height = Math.max(1, Math.round(img.height * k));
-      cv.getContext("2d")!.drawImage(img, 0, 0, cv.width, cv.height);
-      const data = cv.toDataURL("image/png");
-      if (data.length <= LOGO_MAX_CHARS) return data;
-    }
-    throw new Error("La imagen es muy pesada. Prueba con un PNG más simple.");
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
 function LogoPicker({ logo, onChange }: { logo: string | null; onChange: (logo: string | null) => void }) {
   const [error, setError] = useState<string | null>(null);
   return (
