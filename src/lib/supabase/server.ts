@@ -10,8 +10,9 @@ import { readPublicSupabaseEnv } from "@/lib/env";
  * Row Level Security en la base de datos.
  */
 export async function createSupabaseServerClient() {
-  const { url, publishableKey } = readPublicSupabaseEnv();
+  // Primero las cookies: marca la lectura como "por solicitud" (nunca en la compilación).
   const cookieStore = await cookies();
+  const { url, publishableKey } = readPublicSupabaseEnv();
 
   return createServerClient(url, publishableKey, {
     cookies: {
@@ -23,7 +24,7 @@ export async function createSupabaseServerClient() {
           cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
         } catch {
           // Llamado desde un Server Component: no se pueden escribir cookies aquí.
-          // La sesión se refresca en proxy.ts (Fase 1).
+          // La sesión se refresca en src/proxy.ts.
         }
       },
     },

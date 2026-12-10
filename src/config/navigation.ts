@@ -1,4 +1,5 @@
 import type { MessageKey } from "@/i18n";
+import type { Role } from "@/config/domain";
 
 /**
  * Módulos de CreativeOS (sección 7 del documento maestro).
@@ -8,16 +9,20 @@ export type NavItem = {
   slug: string;
   labelKey: MessageKey;
   phase: 1 | 2 | 3 | 4 | 5 | 6;
+  /** Quién ve el módulo en el menú. Sin valor: solo la dueña. */
+  roles?: readonly Role[];
 };
 
+const everyone = ["owner", "kitim", "luisao"] as const;
+
 export const appNavigation: readonly NavItem[] = [
-  { slug: "", labelKey: "nav.dashboard", phase: 1 },
+  { slug: "", roles: everyone, labelKey: "nav.dashboard", phase: 1 },
   { slug: "clientes", labelKey: "nav.clientes", phase: 1 },
   { slug: "prospectos", labelKey: "nav.prospectos", phase: 1 },
   { slug: "cotizaciones", labelKey: "nav.cotizaciones", phase: 2 },
-  { slug: "proyectos", labelKey: "nav.proyectos", phase: 1 },
-  { slug: "calendario", labelKey: "nav.calendario", phase: 1 },
-  { slug: "tareas", labelKey: "nav.tareas", phase: 1 },
+  { slug: "proyectos", roles: everyone, labelKey: "nav.proyectos", phase: 1 },
+  { slug: "calendario", roles: everyone, labelKey: "nav.calendario", phase: 1 },
+  { slug: "tareas", roles: everyone, labelKey: "nav.tareas", phase: 1 },
   { slug: "ordenes-de-trabajo", labelKey: "nav.ordenes", phase: 3 },
   { slug: "modular-studio", labelKey: "nav.modularStudio", phase: 5 },
   { slug: "materiales", labelKey: "nav.materiales", phase: 2 },
@@ -32,9 +37,18 @@ export const appNavigation: readonly NavItem[] = [
   { slug: "posventa", labelKey: "nav.posventa", phase: 3 },
   { slug: "marketing", labelKey: "nav.marketing", phase: 6 },
   { slug: "reportes", labelKey: "nav.reportes", phase: 6 },
-  { slug: "configuracion", labelKey: "nav.configuracion", phase: 1 },
+  { slug: "configuracion", roles: everyone, labelKey: "nav.configuracion", phase: 1 },
 ] as const;
 
 export function appHref(item: NavItem): string {
   return item.slug ? `/app/${item.slug}` : "/app";
 }
+
+/** Módulos visibles en el menú para un rol. Cuenta pendiente: ninguno. */
+export function navigationFor(role: Role | null): NavItem[] {
+  if (!role) return [];
+  return appNavigation.filter((item) => role === "owner" || item.roles?.includes(role));
+}
+
+/** Módulos que aún no se construyen (se muestran como "Próximamente"). */
+export const plannedModules = appNavigation.filter((item) => item.phase > 1);

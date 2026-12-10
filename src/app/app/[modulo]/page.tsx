@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { appNavigation } from "@/config/navigation";
+import { plannedModules } from "@/config/navigation";
 import { t } from "@/i18n";
 import { ModulePlaceholder } from "../ModulePlaceholder";
 
-const modules = appNavigation.filter((item) => item.slug !== "");
-
+/** Módulos de fases futuras: solo estructura, sin datos. */
 function findModule(slug: string) {
-  return modules.find((item) => item.slug === slug);
+  return plannedModules.find((item) => item.slug === slug);
 }
 
 export function generateStaticParams() {
-  return modules.map((item) => ({ modulo: item.slug }));
+  return plannedModules.map((item) => ({ modulo: item.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/app/[modulo]">): Promise<Metadata> {
