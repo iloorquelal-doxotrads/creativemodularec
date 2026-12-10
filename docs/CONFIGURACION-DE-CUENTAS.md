@@ -16,9 +16,11 @@ Recomendado (2 minutos):
 
 ---
 
-## 2. Supabase (base de datos, usuarios y archivos) ⏳ pendiente
+## 2. Supabase (base de datos, usuarios y archivos) ✅ creado
 
-Esto crea un recurso en tu cuenta, así que lo haremos cuando apruebes la Fase 1. Si prefieres hacerlo tú:
+Proyecto creado el 10 dic 2026 en la organización **CreativeModularEC** (plan Free), región Canadá (ca-central-1). Referencia del proyecto: `funwzeaitkacxnxqentj`. La migración de fundación ya está aplicada.
+
+Pasos de referencia (por si hay que crear otro proyecto):
 
 1. Entra a [supabase.com/dashboard](https://supabase.com/dashboard) e inicia sesión (puedes usar **Continue with GitHub**).
 2. Haz clic en **New project**.

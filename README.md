@@ -14,7 +14,7 @@ Plataforma digital de CreativeModularEC: sitio web público, **CreativeOS** (ges
 | Estructura de CreativeOS con los 22 módulos (`/app`) | ✅ solo estructura, sin datos |
 | Estructura de Supabase y primera migración (auditoría inmutable) | ✅ probada |
 | Pruebas automáticas y verificación en GitHub | ✅ |
-| Proyecto de Supabase en la nube | ⏳ se crea al iniciar la Fase 1 |
+| Proyecto de Supabase en la nube | ✅ creado, migración de fundación aplicada |
 | Publicación en internet | ⏳ en Cloudflare Workers, al iniciar la Fase 1 |
 
 ## Documentación
