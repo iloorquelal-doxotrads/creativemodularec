@@ -35,3 +35,12 @@ planchas del tablero por defecto (área de la lista de piezas ÷ área de la pla
 ## PDF
 
 `/app/cotizaciones/[id]/pdf` con el formato de las cotizaciones de la empresa (logo, datos, Para, número, fecha, artículos, total, forma de pago, firma). Un borrador sale con la marca de agua “Borrador”. Se guarda con “Imprimir → Guardar como PDF”.
+
+# Finanzas (Fase 2)
+
+- **Finanzas** (`/app/finanzas`): botones grandes para registrar cobro, gasto o retiro de dueños; resumen del mes; por cobrar; dinero en cada cuenta; ganancia por proyecto; últimos movimientos.
+- **Libro que no se borra** (`transactions`): cada cobro, gasto, retiro, aporte o saldo inicial es una fila que no se edita ni se borra. “Corregir” crea un movimiento contrario con el motivo (`reverses_id`), y los dos quedan en el historial.
+- **Por cobrar** = total de la cotización aprobada − cobros del proyecto.
+- **Ganancia real** = contrato − gastos registrados en el proyecto. **Costo estimado** = costo de la versión aprobada. En rojo si se gastó más de lo estimado.
+- **Retiros de dueños** van aparte: no cuentan como gasto del negocio.
+- Migración `20261210090000_finanzas.sql`. Vistas: `account_balances`, `project_finance`, `monthly_finance`, `transaction_lines`.

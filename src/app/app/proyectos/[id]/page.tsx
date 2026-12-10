@@ -13,6 +13,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime, formatRange, todayInEcuador } from "@/lib/dates";
 import { isUuid } from "@/lib/forms";
 import { formatMoney } from "@/lib/quotes/calc";
+import { getMovements, getProjectFinance } from "@/lib/finance/load";
 import { isTaskOverdue, projectProgress, projectRiskReasons } from "@/lib/metrics";
 import { whatsappLink } from "@/lib/phone";
 import { setProjectArchived, updateProject, updateProjectStatus } from "../actions";
@@ -59,9 +60,9 @@ async function Content({ params }: { params: PageProps<"/app/proyectos/[id]">["p
     ? await supabase.from("quotations").select("id, number, status, approved_version_id").eq("project_id", id).order("number", { ascending: false })
     : { data: null };
   const approved = quotes?.find((x) => x.status === "aprobada" && x.approved_version_id);
-  const { data: approvedTotals } = approved
-    ? await supabase.from("quotation_version_totals").select("total").eq("version_id", approved.approved_version_id).maybeSingle()
-    : { data: null };
+  const [fin, movements] = user.isOwner
+    ? await Promise.all([getProjectFinance(id).then((r) => r[0] ?? null), getMovements({ projectId: id, limit: 200 })])
+    : [null, []];
 
   const [{ data: taskData }, { data: stages }, { data: members }, { data: events }, team, assignable] = await Promise.all([
     supabase.from("tasks").select("id, number, title, kind, status, priority, progress, starts_at, ends_at, due_date, completed_at, created_at, project_id, task_assignees(profile_id)").eq("project_id", id).order("starts_at", { ascending: true, nullsFirst: false }),
@@ -117,7 +118,6 @@ async function Content({ params }: { params: PageProps<"/app/proyectos/[id]">["p
               <Info label="Entrega planificada" value={`${formatDate(p.planned_delivery)}${p.planned_delivery ? (p.delivery_confirmed ? " · confirmada" : " · no confirmada al cliente") : ""}`} />
               <Info label="Entrega real" value={formatDate(p.actual_delivery)} />
               <Info label="Avance (según tareas)" value={progress === null ? "Sin tareas" : `${progress} %`} />
-              {user.isOwner ? <Info label="Valor contratado" value={approvedTotals ? formatMoney(approvedTotals.total) : "Sin cotización aprobada"} /> : null}
             </div>
             {progress !== null ? (
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-blue-50" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
@@ -127,6 +127,39 @@ async function Content({ params }: { params: PageProps<"/app/proyectos/[id]">["p
             <p className="mt-3 text-xs text-ink-muted">Forma de trabajo: {projectWorkflows.label(p.workflow)}</p>
             {p.description ? <p className="mt-3 whitespace-pre-line text-sm">{p.description}</p> : null}
           </Card>
+
+          {user.isOwner && fin ? (
+            <Card>
+              <CardTitle action={<span className="flex gap-3 text-sm font-semibold">
+                <Link href={`/app/finanzas/nuevo?tipo=cobro&proyecto=${p.id}`} className="text-brand-blue hover:underline">+ Cobro</Link>
+                <Link href={`/app/finanzas/nuevo?tipo=gasto&proyecto=${p.id}`} className="text-brand-blue hover:underline">− Gasto</Link>
+              </span>}>Dinero</CardTitle>
+              <div className="grid gap-3 text-sm sm:grid-cols-3">
+                <Info label="Contrato" value={fin.has_contract ? formatMoney(fin.contract_value) : "Sin cotización aprobada"} />
+                <Info label="Cobrado" value={formatMoney(fin.collected)} />
+                <Info label="Por cobrar" value={fin.has_contract ? formatMoney(fin.receivable) : "—"} />
+                <Info label="Costo estimado" value={fin.has_contract ? formatMoney(fin.estimated_cost) : "—"} />
+                <Info label="Gastado real" value={formatMoney(fin.actual_cost)} />
+                <Info label="Ganancia real" value={fin.has_contract ? `${formatMoney(fin.actual_profit)}${fin.actual_margin_pct === null ? "" : ` (${fin.actual_margin_pct} %)`}` : "—"} />
+              </div>
+              {fin.has_contract && fin.actual_cost > fin.estimated_cost ? (
+                <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-danger">Ya se gastó más de lo estimado en la cotización.</p>
+              ) : null}
+              {movements.length ? (
+                <details className="mt-3 border-t border-line pt-3">
+                  <summary className="cursor-pointer text-sm text-brand-blue">Movimientos de este proyecto ({movements.length})</summary>
+                  <ul className="mt-2 divide-y divide-line text-sm">
+                    {movements.map((m) => (
+                      <li key={m.id} className={`flex justify-between gap-2 py-1.5 ${m.is_reversed ? "opacity-60" : ""}`}>
+                        <span>{formatDate(m.occurred_on)} · {m.kind === "cobro" ? "Cobro" : "Gasto"}{m.is_reversal ? " (corrección)" : ""}{m.description ? ` · ${m.description}` : ""}</span>
+                        <span className="whitespace-nowrap">{m.signed_amount >= 0 ? "+" : "−"} {formatMoney(Math.abs(m.signed_amount))}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
+            </Card>
+          ) : null}
 
           <Card>
             <CardTitle action={user.isOwner ? <ButtonLink href={`/app/tareas/nueva?proyecto=${p.id}`} variant="secondary">+ Tarea</ButtonLink> : null}>
