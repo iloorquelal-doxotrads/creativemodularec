@@ -51,8 +51,9 @@ Se guarda solo (2,5 s después del último cambio) y con el botón **Guardar**.
 
 ## Valores a confirmar por Kitim
 
-Las medidas iniciales de la biblioteca son referencias comunes del oficio, no del
-taller. Por defecto: tablero de 18 mm, fondo de 4 mm sobrepuesto, puertas con
+Las medidas iniciales de la biblioteca son referencias comunes del oficio. El
+taller arma todo con melamina de 15 mm (confirmado por Ivanna): ese es el tablero
+por defecto. También por defecto: fondo de 4 mm sobrepuesto, puertas con
 3 mm de luz, correderas laterales (12,5 mm por lado). Todo se cambia por mueble.
 
 ## Técnico

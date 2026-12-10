@@ -1,4 +1,5 @@
-import { obstacleKinds, wallSides, type Layout, type Obstacle, type SpaceStyle, type StudioModule, type Wall } from "./types";
+import { DEFAULT_BOARD_MM } from "./library";
+import { DEFAULT_HANDLE_COLOR, isHandleColor, obstacleKinds, wallSides, type Layout, type Obstacle, type SpaceStyle, type StudioModule, type Wall } from "./types";
 
 /** Conversión entre filas de la base de datos y el diseño en pantalla. */
 
@@ -53,7 +54,7 @@ export function rowsToLayout(walls: Row[], obstacles: Row[], modules: Row[]): La
       color: color(m.color, "#ffffff"),
       frontColor: color(m.front_color, "#ffffff"),
       topColor: typeof m.top_color === "string" && HEX.test(m.top_color) ? m.top_color.toLowerCase() : null,
-      board: num(m.board_mm) ?? 18,
+      board: num(m.board_mm) ?? DEFAULT_BOARD_MM,
       back: num(m.back_mm) ?? 4,
       doors: num(m.doors) ?? 0,
       drawers: num(m.drawers) ?? 0,
@@ -62,6 +63,7 @@ export function rowsToLayout(walls: Row[], obstacles: Row[], modules: Row[]): La
       led: m.led === true,
       slats: m.slats === true,
       handleless: m.handleless === true,
+      handleColor: isHandleColor(m.handle_color) ? m.handle_color : DEFAULT_HANDLE_COLOR,
       material: str(m.material),
       finish: str(m.finish),
       hardwareNotes: str(m.hardware_notes),
@@ -158,6 +160,7 @@ export function layoutToPayload(input: unknown) {
       led: m.led === true,
       slats: m.slats === true,
       handleless: m.handleless === true,
+      handle_color: isHandleColor(m.handleColor) ? m.handleColor : DEFAULT_HANDLE_COLOR,
       material: text(m.material, 120),
       finish: text(m.finish, 120),
       hardware_notes: text(m.hardwareNotes, 500),

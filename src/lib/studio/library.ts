@@ -44,7 +44,8 @@ export type ModuleTemplate = {
   };
 };
 
-export const DEFAULT_BOARD_MM = 18;
+/** Espesor de melamina que usa el taller (confirmado por Ivanna, 10 dic 2026). */
+export const DEFAULT_BOARD_MM = 15;
 export const DEFAULT_BACK_MM = 4;
 
 export const libraryGroups = ["Comercial", "Cocina", "Closet", "Almacenaje", "Oficina", "Baño", "Metal"] as const;

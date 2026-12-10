@@ -15,7 +15,7 @@ function wall(p: Partial<Wall> = {}): Wall {
 function mod(p: Partial<StudioModule> = {}): StudioModule {
   return {
     id: uid(100), wallId: uid(1), template: "cocina_bajo", label: "Bajo", x: 0, y: 100, width: 600, height: 720, depth: 560, offset: 0,
-    color: "#ffffff", frontColor: "#ffffff", topColor: null, board: 18, back: 4, doors: 2, drawers: 0, shelves: 1, divisions: 0, led: false, slats: false, handleless: false,
+    color: "#ffffff", frontColor: "#ffffff", topColor: null, board: 18, back: 4, doors: 2, drawers: 0, shelves: 1, divisions: 0, led: false, slats: false, handleless: false, handleColor: "negro",
     material: "Melamina blanca", finish: null, hardwareNotes: null, notes: null, ...p,
   };
 }
@@ -213,5 +213,18 @@ describe("Modular Studio: manual de armado y opciones modernas", () => {
     expect(g).toHaveLength(2);
     expect(g[0].numbers).toHaveLength(2);
     expect(g[0].warnings.join(" ")).toMatch(/anclarlo/);
+  });
+});
+
+describe("Modular Studio: color de jaladeras", () => {
+  it("se guarda, se lee y sale en herrajes; un valor raro vuelve a negro", async () => {
+    const { layoutToPayload, rowsToLayout } = await import("@/lib/studio/serialize");
+    const { modulePieces } = await import("@/lib/studio/pieces");
+    const m = mod({ handleColor: "dorado" });
+    const payload = layoutToPayload(layout({ modules: [m] }));
+    expect(payload.modules[0].handle_color).toBe("dorado");
+    const back = rowsToLayout(payload.walls as never, [], [{ ...payload.modules[0], handle_color: "verde" }] as never);
+    expect(back.modules[0].handleColor).toBe("negro");
+    expect(modulePieces(m).hardware.find((h) => h.name.startsWith("Tiradores"))?.detail).toBe("dorado");
   });
 });

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { libraryGroups, moduleLibrary, templateOf, type ModuleTemplate } from "@/lib/studio/library";
-import { obstacleKinds, wallSides, type Obstacle, type ObstacleKind, type SpaceStyle, type StudioModule, type Wall } from "@/lib/studio/types";
+import { handleColors, obstacleKinds, wallSides, type HandleColor, type Obstacle, type ObstacleKind, type SpaceStyle, type StudioModule, type Wall } from "@/lib/studio/types";
 import { cm } from "@/lib/studio/units";
 import { CmField, ColorPicker, Stepper, TextInput } from "./Inputs";
 
@@ -72,11 +72,13 @@ export function LibraryPanel({ walls, targetWallId, onTargetWall, onAdd }: { wal
 }
 
 export function ModulePanel({
-  m, n, walls, usedColors, onChange, onDuplicate, onDelete, onFill, onSnap,
+  m, n, walls, usedColors, onChange, onDuplicate, onDelete, onFill, onSnap, onAllHandles,
 }: {
   m: StudioModule; n: number; walls: Wall[]; usedColors: string[];
   onChange: (patch: Partial<StudioModule>) => void;
   onDuplicate: () => void; onDelete: () => void; onFill: () => void; onSnap: (dir: "left" | "right") => void;
+  /** Pone este color de jaladeras en todos los muebles del diseño. */
+  onAllHandles?: (c: HandleColor) => void;
 }) {
   const tpl = templateOf(m.template);
   const box = tpl.construction === "caja" || tpl.construction === "caja_baja";
@@ -128,6 +130,25 @@ export function ModulePanel({
       ) : null}
       {box && (m.doors > 0 || m.drawers > 0) ? (
         <Toggle checked={m.handleless} onChange={(v) => onChange({ handleless: v })} label="Sin jaladeras (se abre con un toque)" />
+      ) : null}
+      {box && m.doors + m.drawers > 0 && !m.handleless && !m.slats ? (
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-medium">Color de jaladeras</legend>
+          <div className="grid grid-cols-4 gap-1.5">
+            {handleColors.map((c) => (
+              <button key={c.value} type="button" onClick={() => onChange({ handleColor: c.value })} aria-pressed={m.handleColor === c.value}
+                className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-1.5 text-xs font-semibold ${m.handleColor === c.value ? "border-brand-blue bg-blue-50 text-brand-deep" : "border-line bg-white"}`}>
+                <span className="h-2 w-7 rounded-full border border-black/15" style={{ background: c.hex }} aria-hidden />
+                {c.label}
+              </button>
+            ))}
+          </div>
+          {onAllHandles ? (
+            <button type="button" onClick={() => onAllHandles(m.handleColor)} className="mt-1.5 text-xs font-semibold text-brand-blue hover:underline">
+              Usar este color en todos los muebles
+            </button>
+          ) : null}
+        </fieldset>
       ) : null}
 
       <div className="grid grid-cols-2 gap-2">

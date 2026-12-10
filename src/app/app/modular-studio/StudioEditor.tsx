@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type PointerEvent as ReactPointerEvent } from "react";
 import dynamic from "next/dynamic";
 import { DEFAULT_BACK_MM, DEFAULT_BOARD_MM, type ModuleTemplate } from "@/lib/studio/library";
-import { roomTypes, wallSides, type Layout, type Obstacle, type ObstacleKind, type SpaceStyle, type StudioModule, type Wall } from "@/lib/studio/types";
+import { DEFAULT_HANDLE_COLOR, roomTypes, wallSides, type Layout, type Obstacle, type ObstacleKind, type SpaceStyle, type StudioModule, type Wall } from "@/lib/studio/types";
 import { cm, usableHeight, usableWidth } from "@/lib/studio/units";
 import { findFreeX, largestGap, moduleNumbers, validateLayout } from "@/lib/studio/validate";
 import { duplicateSpace, saveSpace, setSpaceArchived } from "./actions";
@@ -144,7 +144,7 @@ export function StudioEditor({ space, canEdit, offline = false, links }: {
       color: last?.color ?? "#ffffff", frontColor: last?.frontColor ?? "#ffffff", topColor: t.top ? last?.topColor ?? null : null,
       board: t.construction === "panel" || t.construction === "repisa" ? Math.max(DEFAULT_BOARD_MM, d.height) : DEFAULT_BOARD_MM,
       back: t.construction === "caja" || t.construction === "caja_baja" ? DEFAULT_BACK_MM : 0,
-      doors: d.doors, drawers: d.drawers, shelves: d.shelves, divisions: d.divisions, led: false, slats: false, handleless: false,
+      doors: d.doors, drawers: d.drawers, shelves: d.shelves, divisions: d.divisions, led: false, slats: false, handleless: false, handleColor: last?.handleColor ?? DEFAULT_HANDLE_COLOR,
       material: last?.material ?? null, finish: last?.finish ?? null, hardwareNotes: null, notes: null,
     };
     commit((l) => ({ ...l, modules: [...l.modules, m] }));
@@ -432,6 +432,7 @@ export function StudioEditor({ space, canEdit, offline = false, links }: {
                   onDelete={() => { commit((l) => ({ ...l, modules: l.modules.filter((m) => m.id !== selModule.id) })); setSel(null); setPanel("agregar"); }}
                   onFill={() => fillGap(selModule)}
                   onSnap={(d) => snapModule(selModule, d)}
+                  onAllHandles={(c) => commit((l) => ({ ...l, modules: l.modules.map((m) => ({ ...m, handleColor: c })) }))}
                 />
               ) : <p className="rounded-lg bg-slate-50 p-4 text-sm text-ink-muted">Toca un mueble en cualquier vista para editarlo, o agrega uno nuevo.</p>
             ) : panel === "pared" ? (

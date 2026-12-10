@@ -111,6 +111,8 @@ export type StudioModule = {
   slats: boolean;
   /** Sin jaladeras: puertas y cajones con apertura push (toque). */
   handleless: boolean;
+  /** Color de las jaladeras (tiradores). */
+  handleColor: HandleColor;
   material: string | null;
   finish: string | null;
   hardwareNotes: string | null;
@@ -124,3 +126,16 @@ export type Layout = {
   obstacles: Obstacle[];
   modules: StudioModule[];
 };
+
+/** Colores de jaladeras que ofrece el taller. */
+export const handleColors = [
+  { value: "negro", label: "Negro", hex: "#1f2326", metal: 0.2, rough: 0.45 },
+  { value: "plateado", label: "Plateado", hex: "#c8ccd1", metal: 0.9, rough: 0.28 },
+  { value: "dorado", label: "Dorado", hex: "#c9a24a", metal: 0.9, rough: 0.3 },
+  { value: "blanco", label: "Blanco", hex: "#f4f4f2", metal: 0.05, rough: 0.4 },
+] as const;
+export type HandleColor = (typeof handleColors)[number]["value"];
+export const DEFAULT_HANDLE_COLOR: HandleColor = "negro";
+export function isHandleColor(v: unknown): v is HandleColor {
+  return handleColors.some((c) => c.value === v);
+}
