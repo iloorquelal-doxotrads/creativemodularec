@@ -233,6 +233,9 @@ async function OwnerQuickBlocks() {
           { href: "/app/finanzas/nuevo?tipo=cobro", icon: "💵", label: "Registrar cobro" },
           { href: "/app/finanzas/nuevo?tipo=gasto", icon: "🧾", label: "Registrar gasto" },
           { href: "/app/cotizaciones", icon: "📄", label: "Cotizaciones" },
+          { href: "/app/compras/nueva", icon: "🛒", label: "Pedir material" },
+          { href: "/app/compras", icon: "🧺", label: "Compras" },
+          { href: "/app/inventario", icon: "📦", label: "Bodega" },
         ].map((b) => (
           <Link key={b.href} href={b.href} className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-line bg-white text-base font-bold text-brand-deep shadow-sm hover:bg-blue-50">
             <span aria-hidden className="text-3xl">{b.icon}</span>{b.label}

@@ -7,7 +7,7 @@ import { requireOwner } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { parseDateInput } from "@/lib/dates";
 import { parseDecimal } from "@/lib/quotes/calc";
-import { dbErrorMessage, FormError, isUuid, oneOf, requiredText, text, toFormState, type FormState } from "@/lib/forms";
+import { dbErrorMessage, FormError, isUuid, oneOf, requiredText, text, toFormState, uuidOrNull, type FormState } from "@/lib/forms";
 
 function decimal(form: FormData, name: string, label: string, { min = 0, max = 1e7 } = {}): number | null {
   const raw = text(form, name, 40);
@@ -15,6 +15,14 @@ function decimal(form: FormData, name: string, label: string, { min = 0, max = 1
   const n = parseDecimal(raw);
   if (n === null || n < min || n > max) throw new FormError(`${label}: número no válido.`);
   return n;
+}
+
+/** Si se eligió un proveedor de la lista, su nombre también queda en supplier_name. */
+async function withSupplier(values: ReturnType<typeof readMaterial>) {
+  if (!values.supplier_id) return values;
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.from("suppliers").select("name").eq("id", values.supplier_id).maybeSingle();
+  return { ...values, supplier_name: (data?.name as string | undefined) ?? values.supplier_name };
 }
 
 function readMaterial(form: FormData) {
@@ -31,7 +39,8 @@ function readMaterial(form: FormData) {
     thickness_mm: decimal(form, "thickness_mm", "Espesor", { min: 0.1, max: 200 }),
     width_mm: int("width_mm", "Ancho"),
     length_mm: int("length_mm", "Largo"),
-    supplier_name: text(form, "supplier_name", 150),
+    ...(form.has("supplier_id") ? { supplier_id: uuidOrNull(form, "supplier_id") } : {}),
+    ...(form.has("supplier_name") ? { supplier_name: text(form, "supplier_name", 150) } : {}),
     supplier_code: text(form, "supplier_code", 60),
     notes: text(form, "notes", 2000),
   };
@@ -60,14 +69,14 @@ export async function createMaterial(_prev: FormState, form: FormData): Promise<
   let id: string;
   try {
     await requireOwner();
-    const values = readMaterial(form);
+    const values = await withSupplier(readMaterial(form));
     const price = readPrice(form, false);
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.from("materials").insert(values).select("id").single();
     if (error) throw new FormError(uniqueName(error.message) ?? dbErrorMessage(error));
     id = data.id as string;
     if (price) {
-      const { error: e2 } = await supabase.from("material_prices").insert({ ...price, material_id: id, supplier_name: price.supplier_name ?? values.supplier_name });
+      const { error: e2 } = await supabase.from("material_prices").insert({ ...price, material_id: id, supplier_name: price.supplier_name ?? values.supplier_name ?? null });
       if (e2) throw new FormError(dbErrorMessage(e2));
     }
   } catch (e) {
@@ -81,7 +90,7 @@ export async function updateMaterial(id: string, _prev: FormState, form: FormDat
     await requireOwner();
     if (!isUuid(id)) throw new FormError("Material no válido.");
     const supabase = await createSupabaseServerClient();
-    const { error } = await supabase.from("materials").update(readMaterial(form)).eq("id", id);
+    const { error } = await supabase.from("materials").update(await withSupplier(readMaterial(form))).eq("id", id);
     if (error) throw new FormError(uniqueName(error.message) ?? dbErrorMessage(error));
   } catch (e) {
     return toFormState(e);

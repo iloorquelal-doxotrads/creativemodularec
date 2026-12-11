@@ -1,0 +1,39 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { inventoryKinds, purchaseStatuses, supplierKinds } from "@/config/operations";
+import { purchaseMessage, whatsappWithText } from "@/lib/operations/message";
+
+const sql = readFileSync(new URL("../supabase/migrations/20261211010000_compras_inventario.sql", import.meta.url), "utf8");
+const listAfter = (marker: string) => {
+  const i = sql.indexOf(marker);
+  expect(i, marker).toBeGreaterThan(-1);
+  const open = sql.indexOf("(", sql.indexOf(" in", i) + 3);
+  const close = sql.indexOf(")", open);
+  return [...sql.slice(open, close).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+};
+
+describe("Compras y bodega: valores iguales a la base de datos", () => {
+  it("tipos de proveedor, estados de compra y movimientos de bodega", () => {
+    expect(listAfter("kind          text not null default 'materiales'")).toEqual(supplierKinds.values);
+    expect(listAfter("status         text not null default 'pedida'")).toEqual(purchaseStatuses.values);
+    expect(listAfter("kind        text not null check (kind in ('compra'")).toEqual(inventoryKinds.values);
+  });
+});
+
+describe("Pedido por WhatsApp", () => {
+  it("arma el mensaje con cantidades y unidades en plural", () => {
+    const m = purchaseMessage([
+      { description: "Tablero Novokor blanco 15 mm", quantity: 3, unit: "plancha" },
+      { description: "Bisagra cierre lento", quantity: 1, unit: "par" },
+      { description: "Canto 19 mm", quantity: 2.5, unit: "metro" },
+    ], { business: "CreativeModularEC", notes: "Retiro mañana" });
+    expect(m).toContain("• 3 planchas de Tablero Novokor blanco 15 mm");
+    expect(m).toContain("• 1 par de Bisagra cierre lento");
+    expect(m).toContain("• 2,5 metros de Canto 19 mm");
+    expect(m).toContain("Nota: Retiro mañana");
+  });
+  it("enlace wa.me con el número de Ecuador y el texto", () => {
+    expect(whatsappWithText("099 123 4567", "Hola")).toBe("https://wa.me/593991234567?text=Hola");
+    expect(whatsappWithText(null, "a b")).toBe("https://wa.me/?text=a%20b");
+  });
+});

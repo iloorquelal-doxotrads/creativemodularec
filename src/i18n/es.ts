@@ -31,7 +31,7 @@ export const es = {
   "nav.ordenes": "Órdenes de trabajo",
   "nav.modularStudio": "Modular Studio",
   "nav.materiales": "Materiales",
-  "nav.inventario": "Inventario",
+  "nav.inventario": "Bodega",
   "nav.compras": "Compras",
   "nav.proveedores": "Proveedores",
   "nav.transporte": "Transporte",

@@ -2,7 +2,7 @@ import { materialCategories, materialUnits } from "@/config/quotes";
 import { Field, FormGrid, Select, TextArea } from "@/components/ui/Fields";
 import type { MaterialRow } from "@/lib/quotes/load";
 
-export function MaterialFields({ m }: { m?: MaterialRow }) {
+export function MaterialFields({ m, suppliers = [] }: { m?: MaterialRow; suppliers?: { id: string; name: string }[] }) {
   return (
     <>
       <Field label="Nombre" name="name" required maxLength={200} defaultValue={m?.name} placeholder="Tablero melamina 15 mm blanco 2,14 × 2,44 m" />
@@ -16,7 +16,12 @@ export function MaterialFields({ m }: { m?: MaterialRow }) {
           <Field label="Ancho (mm)" name="width_mm" inputMode="numeric" defaultValue={m?.width_mm ?? ""} hint="Para planchas." />
           <Field label="Largo (mm)" name="length_mm" inputMode="numeric" defaultValue={m?.length_mm ?? ""} />
         </div>
-        <Field label="Proveedor" name="supplier_name" maxLength={150} defaultValue={m?.supplier_name ?? ""} placeholder="Novocentro Zurita" />
+        {suppliers.length ? (
+          <Select label="Proveedor habitual" name="supplier_id" placeholder="— Ninguno —" options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
+            defaultValue={m?.supplier_id ?? (m ? "" : suppliers.find((s) => /novocentro/i.test(s.name))?.id ?? "")} />
+        ) : (
+          <Field label="Proveedor" name="supplier_name" maxLength={150} defaultValue={m?.supplier_name ?? ""} placeholder="Novocentro Zurita" />
+        )}
         <Field label="Código del proveedor" name="supplier_code" maxLength={60} defaultValue={m?.supplier_code ?? ""} />
       </FormGrid>
       <TextArea label="Notas" name="notes" maxLength={2000} defaultValue={m?.notes ?? ""} />

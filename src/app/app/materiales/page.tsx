@@ -8,6 +8,7 @@ import { requireOwner } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/quotes/calc";
 import { getMaterials } from "@/lib/quotes/load";
+import { getSuppliers } from "@/lib/operations/load";
 import { createMaterial } from "./actions";
 import { MaterialFields, PriceFields } from "./MaterialFields";
 
@@ -28,7 +29,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/app/materia
   await requireOwner();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
-  const all = await getMaterials();
+  const [all, suppliers] = await Promise.all([getMaterials(), getSuppliers()]);
   const rows = q ? all.filter((m) => [m.name, m.color, m.brand, m.supplier_code].some((v) => v?.toLowerCase().includes(q))) : all;
 
   return (
@@ -38,7 +39,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/app/materia
           <summary className="cursor-pointer font-heading font-bold text-brand-deep">+ Agregar material</summary>
           <div className="mt-4">
             <ActionForm action={createMaterial} submitLabel="Guardar material">
-              <MaterialFields />
+              <MaterialFields suppliers={suppliers} />
               <fieldset className="space-y-3 rounded-lg border border-line p-3">
                 <legend className="px-1 text-sm font-semibold">Precio (opcional, se puede poner después)</legend>
                 <PriceFields withSupplier={false} />
