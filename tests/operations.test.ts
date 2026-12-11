@@ -37,3 +37,14 @@ describe("Pedido por WhatsApp", () => {
     expect(whatsappWithText(null, "a b")).toBe("https://wa.me/?text=a%20b");
   });
 });
+
+describe("Órdenes de trabajo: valores iguales a la base de datos", () => {
+  it("estados", async () => {
+    const { workOrderStatuses } = await import("@/config/operations");
+    const ot = readFileSync(new URL("../supabase/migrations/20261211020000_ordenes_de_trabajo.sql", import.meta.url), "utf8");
+    const i = ot.indexOf("status          text not null default 'pendiente'");
+    const open = ot.indexOf("(", ot.indexOf(" in", i) + 3);
+    const list = [...ot.slice(open, ot.indexOf(")", open)).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+    expect(list).toEqual(workOrderStatuses.values);
+  });
+});
