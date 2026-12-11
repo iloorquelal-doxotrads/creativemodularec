@@ -16,6 +16,12 @@ import { isTaskOverdue } from "@/lib/metrics";
 import { addTaskComment, deleteTask, updateTask, updateTaskProgress } from "../actions";
 import { TaskFields } from "../TaskFields";
 import { taskFormOptions } from "../options";
+import { checklistStageFor } from "@/config/operations";
+import { getPhotos, getQualityChecks } from "@/lib/operations/load";
+import { PhotoGallery } from "./parts/PhotoGallery";
+import { PhotoUploader } from "./parts/PhotoUploader";
+import { QualityPanel } from "./parts/QualityPanel";
+import { TransportPanel } from "./parts/TransportPanel";
 
 export const metadata = { title: "Tarea" };
 
@@ -67,6 +73,11 @@ async function Content({ params, searchParams }: Pick<PageProps<"/app/tareas/[id
   const { data: depTasks } = depIds.length
     ? await supabase.from("tasks").select("id, number, title, status").in("id", depIds)
     : { data: [] as { id: string; number: number; title: string; status: string }[] };
+  const stage = checklistStageFor(t.kind);
+  const [photos, checks] = await Promise.all([
+    getPhotos({ taskId: id }),
+    stage ? getQualityChecks({ taskId: id }) : Promise.resolve([]),
+  ]);
   const pendingDeps = (depTasks ?? []).filter((d) => d.status !== "completada" && d.status !== "cancelada");
   const names = nameMap(team);
   const overdue = isTaskOverdue(t, todayInEcuador());
@@ -147,6 +158,26 @@ async function Content({ params, searchParams }: Pick<PageProps<"/app/tareas/[id
             ) : null}
           </Card>
 
+          {stage ? (
+            <Card className="border-brand-blue/40">
+              <CardTitle>{stage === "taller" ? "✅ Revisión de calidad (obligatoria)" : "✅ Acta de entrega (obligatoria)"}</CardTitle>
+              <QualityPanel taskId={t.id} stage={stage} checks={checks} names={names} canCheck={canUpdate && !["completada", "cancelada"].includes(t.status)} />
+            </Card>
+          ) : null}
+
+          {t.kind === "transporte" && user.isOwner ? (
+            <Card>
+              <CardTitle>🚚 Transporte</CardTitle>
+              <TransportPanel task={t} />
+            </Card>
+          ) : null}
+
+          <Card>
+            <CardTitle>📷 Fotos ({photos.length})</CardTitle>
+            {canUpdate ? <div className="mb-3"><PhotoUploader taskId={t.id} projectId={t.project_id} /></div> : null}
+            <PhotoGallery photos={photos} names={names} canDelete={(ph) => user.isOwner || ph.created_by === user.id} />
+          </Card>
+
           <Card>
             <CardTitle>Comentarios y reportes</CardTitle>
             <ol className="space-y-3">
@@ -163,7 +194,6 @@ async function Content({ params, searchParams }: Pick<PageProps<"/app/tareas/[id
                 <Select label="Tipo" name="kind" options={taskCommentKinds.list} defaultValue="comentario" hint="“Problema” y “Material necesario” les avisan a los dueños." />
                 <TextArea label="Mensaje" name="body" required maxLength={3000} />
               </ActionForm>
-              <p className="mt-2 text-xs text-ink-muted">Fotos y evidencias: llegan en una próxima versión (por ahora descríbelo aquí).</p>
             </div>
           </Card>
         </div>

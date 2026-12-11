@@ -137,3 +137,33 @@ export async function getSteps(workOrderId: string): Promise<StepTask[]> {
     .eq("work_order_id", workOrderId).order("number");
   return (data ?? []) as unknown as StepTask[];
 }
+
+export type PhotoRow = { id: string; path: string; caption: string | null; created_by: string | null; created_at: string; url: string | null };
+
+/** Fotos de una tarea o de un proyecto, con enlace temporal (1 hora) para verlas. */
+export async function getPhotos(filter: { taskId?: string; projectId?: string; limit?: number }): Promise<PhotoRow[]> {
+  const supabase = await createSupabaseServerClient();
+  let q = supabase.from("photos").select("id, path, caption, created_by, created_at").order("created_at", { ascending: false }).limit(filter.limit ?? 60);
+  if (filter.taskId) q = q.eq("task_id", filter.taskId);
+  if (filter.projectId) q = q.eq("project_id", filter.projectId);
+  const { data } = await q;
+  const rows = data ?? [];
+  if (!rows.length) return [];
+  const { data: signed } = await supabase.storage.from("fotos").createSignedUrls(rows.map((r) => r.path as string), 3600);
+  const urls = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
+  return rows.map((r) => ({ ...(r as Omit<PhotoRow, "url">), url: urls.get(r.path as string) ?? null }));
+}
+
+export type QualityCheckRow = {
+  id: string; number: number; stage: string; items: { label: string; ok: boolean }[]; result: string; notes: string | null;
+  received_by: string | null; checked_by: string | null; created_at: string;
+};
+
+export async function getQualityChecks(filter: { taskId?: string; projectId?: string }): Promise<QualityCheckRow[]> {
+  const supabase = await createSupabaseServerClient();
+  let q = supabase.from("quality_checks").select("id, number, stage, items, result, notes, received_by, checked_by, created_at").order("created_at", { ascending: false }).limit(50);
+  if (filter.taskId) q = q.eq("task_id", filter.taskId);
+  if (filter.projectId) q = q.eq("project_id", filter.projectId);
+  const { data } = await q;
+  return (data ?? []) as QualityCheckRow[];
+}
