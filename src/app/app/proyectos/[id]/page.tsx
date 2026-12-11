@@ -16,6 +16,8 @@ import { formatMoney } from "@/lib/quotes/calc";
 import { getMovements, getProjectFinance } from "@/lib/finance/load";
 import { isTaskOverdue, projectProgress, projectRiskReasons } from "@/lib/metrics";
 import { whatsappLink } from "@/lib/phone";
+import { getPurchases } from "@/lib/operations/load";
+import { PurchaseList } from "../../compras/PurchaseList";
 import { setProjectArchived, updateProject, updateProjectStatus } from "../actions";
 import { ProjectFields } from "../ProjectFields";
 
@@ -60,9 +62,9 @@ async function Content({ params }: { params: PageProps<"/app/proyectos/[id]">["p
     ? await supabase.from("quotations").select("id, number, status, approved_version_id").eq("project_id", id).order("number", { ascending: false })
     : { data: null };
   const approved = quotes?.find((x) => x.status === "aprobada" && x.approved_version_id);
-  const [fin, movements] = user.isOwner
-    ? await Promise.all([getProjectFinance(id).then((r) => r[0] ?? null), getMovements({ projectId: id, limit: 200 })])
-    : [null, []];
+  const [fin, movements, purchases] = user.isOwner
+    ? await Promise.all([getProjectFinance(id).then((r) => r[0] ?? null), getMovements({ projectId: id, limit: 200 }), getPurchases({ projectId: id, limit: 50 })])
+    : [null, [], []];
 
   const [{ data: taskData }, { data: stages }, { data: members }, { data: events }, team, assignable] = await Promise.all([
     supabase.from("tasks").select("id, number, title, kind, status, priority, progress, starts_at, ends_at, due_date, completed_at, created_at, project_id, task_assignees(profile_id)").eq("project_id", id).order("starts_at", { ascending: true, nullsFirst: false }),
@@ -158,6 +160,15 @@ async function Content({ params }: { params: PageProps<"/app/proyectos/[id]">["p
                   </ul>
                 </details>
               ) : null}
+            </Card>
+          ) : null}
+
+          {user.isOwner ? (
+            <Card>
+              <CardTitle action={<ButtonLink href={`/app/compras/nueva?proyecto=${p.id}`} variant="secondary">+ Pedir material</ButtonLink>}>
+                Compras de material ({purchases.length})
+              </CardTitle>
+              {purchases.length ? <PurchaseList rows={purchases} /> : <p className="text-sm text-ink-muted">Todavía no hay compras para este proyecto.</p>}
             </Card>
           ) : null}
 

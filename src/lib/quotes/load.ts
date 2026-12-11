@@ -26,6 +26,7 @@ export type MaterialRow = {
   id: string; number: number; name: string; category: string; unit: string; brand: string | null; color: string | null;
   thickness_mm: number | null; width_mm: number | null; length_mm: number | null; supplier_name: string | null;
   supplier_code: string | null; notes: string | null; archived_at: string | null; updated_at: string;
+  supplier_id: string | null; min_stock: number | null;
   price: { price_id: string; price: number; vat_pct: number; price_with_vat: number; valid_from: string; supplier_name: string | null; source: string | null } | null;
 };
 
@@ -43,6 +44,8 @@ export async function getMaterials({ includeArchived = false } = {}): Promise<Ma
     const p = byMat.get(m.id as string);
     return {
       ...(m as Omit<MaterialRow, "price">),
+      supplier_id: (m.supplier_id as string | null | undefined) ?? null,
+      min_stock: m.min_stock === null || m.min_stock === undefined ? null : Number(m.min_stock),
       price: p ? {
         price_id: p.price_id, price: Number(p.price), vat_pct: Number(p.vat_pct), price_with_vat: Number(p.price_with_vat),
         valid_from: p.valid_from, supplier_name: p.supplier_name, source: p.source,

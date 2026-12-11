@@ -10,6 +10,13 @@ import { isUuid } from "@/lib/forms";
 import { formatMoney } from "@/lib/quotes/calc";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getMaterials } from "@/lib/quotes/load";
+import { getMovements, getStock, getSuppliers } from "@/lib/operations/load";
+import { getOpenProjectOptions } from "@/lib/data";
+import { Field } from "@/components/ui/Fields";
+import { formatQty } from "@/lib/quotes/calc";
+import { setMinStock } from "../../inventario/actions";
+import { MovementForm } from "../../inventario/MovementForm";
+import { MovementTable } from "../../inventario/MovementTable";
 import { addPrice, setMaterialArchived, updateMaterial } from "../actions";
 import { MaterialFields, PriceFields } from "../MaterialFields";
 
@@ -32,6 +39,10 @@ async function Content({ params }: { params: PageProps<"/app/materiales/[id]">["
   const m = (await getMaterials({ includeArchived: true })).find((x) => x.id === id);
   if (!m) notFound();
   const supabase = await createSupabaseServerClient();
+  const [suppliers, stockRows, movements, projects] = await Promise.all([
+    getSuppliers(), getStock(), getMovements({ materialId: id, limit: 30 }), getOpenProjectOptions(),
+  ]);
+  const stock = stockRows.find((s) => s.material_id === id);
   const { data: history } = await supabase
     .from("material_prices")
     .select("id, price, vat_pct, price_with_vat, valid_from, supplier_name, source, created_at")
@@ -92,11 +103,36 @@ async function Content({ params }: { params: PageProps<"/app/materiales/[id]">["
         </div>
         <div className="space-y-4 lg:col-span-2">
           <Card>
+            <CardTitle>En bodega</CardTitle>
+            <p className={`font-heading text-3xl font-bold ${stock?.below_min ? "text-warning" : "text-brand-deep"}`}>
+              {formatQty(stock?.stock ?? 0)} <span className="text-base font-normal text-ink-muted">{materialUnits.label(m.unit)}</span>
+            </p>
+            {stock?.below_min ? <p className="text-sm text-warning">⚠️ Está por debajo del mínimo ({formatQty(m.min_stock ?? 0)}).</p> : null}
+            <details className="mt-3 border-t border-line pt-3">
+              <summary className="cursor-pointer text-sm font-semibold text-brand-blue">Contar lo que hay</summary>
+              <div className="mt-3"><MovementForm kind="ajuste" materialId={m.id} materials={[]} projects={projects} /></div>
+            </details>
+            <details className="mt-3 border-t border-line pt-3">
+              <summary className="cursor-pointer text-sm font-semibold text-brand-blue">Mínimo para avisar “por reponer”</summary>
+              <div className="mt-3">
+                <ActionForm action={setMinStock.bind(null, m.id)} submitLabel="Guardar mínimo">
+                  <Field label={`Mínimo (${materialUnits.label(m.unit)})`} name="min_stock" inputMode="decimal" defaultValue={m.min_stock ?? ""} hint="Vacío = sin aviso." />
+                </ActionForm>
+              </div>
+            </details>
+            {movements.length ? (
+              <details className="mt-3 border-t border-line pt-3">
+                <summary className="cursor-pointer text-sm font-semibold text-brand-blue">Movimientos ({movements.length})</summary>
+                <div className="mt-2"><MovementTable rows={movements} showMaterial={false} /></div>
+              </details>
+            ) : null}
+          </Card>
+          <Card>
             <details>
               <summary className="cursor-pointer font-heading font-bold text-brand-deep">Datos del material</summary>
               <div className="mt-4">
                 <ActionForm action={updateMaterial.bind(null, m.id)} submitLabel="Guardar cambios">
-                  <MaterialFields m={m} />
+                  <MaterialFields m={m} suppliers={suppliers} />
                 </ActionForm>
               </div>
             </details>

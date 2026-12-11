@@ -29,9 +29,9 @@ export const appNavigation: readonly NavItem[] = [
   // Adelantado a pedido de la dueña (dic 2026) para mostrar diseños a clientes.
   { slug: "modular-studio", labelKey: "nav.modularStudio", phase: 5, ready: true },
   { slug: "materiales", labelKey: "nav.materiales", phase: 2, ready: true },
-  { slug: "inventario", labelKey: "nav.inventario", phase: 3 },
-  { slug: "compras", labelKey: "nav.compras", phase: 3 },
-  { slug: "proveedores", labelKey: "nav.proveedores", phase: 3 },
+  { slug: "inventario", labelKey: "nav.inventario", phase: 3, ready: true },
+  { slug: "compras", labelKey: "nav.compras", phase: 3, ready: true },
+  { slug: "proveedores", labelKey: "nav.proveedores", phase: 3, ready: true },
   { slug: "transporte", labelKey: "nav.transporte", phase: 3 },
   { slug: "finanzas", labelKey: "nav.finanzas", phase: 2, ready: true },
   { slug: "instalaciones", labelKey: "nav.instalaciones", phase: 3 },
