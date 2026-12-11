@@ -7,34 +7,47 @@ import { Field, FormGrid, Select, TextArea } from "@/components/ui/Fields";
 import { requireOwner } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/dates";
-import { getOpenProjectOptions } from "@/lib/data";
+import { getOpenProjectOptions, type ProjectOption } from "@/lib/data";
+import { isUuid } from "@/lib/forms";
+import { redirect } from "next/navigation";
 import { portfolioPhotoUrl } from "@/lib/public/data";
 import { createPortfolioItem, createReview, setReviewPublished } from "./actions";
 import { ItemFields } from "./ItemFields";
 
 export const metadata = { title: "Sitio web y portafolio" };
 
-export default function Page() {
+export default function Page({ searchParams }: PageProps<"/app/sitio-web">) {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader title="Sitio web y portafolio" subtitle="Lo que se publica en www.creativemodularec.com: fotos de trabajos reales, reseñas con permiso y las solicitudes que llegan."
         actions={<a href="/" target="_blank" className={buttonClasses("secondary")}>Ver el sitio ↗</a>} />
       <Suspense fallback={<PageLoading />}>
-        <Content />
+        <Content searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Content() {
+async function Content({ searchParams }: { searchParams: PageProps<"/app/sitio-web">["searchParams"] }) {
   await requireOwner();
   const supabase = await createSupabaseServerClient();
+  // Desde un proyecto: si ya tiene trabajo en el portafolio, ir directo a él.
+  const sp = await searchParams;
+  const fromProject = typeof sp.proyecto === "string" && isUuid(sp.proyecto) ? sp.proyecto : null;
+  let fromProjectOption: ProjectOption | null = null;
+  if (fromProject) {
+    const { data: existing } = await supabase.from("portfolio_items").select("id").eq("project_id", fromProject).limit(1).maybeSingle();
+    if (existing) redirect(`/app/sitio-web/${existing.id}`);
+    const { data: proj } = await supabase.from("projects").select("id, code, name, status").eq("id", fromProject).maybeSingle();
+    fromProjectOption = (proj as ProjectOption | null) ?? null;
+  }
   const [{ data: items }, { data: reviews }, { data: requests }, projects] = await Promise.all([
     supabase.from("portfolio_items").select("id, title, category, city, published, portfolio_photos(path, sort)").order("sort").order("created_at", { ascending: false }),
     supabase.from("reviews").select("id, client_name, body, rating, consent, published, created_at").order("created_at", { ascending: false }),
     supabase.from("web_quote_requests").select("id, full_name, phone, service, created_at, lead_id").order("created_at", { ascending: false }).limit(15),
     getOpenProjectOptions(),
   ]);
+  const projectOptions = fromProjectOption && !projects.some((p) => p.id === fromProjectOption.id) ? [fromProjectOption, ...projects] : projects;
 
   return (
     <div className="space-y-4">
@@ -78,11 +91,12 @@ async function Content() {
             })}
           </ul>
         ) : null}
-        <details className="mt-4 border-t border-line pt-4" open={!items?.length}>
+        <details id="nuevo" className="mt-4 border-t border-line pt-4" open={!items?.length || !!fromProjectOption}>
           <summary className="cursor-pointer font-heading font-bold text-brand-deep">+ Agregar trabajo al portafolio</summary>
           <div className="mt-4">
             <ActionForm action={createPortfolioItem} submitLabel="Crear y subir fotos">
-              <ItemFields projects={projects} />
+              {fromProjectOption ? <p className="mb-3 rounded-lg bg-blue-50 px-3 py-2 text-sm">Escribe un título para el público (sin datos privados del cliente) y luego sube las fotos.</p> : null}
+              <ItemFields projects={projectOptions} v={fromProjectOption ? { project_id: fromProjectOption.id } : undefined} />
             </ActionForm>
           </div>
         </details>

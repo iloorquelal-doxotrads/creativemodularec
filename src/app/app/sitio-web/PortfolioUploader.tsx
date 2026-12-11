@@ -17,6 +17,7 @@ export function PortfolioUploader({ itemId }: { itemId: string }) {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [enhance, setEnhance] = useState(true);
 
   async function upload(files: FileList) {
     setError(null);
@@ -25,7 +26,7 @@ export function PortfolioUploader({ itemId }: { itemId: string }) {
     for (const [i, file] of [...files].entries()) {
       setStatus(`Subiendo foto ${i + 1} de ${files.length}…`);
       try {
-        const blob = await compressPhoto(file);
+        const blob = await compressPhoto(file, { maxSide: 2160, targetBytes: 700_000, enhance });
         const { w, h } = await sizeOf(blob);
         const path = `${itemId}/${crypto.randomUUID()}.jpg`;
         const { error: e } = await supabase.storage.from("portafolio").upload(path, blob, { contentType: "image/jpeg" });
@@ -49,7 +50,11 @@ export function PortfolioUploader({ itemId }: { itemId: string }) {
         className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-blue py-4 text-lg font-bold text-white hover:bg-blue-600 disabled:opacity-60">
         📷 {pending ? "Subiendo…" : "Subir fotos del trabajo"}
       </button>
-      <p className="text-xs text-ink-muted">Se achican solas para que carguen rápido. Usa fotos con buena luz, del mueble terminado.</p>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={enhance} onChange={(e) => setEnhance(e.target.checked)} className="h-5 w-5" />
+        Mejorar luz y contraste automáticamente (suave, no cambia los colores)
+      </label>
+      <p className="text-xs text-ink-muted">Se guardan en buena calidad y livianas. Usa fotos del mueble terminado, con buena luz y sin personas.</p>
       {status ? <p className="text-sm text-success">{status}</p> : null}
       {error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-danger">{error}</p> : null}
     </div>

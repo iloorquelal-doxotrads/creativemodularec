@@ -11,6 +11,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { deletePortfolioPhoto, makeCover, setPublished, updatePhotoCaption, updatePortfolioItem } from "../actions";
 import { ItemFields } from "../ItemFields";
 import { PortfolioUploader } from "../PortfolioUploader";
+import { InstagramKit } from "../InstagramKit";
 
 export const metadata = { title: "Trabajo del portafolio" };
 
@@ -78,6 +79,14 @@ async function Content({ params }: { params: PageProps<"/app/sitio-web/[id]">["p
             </ul>
           ) : null}
         </Card>
+        {list.length ? (
+          <Card>
+            <CardTitle>Carpeta para Instagram</CardTitle>
+            <InstagramKit slug={item.slug as string}
+              item={{ title: item.title as string, description: item.description as string | null, category: item.category as string | null, city: item.city as string | null }}
+              photos={list.map((p) => ({ url: portfolioPhotoUrl(p.path as string) }))} />
+          </Card>
+        ) : null}
         <Card>
           <details>
             <summary className="cursor-pointer font-heading font-bold text-brand-deep">Cambiar textos</summary>
