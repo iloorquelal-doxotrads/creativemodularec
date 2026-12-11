@@ -48,3 +48,17 @@ describe("Órdenes de trabajo: valores iguales a la base de datos", () => {
     expect(list).toEqual(workOrderStatuses.values);
   });
 });
+
+describe("Sitio web", () => {
+  it("dirección amigable de un trabajo", async () => {
+    const { slugify } = await import("@/lib/slug");
+    expect(slugify("Cocina en L — Manta")).toBe("cocina-en-l-manta");
+    expect(slugify("Mueble de TV ñandú!!")).toBe("mueble-de-tv-nandu");
+    expect(slugify("   ")).toBe("trabajo");
+  });
+  it("enlace de WhatsApp del sitio con número de Ecuador", async () => {
+    const { siteWhatsappLink, formatLocalPhone } = await import("@/config/site");
+    expect(siteWhatsappLink("Hola")).toBe("https://wa.me/593963262423?text=Hola");
+    expect(formatLocalPhone("0963262423")).toBe("096 326 2423");
+  });
+});
