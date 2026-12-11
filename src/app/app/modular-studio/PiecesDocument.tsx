@@ -19,7 +19,7 @@ export function PiecesDocument({ s, backHref }: { s: SpaceData; backHref?: strin
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link href={backHref ?? `/app/modular-studio/${s.id}`} className="text-sm text-brand-blue hover:underline">← Volver al diseño</Link>
-        <PrintButton label="Imprimir para el taller" />
+        <div className="flex flex-wrap items-center gap-3"><Link href={`/app/modular-studio/${s.id}/planchas`} className="text-sm font-semibold text-brand-blue hover:underline">Planchas y cortes →</Link><PrintButton label="Imprimir para el taller" /></div>
       </div>
 
       <header>
@@ -27,7 +27,7 @@ export function PiecesDocument({ s, backHref }: { s: SpaceData; backHref?: strin
         <p className="text-sm text-ink-muted">{[s.client?.full_name, formatDate(todayInEcuador())].filter(Boolean).join(" · ")}</p>
         <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-warning">
           <strong>Estimado.</strong> Medidas calculadas con reglas generales (tablero de {modules[0]?.board ?? 18} mm, fondo sobrepuesto, puertas con 3 mm de luz).
-          Kitim debe revisarlas antes de cortar. No incluye optimización de planchas, veta ni canto.
+          Kitim debe revisarlas antes de cortar. No incluye canto. Para saber cuántas planchas comprar y cómo cortarlas, mira <Link href={`/app/modular-studio/${s.id}/planchas`} className="font-semibold underline">Planchas y cortes</Link>.
         </p>
         {errors.length ? (
           <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-danger">
@@ -48,7 +48,7 @@ export function PiecesDocument({ s, backHref }: { s: SpaceData; backHref?: strin
                 ))}
               </tbody>
             </table>
-            <p className="mt-1 text-xs text-ink-muted">El área es la suma de las piezas, sin desperdicio. Para saber cuántas planchas comprar hay que sumar el desperdicio del corte.</p>
+            <p className="mt-1 text-xs text-ink-muted">El área es la suma de las piezas, sin desperdicio. Las planchas a comprar (con el acomodo de cortes) están en <Link href={`/app/modular-studio/${s.id}/planchas`} className="text-brand-blue hover:underline">Planchas y cortes</Link>.</p>
           </section>
 
           <section>
