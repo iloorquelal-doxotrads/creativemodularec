@@ -23,7 +23,7 @@ type Task = {
   id: string; number: number; title: string; description: string | null; kind: string; status: string; priority: string;
   starts_at: string | null; ends_at: string | null; due_date: string | null; estimated_hours: number | null; actual_hours: number | null;
   progress: number; blocked_reason: string | null; recurrence: string; completed_at: string | null; project_id: string | null;
-  created_at: string; projects: { id: string; code: string; name: string } | null; task_assignees: { profile_id: string }[];
+  created_at: string; projects: { id: string; code: string; name: string } | null; work_order_id: string | null; task_assignees: { profile_id: string }[];
 };
 
 type Conflict = { profile_id: string; a_id: string; a_title: string; b_id: string; b_title: string; a_starts: string; a_ends: string; b_starts: string; b_ends: string };
@@ -84,6 +84,11 @@ async function Content({ params, searchParams }: Pick<PageProps<"/app/tareas/[id
         </>}
       />
 
+      {t.work_order_id ? (
+        <Link href={`/app/ordenes-de-trabajo/${t.work_order_id}`} className="mb-4 block rounded-xl border border-brand-blue/40 bg-blue-50 px-4 py-3 text-base font-semibold text-brand-deep">
+          📋 Ver la orden de trabajo (qué se fabrica, medidas y colores) →
+        </Link>
+      ) : null}
       {sp.nueva === "1" ? <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-success">Tarea creada.</p> : null}
       {conflicts.length ? (
         <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-warning">

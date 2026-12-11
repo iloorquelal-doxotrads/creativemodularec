@@ -31,3 +31,24 @@ export const inventoryKinds = options([
   { value: "salida", label: "Salió para un proyecto" },
   { value: "ajuste", label: "Ajuste por conteo" },
 ] as const);
+
+export const workOrderStatuses = options([
+  { value: "pendiente", label: "Por empezar" },
+  { value: "en_produccion", label: "En producción" },
+  { value: "terminada", label: "Terminada" },
+  { value: "cancelada", label: "Cancelada" },
+] as const);
+
+export const workOrderStatusTone: Record<string, Tone> = {
+  pendiente: "neutral", en_produccion: "blue", terminada: "green", cancelada: "neutral",
+};
+
+/** Pasos que se ofrecen al crear una orden de trabajo (cada uno será una tarea). */
+export const workOrderSteps = [
+  { kind: "compra", title: "Comprar material", default: false },
+  { kind: "fabricacion", title: "Corte y canto", default: true },
+  { kind: "armado", title: "Armado", default: true },
+  { kind: "control_calidad", title: "Revisión de calidad", default: true },
+  { kind: "transporte", title: "Transporte", default: false },
+  { kind: "instalacion", title: "Instalación", default: true },
+] as const;

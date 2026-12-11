@@ -51,11 +51,11 @@ describe("menú por rol", () => {
   });
   it("Kitim (co-dueño) ve los módulos que ya funcionan, sin los de 'Próximamente'", () => {
     const slugs = navigationFor("kitim").map((i) => i.slug);
-    expect(slugs).toEqual(["", "clientes", "prospectos", "cotizaciones", "proyectos", "calendario", "tareas", "modular-studio", "materiales", "inventario", "compras", "proveedores", "finanzas", "configuracion"]);
+    expect(slugs).toEqual(["", "clientes", "prospectos", "cotizaciones", "proyectos", "calendario", "tareas", "ordenes-de-trabajo", "modular-studio", "materiales", "inventario", "compras", "proveedores", "finanzas", "configuracion"]);
   });
   it("Luisao no ve clientes, prospectos ni finanzas", () => {
     const slugs = navigationFor("luisao").map((i) => i.slug);
-    expect(slugs).toEqual(["", "proyectos", "calendario", "tareas", "configuracion"]);
+    expect(slugs).toEqual(["", "proyectos", "calendario", "tareas", "ordenes-de-trabajo", "configuracion"]);
   });
   it("una cuenta sin rol no ve nada", () => {
     expect(navigationFor(null)).toEqual([]);

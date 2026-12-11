@@ -25,7 +25,7 @@ export const appNavigation: readonly NavItem[] = [
   { slug: "proyectos", roles: everyone, labelKey: "nav.proyectos", phase: 1 },
   { slug: "calendario", roles: everyone, labelKey: "nav.calendario", phase: 1 },
   { slug: "tareas", roles: everyone, labelKey: "nav.tareas", phase: 1 },
-  { slug: "ordenes-de-trabajo", labelKey: "nav.ordenes", phase: 3 },
+  { slug: "ordenes-de-trabajo", roles: everyone, labelKey: "nav.ordenes", phase: 3, ready: true },
   // Adelantado a pedido de la dueña (dic 2026) para mostrar diseños a clientes.
   { slug: "modular-studio", labelKey: "nav.modularStudio", phase: 5, ready: true },
   { slug: "materiales", labelKey: "nav.materiales", phase: 2, ready: true },

@@ -18,3 +18,13 @@ Reglas en la base de datos:
 - No se puede sacar más de lo que hay en el sistema; si el conteo real es distinto, primero se ajusta.
 - Si la compra es para un proyecto, lo normal es que vaya **directo al proyecto** (no pasa por bodega). Lo que sobre vuelve como “sobrante”.
 - Luisao no ve compras ni montos: sigue avisando “me falta material” desde su tarea.
+
+## Parte 2: órdenes de trabajo y producción
+
+Migración: `supabase/migrations/20261211020000_ordenes_de_trabajo.sql`.
+
+- Una **orden de trabajo (OT)** es la hoja para el taller: qué se fabrica, medidas, tablero, canto, herrajes y para cuándo. **No lleva precios.**
+- Al crearla se eligen los **pasos** (comprar material, corte y canto, armado, revisión de calidad, transporte, instalación), quién hace cada uno y la fecha. Cada paso es una **tarea normal**: aparece en “Mi día”, en el calendario y con los botones Empecé / Terminé. Cada paso depende del anterior.
+- El estado de la OT se actualiza solo: **Por empezar → En producción → Terminada**. Si se cancela (con motivo), se cancelan sus pasos abiertos.
+- **Hoja para el taller** imprimible (`/app/ordenes-de-trabajo/[id]/hoja`) con casillas y firmas. Si la OT está ligada a un diseño de Modular Studio, se imprime junto con su lista de piezas.
+- Luisao ve las OT de los proyectos donde trabaja; desde su tarea hay un enlace a la OT.

@@ -89,3 +89,51 @@ export async function getMovements(filter: { materialId?: string; projectId?: st
   const { data } = await q;
   return (data ?? []).map((r) => ({ ...(r as unknown as MovementRow), quantity: Number(r.quantity) }));
 }
+
+export type WorkOrderRow = {
+  id: string; number: number; project_id: string; title: string; specs: string | null; board: string | null; edge: string | null;
+  hardware: string | null; studio_space_id: string | null; status: string; due_date: string | null; notes: string | null;
+  completed_at: string | null; cancelled_reason: string | null; created_at: string;
+  projects: { id: string; code: string; name: string; location: string | null; planned_delivery: string | null;
+    clients: { full_name: string; address: string | null; city: string | null } | null } | null;
+  progress: { steps: number; done: number; blocked: number; next_due: string | null };
+};
+
+const woSelect = "*, projects(id, code, name, location, planned_delivery, clients(full_name, address, city))";
+
+async function withProgress(rows: Record<string, unknown>[]): Promise<WorkOrderRow[]> {
+  if (!rows.length) return [];
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.from("work_order_progress").select("*").in("work_order_id", rows.map((r) => r.id as string));
+  const by = new Map((data ?? []).map((p) => [p.work_order_id as string, p]));
+  return rows.map((r) => {
+    const p = by.get(r.id as string);
+    return {
+      ...(r as unknown as WorkOrderRow),
+      progress: { steps: Number(p?.steps ?? 0), done: Number(p?.done ?? 0), blocked: Number(p?.blocked ?? 0), next_due: (p?.next_due as string | null) ?? null },
+    };
+  });
+}
+
+export async function getWorkOrders(filter: { projectId?: string; limit?: number } = {}): Promise<WorkOrderRow[]> {
+  const supabase = await createSupabaseServerClient();
+  let q = supabase.from("work_orders").select(woSelect).order("created_at", { ascending: false }).limit(filter.limit ?? 200);
+  if (filter.projectId) q = q.eq("project_id", filter.projectId);
+  const { data } = await q;
+  return withProgress(data ?? []);
+}
+
+export async function getWorkOrder(id: string): Promise<WorkOrderRow | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.from("work_orders").select(woSelect).eq("id", id).maybeSingle();
+  return data ? (await withProgress([data]))[0] : null;
+}
+
+export type StepTask = { id: string; number: number; title: string; kind: string; status: string; due_date: string | null; blocked_reason: string | null; task_assignees: { profile_id: string }[] };
+
+export async function getSteps(workOrderId: string): Promise<StepTask[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.from("tasks").select("id, number, title, kind, status, due_date, blocked_reason, task_assignees(profile_id)")
+    .eq("work_order_id", workOrderId).order("number");
+  return (data ?? []) as unknown as StepTask[];
+}

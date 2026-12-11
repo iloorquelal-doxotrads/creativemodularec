@@ -16,7 +16,8 @@ import { formatMoney } from "@/lib/quotes/calc";
 import { getMovements, getProjectFinance } from "@/lib/finance/load";
 import { isTaskOverdue, projectProgress, projectRiskReasons } from "@/lib/metrics";
 import { whatsappLink } from "@/lib/phone";
-import { getPurchases } from "@/lib/operations/load";
+import { getPurchases, getWorkOrders } from "@/lib/operations/load";
+import { WorkOrderList } from "../../ordenes-de-trabajo/WorkOrderList";
 import { PurchaseList } from "../../compras/PurchaseList";
 import { setProjectArchived, updateProject, updateProjectStatus } from "../actions";
 import { ProjectFields } from "../ProjectFields";
@@ -66,6 +67,7 @@ async function Content({ params }: { params: PageProps<"/app/proyectos/[id]">["p
     ? await Promise.all([getProjectFinance(id).then((r) => r[0] ?? null), getMovements({ projectId: id, limit: 200 }), getPurchases({ projectId: id, limit: 50 })])
     : [null, [], []];
 
+  const workOrders = await getWorkOrders({ projectId: id, limit: 50 });
   const [{ data: taskData }, { data: stages }, { data: members }, { data: events }, team, assignable] = await Promise.all([
     supabase.from("tasks").select("id, number, title, kind, status, priority, progress, starts_at, ends_at, due_date, completed_at, created_at, project_id, task_assignees(profile_id)").eq("project_id", id).order("starts_at", { ascending: true, nullsFirst: false }),
     supabase.from("project_stages").select("id, status, changed_at, changed_by").eq("project_id", id).order("changed_at"),
@@ -160,6 +162,15 @@ async function Content({ params }: { params: PageProps<"/app/proyectos/[id]">["p
                   </ul>
                 </details>
               ) : null}
+            </Card>
+          ) : null}
+
+          {user.isOwner || workOrders.length ? (
+            <Card>
+              <CardTitle action={user.isOwner ? <ButtonLink href={`/app/ordenes-de-trabajo/nueva?proyecto=${p.id}`} variant="secondary">+ Orden de trabajo</ButtonLink> : null}>
+                Órdenes de trabajo ({workOrders.length})
+              </CardTitle>
+              {workOrders.length ? <WorkOrderList rows={workOrders} /> : <p className="text-sm text-ink-muted">Crea la orden de trabajo cuando el proyecto pase a producción: es la hoja para el taller.</p>}
             </Card>
           ) : null}
 
