@@ -28,3 +28,12 @@ Migración: `supabase/migrations/20261211020000_ordenes_de_trabajo.sql`.
 - El estado de la OT se actualiza solo: **Por empezar → En producción → Terminada**. Si se cancela (con motivo), se cancelan sus pasos abiertos.
 - **Hoja para el taller** imprimible (`/app/ordenes-de-trabajo/[id]/hoja`) con casillas y firmas. Si la OT está ligada a un diseño de Modular Studio, se imprime junto con su lista de piezas.
 - Luisao ve las OT de los proyectos donde trabaja; desde su tarea hay un enlace a la OT.
+
+## Parte 3: fotos, calidad, transporte e instalaciones
+
+Migración: `supabase/migrations/20261211030000_fotos_calidad_transporte.sql`.
+
+- **Fotos en cada tarea** (pendiente de la Fase 1): botón “📷 Tomar o subir foto”. Se comprimen en el teléfono (~250 KB) y se guardan en la carpeta privada `fotos` de Supabase Storage. Cada quien ve las fotos de sus tareas; los dueños, todas.
+- **Revisión de calidad obligatoria** en las tareas de tipo “Control de calidad” (en el taller) y **acta de entrega** en las de “Instalación”. Si todo está marcado, la tarea queda terminada sola; si falta algo, hay que escribir qué y se avisa a los dueños. Las revisiones no se editan ni se borran. Las listas están en `src/config/operations.ts`.
+- **Transporte** (solo dueños, son montos): en cada tarea de “Transporte” se elige el transportista (proveedor de tipo Transporte, por ejemplo Don Gato), de dónde a dónde y el costo; botón para pedirlo por WhatsApp y para registrar el pago (gasto “transporte” en el proyecto).
+- Tableros: **Transporte**, **Instalaciones** y **Control de calidad** muestran lo próximo y lo último hecho.
