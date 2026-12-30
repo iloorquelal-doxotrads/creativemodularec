@@ -14,6 +14,12 @@ export function coverCaption(photo: SitePhoto): string {
   return photo.isProposal ? `Propuesta de diseño de ${site.name}.` : `Trabajo hecho por ${site.name}.`;
 }
 
+/** Forma de la portada en la página del artículo: la foto que sube el equipo se ve completa, con su propia proporción. */
+export function coverShape(article: { cover_url: string | null; cover_key: string | null }): string {
+  if (article.cover_url) return "h-auto";
+  return coverPhoto(article.cover_key)?.isSamples ? "aspect-[4/3]" : "aspect-[16/9]";
+}
+
 /** Portada: foto subida, foto fija del sitio o, si no hay, una portada de marca con el ícono del tema. */
 export function ArticleCover({ article, sizes, priority, className = "" }: {
   article: { cover_url: string | null; cover_key: string | null; service_slug: string | null }; sizes: string; priority?: boolean; className?: string;
