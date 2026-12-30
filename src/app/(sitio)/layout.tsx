@@ -25,9 +25,11 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd()) }} />
-      <SiteHeader />
-      <div className="flex flex-1 flex-col">{children}</div>
-      <SiteFooter />
+      <div className="site flex flex-1 flex-col">
+        <SiteHeader />
+        <div className="flex flex-1 flex-col">{children}</div>
+        <SiteFooter />
+      </div>
       <WhatsappFloat />
     </>
   );

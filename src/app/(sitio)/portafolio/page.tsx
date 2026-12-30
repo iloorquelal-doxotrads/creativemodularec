@@ -5,6 +5,7 @@ import { PortfolioGrid } from "@/components/site/PortfolioGrid";
 import { QuoteCta } from "@/components/site/QuoteCta";
 import { WorksGrid } from "@/components/site/WorksGrid";
 import { site } from "@/config/site";
+import { works } from "@/config/site-photos";
 import { getPublishedPortfolio } from "@/lib/public/data";
 
 export const metadata: Metadata = {
@@ -18,16 +19,14 @@ export default async function Page() {
   const items = await getPublishedPortfolio();
   return (
     <main>
-    <div className="mx-auto w-full max-w-6xl px-6 pt-14">
-      <h1 className="text-4xl font-bold">Portafolio</h1>
-      <p className="mt-3 max-w-2xl text-lg text-ink-muted">Trabajos reales que hemos diseñado, fabricado e instalado.</p>
-      <div className="mt-10">
-        {items.length ? <div className="mb-12"><PortfolioGrid items={items} /></div> : null}
-        <WorksGrid />
+      <div className="mx-auto w-full max-w-7xl px-6 pb-20 pt-14 md:pb-32 md:pt-24">
+        <h1 className="text-5xl md:text-7xl">Portafolio</h1>
+        <p className="mt-5 max-w-2xl text-lg text-ink-muted">Trabajos reales que hemos diseñado, fabricado e instalado.</p>
+        {items.length ? <div className="mt-12 md:mt-16"><PortfolioGrid items={items} /></div> : null}
+        <div className="mt-12 md:mt-16"><WorksGrid works={works.filter((w) => !items.some((i) => i.slug === w.slug))} /></div>
       </div>
-    </div>
-    <div className="mt-16"><DesignToReality /></div>
-    <QuoteCta />
+      <DesignToReality />
+      <QuoteCta />
     </main>
   );
 }

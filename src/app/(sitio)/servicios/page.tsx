@@ -21,25 +21,25 @@ function QuoteLink({ name }: { name: string }) {
 export default function Page() {
   return (
     <main>
-    <div className="mx-auto w-full max-w-6xl px-6 pt-14">
-      <h1 className="text-4xl font-bold">Servicios</h1>
-      <p className="mt-3 max-w-2xl text-lg text-ink-muted">
+    <div className="mx-auto w-full max-w-7xl px-6 pt-14 md:pt-24">
+      <h1 className="text-5xl md:text-7xl">Servicios</h1>
+      <p className="mt-5 max-w-2xl text-lg text-ink-muted">
         Diseñamos y fabricamos muebles a medida en nuestro taller de {site.city}. Cada proyecto empieza con las medidas reales de tu espacio
         y una propuesta en 3D para que lo veas antes de fabricarlo.
       </p>
-      <ul className="mt-12 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-12 grid gap-x-8 gap-y-14 md:mt-16 sm:grid-cols-2 lg:grid-cols-3">
         {services.map((s) => (
-          <li key={s.slug} id={s.slug} className="scroll-mt-28">
+          <li key={s.slug} id={s.slug} className="reveal scroll-mt-28">
             {servicePhotos[s.slug] ? (
-              <SitePicture photo={servicePhotos[s.slug]} sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" className="aspect-square w-full rounded-2xl object-cover" />
+              <SitePicture photo={servicePhotos[s.slug]} sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" className="aspect-square w-full rounded-md object-cover" />
             ) : null}
-            <h2 className="mt-4 text-xl font-bold">{s.name}</h2>
+            <h2 className="mt-5 text-2xl">{s.name}</h2>
             <p className="mt-1 text-ink-muted">{s.summary}</p>
             <QuoteLink name={s.name} />
           </li>
         ))}
       </ul>
-      <section className="mt-12 rounded-2xl bg-blue-50 p-6 text-brand-deep">
+      <section className="mt-16 rounded-md bg-surface-muted p-6 md:p-10 text-brand-deep">
         <h2 className="font-heading text-xl font-bold">Cómo se paga</h2>
         <p className="mt-2">50 % de anticipo al aprobar la cotización y 50 % a la entrega, en efectivo o transferencia.</p>
       </section>

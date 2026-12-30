@@ -5,14 +5,14 @@ import { formatLocalPhone, site, siteWhatsappLink } from "@/config/site";
 export function SiteFooter() {
   const wa = siteWhatsappLink();
   return (
-    <footer className="mt-auto bg-brand-deep text-blue-100">
-      <div className="mx-auto grid max-w-6xl gap-8 px-6 py-12 sm:grid-cols-3">
+    <footer className="mt-auto bg-blue-950 text-blue-100">
+      <div className="mx-auto grid max-w-7xl gap-8 px-6 py-16 sm:grid-cols-3">
         <div>
           <div className="inline-block rounded-xl bg-white p-3"><Logo height={44} /></div>
-          <p className="mt-3 font-heading italic">{site.slogan}</p>
+          <p className="mt-3 font-heading">{site.slogan}</p>
         </div>
         <div>
-          <p className="font-heading text-lg font-bold text-white">Contacto</p>
+          <p className="font-heading text-lg font-medium text-white">Contacto</p>
           <ul className="mt-3 space-y-2 text-sm">
             {wa && site.whatsapp ? <li><a href={wa} target="_blank" rel="noreferrer" className="hover:text-white">WhatsApp {formatLocalPhone(site.whatsapp)}</a></li> : null}
             {site.email ? <li><a href={`mailto:${site.email}`} className="hover:text-white">{site.email}</a></li> : null}
@@ -21,7 +21,7 @@ export function SiteFooter() {
           </ul>
         </div>
         <div>
-          <p className="font-heading text-lg font-bold text-white">Sitio</p>
+          <p className="font-heading text-lg font-medium text-white">Sitio</p>
           <ul className="mt-3 space-y-2 text-sm">
             <li><Link href="/servicios" className="hover:text-white">Servicios</Link></li>
             <li><Link href="/portafolio" className="hover:text-white">Portafolio</Link></li>

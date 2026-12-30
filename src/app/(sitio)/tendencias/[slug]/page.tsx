@@ -53,7 +53,7 @@ export default async function Page({ params }: PageProps<"/tendencias/[slug]">) 
         <h1 className="mt-3 text-3xl font-bold leading-tight sm:text-4xl">{a.title}</h1>
         <p className="mt-3 text-sm text-ink-muted">{articleKinds[a.kind]}, {formatDate(a.published_at)}, {readingMinutes(a.body)} min de lectura</p>
         <figure className="mt-7">
-          <ArticleCover article={a} priority sizes="(min-width: 768px) 720px, 100vw" className="aspect-[16/9] w-full rounded-2xl" />
+          <ArticleCover article={a} priority sizes="(min-width: 768px) 720px, 100vw" className="aspect-[16/9] w-full rounded-md" />
           {photo ? <figcaption className="mt-2 text-sm text-ink-muted">{photo.isProposal ? "Propuesta de diseño" : "Trabajo hecho por"} {photo.isProposal ? `de ${site.name}` : site.name}.</figcaption> : null}
         </figure>
         <div className="mt-6"><ArticleBody body={a.body} /></div>
@@ -69,7 +69,7 @@ export default async function Page({ params }: PageProps<"/tendencias/[slug]">) 
       <QuoteCta service={services.find((s) => s.slug === a.service_slug)?.name} />
       {more.length ? (
         <section className="bg-surface-muted">
-          <div className="mx-auto w-full max-w-6xl px-6 py-16">
+          <div className="mx-auto w-full max-w-7xl px-6 py-16">
             <h2 className="text-3xl font-bold">Sigue leyendo</h2>
             <div className="mt-8"><ArticleGrid articles={more} heading="h3" /></div>
           </div>

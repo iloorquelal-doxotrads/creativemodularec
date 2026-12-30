@@ -71,7 +71,7 @@ export function BrandVideo({ className = "" }: { className?: string }) {
   }
 
   return (
-    <div className={`relative overflow-hidden rounded-2xl bg-white ${className}`}>
+    <div className={`relative overflow-hidden rounded-md bg-white ${className}`}>
       <video ref={ref} poster={siteVideo.poster} width={siteVideo.width} height={siteVideo.height} aria-label={siteVideo.label}
         muted loop playsInline preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} className="block h-auto w-full" />
       <button type="button" onClick={toggle} aria-label={playing ? "Pausar video" : "Reproducir video"}

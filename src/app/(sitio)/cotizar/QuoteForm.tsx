@@ -9,7 +9,7 @@ export function QuoteForm({ services, defaultService, whatsapp }: { services: st
   const [state, action, pending] = useActionState<QuoteFormState, FormData>(sendQuoteRequest, {});
   if (state.ok) {
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center">
+      <div className="rounded-md border border-emerald-200 bg-emerald-50 p-8 text-center">
         <svg viewBox="0 0 24 24" aria-hidden className="mx-auto h-12 w-12 text-success" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M7.5 12.5l3 3 6-6.5" /></svg>
         <p className="mt-3 font-heading text-2xl font-bold text-brand-deep">¡Gracias! Recibimos tu solicitud.</p>
         <p className="mt-2 text-ink">Te escribiremos por WhatsApp para conocer tu idea y coordinar las medidas.</p>

@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: PageProps<"/cotizar">) {
   const pre = typeof sp.servicio === "string" && names.includes(sp.servicio) ? sp.servicio : undefined;
   const wa = siteWhatsappLink();
   return (
-    <main className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-12 md:grid-cols-[4fr_6fr] md:gap-14 md:py-16">
+    <main className="mx-auto grid w-full max-w-7xl gap-10 px-6 py-12 md:grid-cols-[4fr_6fr] md:gap-14 md:py-16">
       <div>
         <h1 className="text-4xl font-bold md:text-5xl">Cotiza tu proyecto</h1>
         <p className="mt-4 text-lg text-ink-muted">Cuéntanos qué necesitas. Te respondemos por WhatsApp para coordinar las medidas y enviarte la propuesta en 3D.</p>
@@ -27,7 +27,7 @@ export default async function Page({ searchParams }: PageProps<"/cotizar">) {
           <BrandFrame><SitePicture photo={sitePhotos.kitchen} sizes="440px" className="h-full w-full object-cover" /></BrandFrame>
         </div>
       </div>
-      <div className="rounded-2xl bg-blue-50 p-5 sm:p-8">
+      <div className="rounded-md bg-blue-50 p-5 sm:p-8">
         <QuoteForm services={names} defaultService={pre} whatsapp={siteWhatsappLink("Hola, acabo de enviar mi solicitud por la web. Les mando fotos de mi espacio.")} />
       </div>
     </main>

@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
  */
 export function BrandFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
+    <div className="relative aspect-[4/3] overflow-hidden rounded-md">
       <div aria-hidden className="absolute inset-0 bg-brand-deep" />
       <div aria-hidden className="absolute inset-0 bg-brand-blue [clip-path:polygon(0_69.2%,40%_100%,0_100%)]" />
       <div aria-hidden className="absolute inset-0 bg-brand-cyan [clip-path:polygon(0_84.6%,20%_100%,0_100%)]" />
