@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { QuoteCta } from "@/components/site/QuoteCta";
 import { ServiceIcon } from "@/components/site/ServiceIcon";
 import { SitePicture } from "@/components/site/SitePicture";
 import { services } from "@/config/services";
@@ -23,7 +24,8 @@ function QuoteLink({ name }: { name: string }) {
 
 export default function Page() {
   return (
-    <main className="mx-auto w-full max-w-5xl px-6 py-14">
+    <main>
+    <div className="mx-auto w-full max-w-6xl px-6 pt-14">
       <h1 className="text-4xl font-bold">Servicios</h1>
       <p className="mt-3 max-w-2xl text-lg text-ink-muted">
         Diseñamos y fabricamos muebles a medida en nuestro taller de {site.city}. Cada proyecto empieza con las medidas reales de tu espacio
@@ -55,6 +57,8 @@ export default function Page() {
         <h2 className="font-heading text-xl font-bold">Cómo se paga</h2>
         <p className="mt-2">50 % de anticipo al aprobar la cotización y 50 % a la entrega, en efectivo o transferencia.</p>
       </section>
+    </div>
+    <QuoteCta />
     </main>
   );
 }
