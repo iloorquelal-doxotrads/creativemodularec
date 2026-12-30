@@ -1,6 +1,7 @@
 import { templateOf } from "@/lib/studio/library";
 import { cutList, type Piece } from "@/lib/studio/pieces";
 import { roomOf } from "@/lib/studio/plan";
+import { defaultSheetOptions, grainFor, nestGroup } from "@/lib/studio/sheets";
 import { cm } from "@/lib/studio/units";
 import type { Layout } from "@/lib/studio/types";
 import { moduleNumbers } from "@/lib/studio/validate";
@@ -63,11 +64,19 @@ export function estimateFromLayout(
     const label = `${m.material} ${m.thickness} mm`;
     const isBoard = board && sheetM2 && board.unit === "plancha" && m.thickness === Number(board.thicknessMm) && !/vidrio|fondo/i.test(m.material);
     if (isBoard) {
+      // Planchas según el acomodo de cortes (no solo el área), como en "Planchas y cortes".
+      const groupPieces = cl.pieces.filter((p) => p.material === m.material && p.thickness === m.thickness);
+      const nest = nestGroup(m.material, m.thickness, groupPieces, {
+        ...defaultSheetOptions,
+        sheetLength: Math.max(board.widthMm!, board.lengthMm!), sheetWidth: Math.min(board.widthMm!, board.lengthMm!),
+        grain: grainFor(m.material, "auto"),
+      });
+      const extra = nest.tooBig.reduce((a, t) => a + t.qty, 0);
       costs.push({
         kind: "material",
-        description: `${board.name} — ${m.pieces} piezas, ${m.areaM2.toFixed(2)} m² (${label})`,
+        description: `${board.name} — ${m.pieces} piezas, ${m.areaM2.toFixed(2)} m² (${label})${extra ? ` (${extra} piezas más grandes que la plancha)` : ""}`,
         unit: "plancha",
-        qty: Math.ceil(m.areaM2 / sheetM2),
+        qty: Math.max(nest.sheets.length + extra, Math.ceil(m.areaM2 / sheetM2)),
         unitCost: board.unitCost ?? 0,
         materialId: board.id,
         materialPriceId: board.priceId,
