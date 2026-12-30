@@ -29,7 +29,11 @@ export function SiteFooter() {
           </ul>
         </div>
       </div>
-      <p className="border-t border-white/10 py-4 text-center text-xs text-blue-200">© {new Date().getFullYear()} {site.name}</p>
+      <p className="border-t border-white/10 py-4 text-center text-xs text-blue-200">
+        {/* Acceso discreto para el equipo (Ivanna, dic 2026): el "©" lleva a /login. Sin estilo de enlace a propósito. */}
+        <a href="/login" rel="nofollow" aria-label="Acceso del equipo" className="cursor-text px-1 py-2 text-inherit no-underline">©</a>
+        {" "}{new Date().getFullYear()} {site.name}
+      </p>
     </footer>
   );
 }
