@@ -1,6 +1,6 @@
 /**
  * Textos del inicio, tomados de la página que hizo Ivanna para la empresa (dic 2026).
- * Las cifras son las que ella dio. Falta su confirmación para hablar de "certificación" eléctrica: no publicarlo antes.
+ * Las cifras son las que ella dio; la empresa empezó el 9 de enero de 2019. En electricidad hay experiencia, no una certificación confirmada: no decir "certificado".
  */
 export const story = [
   "CreativeModularEC nació como un proyecto familiar impulsado por la creatividad, la experiencia práctica y la visión de transformar espacios ordinarios en ambientes modernos y funcionales.",
@@ -22,7 +22,7 @@ export const serviceGroups = [
     body: "Diseñamos, fabricamos e instalamos muebles personalizados con acabados premium.",
     items: ["Closets a medida", "Cocinas integrales", "Dormitorios personalizados", "Oficinas funcionales", "Mobiliario comercial", "Muebles personalizados"] },
   { icon: "M13 3L5 14h6l-1 7 8-11h-6z", title: "Soluciones eléctricas",
-    body: "Instalaciones eléctricas modernas y seguras.",
+    body: "Instalaciones eléctricas modernas y seguras. Tenemos experiencia en viviendas y en proyectos comerciales, como la instalación eléctrica completa de un muelle.",
     items: ["Instalaciones residenciales", "Instalaciones comerciales", "Iluminación LED arquitectónica", "Gestión de cableado oculto", "Instalación de TV y multimedia", "Remodelación eléctrica"] },
   { icon: "M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5", title: "Remodelaciones",
     body: "Transformamos cocinas, baños y espacios completos con visión contemporánea.",
@@ -44,7 +44,7 @@ export const values = [
 
 export const facts = [
   { value: "150+", label: "Proyectos" },
-  { value: "8+", label: "Años de experiencia" },
+  { value: "2019", label: "Año en que empezamos" },
   { value: "100%", label: "Compromiso" },
   { value: "3D", label: "Visualización en cada proyecto" },
 ] as const;
