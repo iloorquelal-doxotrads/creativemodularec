@@ -18,9 +18,9 @@ export function ArticleBody({ body }: { body: string }) {
     <div className="text-lg leading-relaxed text-ink">
       {parseBody(body).map((b, i) => {
         switch (b.type) {
-          case "h2": return <h2 key={i} className="mb-3 mt-10 text-2xl font-bold"><Text content={b.content} /></h2>;
+          case "h2": return <h2 key={i} className="mb-3 mt-10 text-2xl !font-semibold"><Text content={b.content} /></h2>;
           case "h3": return <h3 key={i} className="mb-2 mt-7 text-xl font-bold"><Text content={b.content} /></h3>;
-          case "quote": return <blockquote key={i} className="my-7 rounded-md bg-blue-50 px-6 py-5 font-semibold text-brand-deep"><Text content={b.content} /></blockquote>;
+          case "quote": return <blockquote key={i} className="my-7 rounded-2xl bg-mist px-6 py-5 font-semibold text-night"><Text content={b.content} /></blockquote>;
           case "p": return <p key={i} className="my-4"><Text content={b.content} /></p>;
           case "ul": return <ul key={i} className="my-4 list-disc space-y-2 pl-6 marker:text-brand-blue">{b.items.map((it, j) => <li key={j}><Text content={it} /></li>)}</ul>;
           case "ol": return <ol key={i} className="my-4 list-decimal space-y-2 pl-6 marker:font-bold marker:text-brand-blue">{b.items.map((it, j) => <li key={j}><Text content={it} /></li>)}</ol>;

@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { SitePicture } from "@/components/site/SitePicture";
-import type { Work } from "@/config/site-photos";
+import type { SitePhoto, Work } from "@/config/site-photos";
 
 function WorkCard({ work, sizes, frame }: { work: Work; sizes: string; frame: string }) {
   return (
     <Link href={`/portafolio/${work.slug}`} className="group block">
-      <div className={`overflow-hidden rounded-md ${frame}`}>
+      <div className={`overflow-hidden rounded-2xl ${frame}`}>
         <SitePicture photo={work.photo} sizes={sizes} className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none" />
       </div>
-      <p className="mt-4 font-heading text-xl font-medium text-brand-deep group-hover:text-brand-blue">{work.title}</p>
+      <p className="mt-4 font-heading text-xl font-medium text-night group-hover:text-brand-blue">{work.title}</p>
       <p className="mt-1 text-ink-muted">{work.category}</p>
     </Link>
   );
@@ -31,18 +31,7 @@ export function WorksGrid({ works }: { works: readonly Work[] }) {
   );
 }
 
-/** Cuatro trabajos grandes para el inicio, en filas de ancho alternado (7/5 y 5/7). */
-export function FeaturedWorks({ works }: { works: readonly Work[] }) {
-  return (
-    <ul className="grid gap-x-8 gap-y-14 md:grid-cols-12">
-      {works.map((w, i) => {
-        const wide = i % 4 === 0 || i % 4 === 3;
-        return (
-          <li key={w.slug} className={`reveal ${wide ? "md:col-span-7" : "md:col-span-5"}`}>
-            <WorkCard work={w} sizes={wide ? "(min-width: 768px) 700px, 100vw" : "(min-width: 768px) 500px, 100vw"} frame="aspect-square md:aspect-auto md:h-[clamp(22rem,42vw,36rem)]" />
-          </li>
-        );
-      })}
-    </ul>
-  );
+/** Trabajo principal, a todo el ancho. Puede usar una toma más abierta que la de su página. */
+export function LeadWork({ work, photo }: { work: Work; photo: SitePhoto }) {
+  return <div className="reveal mb-14"><WorkCard work={{ ...work, photo }} sizes="(min-width: 1280px) 1230px, 100vw" frame="aspect-square sm:aspect-[2/1]" /></div>;
 }

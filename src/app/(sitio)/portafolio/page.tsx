@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { DesignToReality } from "@/components/site/DesignToReality";
 import { PortfolioGrid } from "@/components/site/PortfolioGrid";
+import { PageHero } from "@/components/site/Title";
 import { QuoteCta } from "@/components/site/QuoteCta";
 import { WorksGrid } from "@/components/site/WorksGrid";
 import { site } from "@/config/site";
@@ -19,13 +20,14 @@ export default async function Page() {
   const items = await getPublishedPortfolio();
   return (
     <main>
-      <div className="mx-auto w-full max-w-7xl px-6 pb-20 pt-14 md:pb-32 md:pt-24">
-        <h1 className="text-5xl md:text-7xl">Portafolio</h1>
-        <p className="mt-5 max-w-2xl text-lg text-ink-muted">Trabajos reales que hemos diseñado, fabricado e instalado.</p>
-        {items.length ? <div className="mt-12 md:mt-16"><PortfolioGrid items={items} /></div> : null}
-        <div className="mt-12 md:mt-16"><WorksGrid works={works.filter((w) => !items.some((i) => i.slug === w.slug))} /></div>
+      <PageHero light="Espacios que" bold="hablan por sí solos">Trabajos reales que hemos diseñado, fabricado e instalado.</PageHero>
+      <div className="bg-mist">
+        <div className="mx-auto w-full max-w-7xl px-6 py-16 md:py-24">
+          {items.length ? <div className="mb-14"><PortfolioGrid items={items} /></div> : null}
+          <WorksGrid works={works.filter((w) => !items.some((i) => i.slug === w.slug))} />
+        </div>
       </div>
-      <DesignToReality />
+      <section className="bg-night text-white"><div className="mx-auto w-full max-w-7xl px-6 pt-20 md:pt-32"><DesignToReality /></div></section>
       <QuoteCta />
     </main>
   );

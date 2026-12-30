@@ -42,6 +42,10 @@ Estados: éxito `#0F8A5F`, advertencia `#B45309`, error `#C62828`, información 
 - **Inter** para texto y tablas (muy legible en teléfono).
 - Se cargan con `next/font`: se sirven desde nuestro propio dominio, sin llamadas a Google al navegar.
 
+### Sitio público
+
+Sigue el diseño que hizo Ivanna (dic 2026): fondo negro mate alternado con blanco suave (`--color-night`, `--color-mist`), acento cian y titulares en dos partes, la primera fina y la segunda en negrita. Usa **Montserrat** en títulos y **DM Sans** en texto, solo dentro de `.site`. CreativeOS conserva Manrope e Inter.
+
 ## Componentes base (Fase 0)
 
 - `Logo` (completo o símbolo, sin deformar)

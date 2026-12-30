@@ -37,7 +37,7 @@ export default async function Page({ params }: PageProps<"/portafolio/[slug]">) 
   }
   return (
     <main className="mx-auto w-full max-w-5xl px-6 py-12">
-      <Link href="/portafolio" className="text-sm text-brand-blue hover:underline">← Portafolio</Link>
+      <Link href="/portafolio" className="text-sm text-brand-blue hover:underline">← Proyectos</Link>
       <h1 className="mt-3 text-4xl font-bold">{item.title}</h1>
       <p className="mt-2 text-ink-muted">{[item.category, item.city, item.year].filter(Boolean).join(" · ")}</p>
       {item.description ? <p className="mt-5 max-w-3xl whitespace-pre-line text-lg">{item.description}</p> : null}
@@ -45,14 +45,14 @@ export default async function Page({ params }: PageProps<"/portafolio/[slug]">) 
         {item.photos.map((p, i) => (
           <li key={p.id} className={i === 0 ? "sm:col-span-2" : ""}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.url} alt={p.caption ?? item.title} loading={i === 0 ? "eager" : "lazy"} className="w-full rounded-md object-cover" />
+            <img src={p.url} alt={p.caption ?? item.title} loading={i === 0 ? "eager" : "lazy"} className="w-full rounded-2xl object-cover" />
             {p.caption ? <p className="mt-1 text-sm text-ink-muted">{p.caption}</p> : null}
           </li>
         ))}
       </ul>
-      <div className="mt-10 rounded-md bg-blue-50 p-6 text-center">
-        <p className="font-heading text-xl font-bold text-brand-deep">¿Quieres algo así para tu espacio?</p>
-        <Link href={`/cotizar${item.category ? `?servicio=${encodeURIComponent(item.category)}` : ""}`} className="mt-4 inline-block rounded-full bg-brand-blue px-7 py-3 font-bold text-white hover:bg-blue-600">Cotiza tu proyecto</Link>
+      <div className="mt-10 rounded-2xl bg-mist p-6 text-center">
+        <p className="font-heading text-xl font-bold text-night">¿Quieres algo así para tu espacio?</p>
+        <Link href={`/cotizar${item.category ? `?servicio=${encodeURIComponent(item.category)}` : ""}`} className="mt-4 inline-block rounded-full bg-brand-cyan px-7 py-3 font-semibold text-night hover:bg-blue-200">Cotiza tu proyecto</Link>
       </div>
     </main>
   );

@@ -5,10 +5,10 @@ import { formatLocalPhone, site, siteWhatsappLink } from "@/config/site";
 export function SiteFooter() {
   const wa = siteWhatsappLink();
   return (
-    <footer className="mt-auto bg-blue-950 text-blue-100">
+    <footer className="mt-auto border-t border-white/10 bg-night text-white/65">
       <div className="mx-auto grid max-w-7xl gap-8 px-6 py-16 sm:grid-cols-3">
         <div>
-          <div className="inline-block rounded-xl bg-white p-3"><Logo height={44} /></div>
+          <Logo variant="symbol" height={52} />
           <p className="mt-3 font-heading">{site.slogan}</p>
         </div>
         <div>
@@ -24,13 +24,13 @@ export function SiteFooter() {
           <p className="font-heading text-lg font-medium text-white">Sitio</p>
           <ul className="mt-3 space-y-2 text-sm">
             <li><Link href="/servicios" className="hover:text-white">Servicios</Link></li>
-            <li><Link href="/portafolio" className="hover:text-white">Portafolio</Link></li>
+            <li><Link href="/portafolio" className="hover:text-white">Proyectos</Link></li>
             <li><Link href="/tendencias" className="hover:text-white">Tendencias e ideas</Link></li>
             <li><Link href="/cotizar" className="hover:text-white">Cotiza tu proyecto</Link></li>
           </ul>
         </div>
       </div>
-      <p className="border-t border-white/10 py-4 text-center text-xs text-blue-200">
+      <p className="border-t border-white/10 py-4 text-center text-xs text-white/55">
         {/* Acceso discreto para el equipo (Ivanna, dic 2026): el "©" lleva a /login. Sin estilo de enlace a propósito. */}
         <a href="/login" rel="nofollow" aria-label="Acceso del equipo" className="cursor-text px-1 py-2 text-inherit no-underline">©</a>
         {" "}{new Date().getFullYear()} {site.name}
