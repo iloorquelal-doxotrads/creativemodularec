@@ -5,7 +5,7 @@ import { PageHero } from "@/components/site/Title";
 import { SitePicture } from "@/components/site/SitePicture";
 import { services } from "@/config/services";
 import { site } from "@/config/site";
-import { paymentTerms, serviceGroups } from "@/config/site-content";
+import { electricExperience, paymentTerms, serviceGroups } from "@/config/site-content";
 import { servicePhotos } from "@/config/site-photos";
 
 export const metadata: Metadata = {
@@ -44,7 +44,7 @@ export default function Page() {
         {serviceGroups.slice(1).map((g) => (
           <li key={g.title} className="rounded-3xl bg-night-card p-8 text-white md:p-10">
             <h2 className="text-2xl !font-semibold">{g.title}</h2>
-            <p className="mt-2 text-white/65">{g.body}</p>
+            <p className="mt-2 text-white/65">{g.title === "Soluciones eléctricas" ? electricExperience : g.body}</p>
             <ul className="mt-6 list-disc space-y-2.5 pl-5 text-white/80 marker:text-brand-cyan">{g.items.map((i) => <li key={i}>{i}</li>)}</ul>
           </li>
         ))}
