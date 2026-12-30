@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 
-const links = [
+const links: { href: string; label: string; short?: string }[] = [
   { href: "/servicios", label: "Servicios" },
   { href: "/portafolio", label: "Portafolio" },
-  { href: "/#como-trabajamos", label: "Cómo trabajamos" },
+  { href: "/tendencias", label: "Tendencias" },
+  { href: "/#como-trabajamos", label: "Cómo trabajamos", short: "Proceso" },
 ];
 
 export function SiteHeader() {
@@ -23,7 +24,7 @@ export function SiteHeader() {
         </Link>
       </div>
       <nav aria-label="Secciones" className="flex justify-center gap-5 border-t border-line/60 py-2 text-sm font-semibold text-brand-deep md:hidden">
-        {links.map((l) => <Link key={l.href} href={l.href}>{l.label}</Link>)}
+        {links.map((l) => <Link key={l.href} href={l.href}>{l.short ?? l.label}</Link>)}
       </nav>
     </header>
   );

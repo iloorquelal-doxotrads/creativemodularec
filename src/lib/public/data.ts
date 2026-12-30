@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
+import { parseSources, type ArticleKind, type ArticleSource } from "@/lib/articles";
 import { readPublicSupabaseEnv } from "@/lib/env";
 
 /**
@@ -77,4 +78,37 @@ export async function submitQuoteRequest(input: { name: string; phone: string; e
     p_name: input.name, p_phone: input.phone, p_email: input.email, p_city: input.city, p_service: input.service, p_message: input.message,
   });
   return error;
+}
+
+export type PublicArticle = {
+  id: string; slug: string; kind: ArticleKind; title: string; excerpt: string; body: string; service_slug: string | null;
+  cover_key: string | null; cover_url: string | null; sources: ArticleSource[]; published_at: string | null; updated_at: string;
+};
+
+// Solo columnas públicas: la base de datos no deja leer las notas internas.
+const articleSelect = "id, slug, kind, title, excerpt, body, service_slug, cover_key, cover_path, sources, published_at, updated_at";
+
+function toArticle(r: Record<string, unknown>): PublicArticle {
+  const { cover_path, sources, ...rest } = r;
+  return { ...rest, cover_url: cover_path ? portfolioPhotoUrl(cover_path as string) : null, sources: parseSources(sources) } as PublicArticle;
+}
+
+export async function getPublishedArticles(limit = 60): Promise<PublicArticle[]> {
+  try {
+    const { data } = await anonClient().from("articles").select(articleSelect).eq("status", "publicado")
+      .order("published_at", { ascending: false }).limit(limit);
+    return (data ?? []).map(toArticle);
+  } catch {
+    return [];
+  }
+}
+
+export async function getPublishedArticle(slug: string): Promise<PublicArticle | null> {
+  if (!/^[a-z0-9-]{3,80}$/.test(slug)) return null;
+  try {
+    const { data } = await anonClient().from("articles").select(articleSelect).eq("status", "publicado").eq("slug", slug).maybeSingle();
+    return data ? toArticle(data) : null;
+  } catch {
+    return null;
+  }
 }

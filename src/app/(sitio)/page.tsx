@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { ArticleGrid } from "@/components/site/ArticleGrid";
 import { BrandFrame } from "@/components/site/BrandFrame";
 import { BrandVideo } from "@/components/site/BrandVideo";
 import { DesignToReality } from "@/components/site/DesignToReality";
@@ -12,7 +13,7 @@ import { WorksGrid } from "@/components/site/WorksGrid";
 import { services } from "@/config/services";
 import { site, siteWhatsappLink } from "@/config/site";
 import { sitePhotos } from "@/config/site-photos";
-import { getPublishedPortfolio, getPublishedReviews } from "@/lib/public/data";
+import { getPublishedArticles, getPublishedPortfolio, getPublishedReviews } from "@/lib/public/data";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -36,7 +37,7 @@ const faqs = [
 
 export default async function HomePage() {
   await connection();
-  const [portfolio, reviews] = await Promise.all([getPublishedPortfolio(6), getPublishedReviews()]);
+  const [portfolio, reviews, articles] = await Promise.all([getPublishedPortfolio(6), getPublishedReviews(), getPublishedArticles(3)]);
   const wa = siteWhatsappLink();
 
   return (
@@ -134,6 +135,18 @@ export default async function HomePage() {
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+      ) : null}
+
+      {articles.length ? (
+        <section className="bg-blue-50">
+          <div className="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <h2 className="text-3xl font-bold md:text-4xl">Tendencias e ideas</h2>
+              <Link href="/tendencias" className="font-semibold text-brand-blue hover:underline">Ver todos los artículos</Link>
+            </div>
+            <div className="mt-8"><ArticleGrid articles={articles} heading="h3" /></div>
           </div>
         </section>
       ) : null}
