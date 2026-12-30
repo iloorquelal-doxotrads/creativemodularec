@@ -5,7 +5,7 @@ import { PageHero } from "@/components/site/Title";
 import { SitePicture } from "@/components/site/SitePicture";
 import { services } from "@/config/services";
 import { site } from "@/config/site";
-import { serviceGroups } from "@/config/site-content";
+import { paymentTerms, serviceGroups } from "@/config/site-content";
 import { servicePhotos } from "@/config/site-photos";
 
 export const metadata: Metadata = {
@@ -50,8 +50,8 @@ export default function Page() {
         ))}
       </ul>
       <section className="mt-6 rounded-2xl bg-white p-6 md:p-10 text-night">
-        <h2 className="font-heading text-xl !font-semibold">Cómo se paga</h2>
-        <p className="mt-2">50 % de anticipo al aprobar la cotización y 50 % a la entrega, en efectivo o transferencia.</p>
+        <h2 className="font-heading text-xl !font-semibold">Condiciones de pago</h2>
+        <p className="mt-2">{paymentTerms}</p>
       </section>
     </div>
     </div>
