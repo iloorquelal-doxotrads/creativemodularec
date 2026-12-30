@@ -62,7 +62,7 @@ export default async function HomePage() {
         <div className="mx-auto grid w-full max-w-6xl items-center gap-8 px-6 py-14 md:grid-cols-[4fr_7fr] md:gap-12 md:py-20">
           <div>
             <h2 className="text-3xl font-extrabold leading-tight text-white lg:text-5xl">{site.slogan}</h2>
-            <p className="mt-4 text-lg text-blue-100">Fabricamos tu mueble en nuestro taller de {site.city} y nuestro equipo lo instala en tu espacio.</p>
+            <p className="mt-4 text-lg text-blue-100">Fabricamos tu mueble en nuestro taller y nuestro equipo lo instala en tu espacio.</p>
           </div>
           <BrandVideo />
         </div>
