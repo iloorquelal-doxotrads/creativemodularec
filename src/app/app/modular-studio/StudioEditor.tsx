@@ -34,7 +34,7 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
   canEdit: boolean;
   /** Sin guardar en la base de datos (vista de práctica). */
   offline?: boolean;
-  links?: { proposal: string; pieces: string; assembly?: string };
+  links?: { proposal: string; pieces: string; assembly?: string; sheets?: string };
 }) {
   const [name, setName] = useState(space.name);
   const [notes, setNotes] = useState(space.notes);
@@ -347,6 +347,7 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
           ) : null}
           <button type="button" className={btnPrimary} onClick={() => void goTo(links?.proposal ?? `/app/modular-studio/${space.id}/propuesta`)}>📄 Propuesta para el cliente</button>
           <button type="button" className={btnSecondary} onClick={() => void goTo(links?.pieces ?? `/app/modular-studio/${space.id}/piezas`)}>Lista de piezas</button>
+          <button type="button" className={btnSecondary} onClick={() => void goTo(links?.sheets ?? `/app/modular-studio/${space.id}/planchas`)}>Planchas y cortes</button>
           {canEdit && !offline ? (
             <button type="button" className={btnSecondary} onClick={() => void goTo(`/app/cotizaciones/nueva?diseno=${space.id}`)}>💲 Cotizar</button>
           ) : null}
