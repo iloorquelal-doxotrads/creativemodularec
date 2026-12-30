@@ -18,7 +18,12 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    const privado = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+    const privado = [
+      { key: "X-Robots-Tag", value: "noindex, nofollow" },
+      // El micrófono solo se usa en CreativeOS (audios del equipo). También en
+      // /login, porque al entrar el navegador conserva el permiso de esa página.
+      { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
+    ];
     return [
       { source: "/:path*", headers: securityHeaders },
       // CreativeOS es solo de uso interno: que ningún buscador lo muestre.

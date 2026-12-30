@@ -1,6 +1,11 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { displayCode, leadStages, projectStatuses, taskKinds, taskStatuses } from "@/config/domain";
+import { checklistStageFor } from "@/config/operations";
+import { reportIcons, reportKinds } from "@/config/reports";
+import { DoneButton } from "@/components/app/DoneButton";
+import { PushSetup } from "@/components/app/PushSetup";
+import { VoiceReporter } from "@/components/app/VoiceReporter";
 import { BarList } from "@/components/ui/BarList";
 import { ButtonLink } from "@/components/ui/Button";
 import { Badge, Card, CardTitle, PageHeader, PageLoading, Stat } from "@/components/ui/Card";
@@ -11,6 +16,7 @@ import { getAssignableTeam, getTeam, nameMap } from "@/lib/data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { addDays, formatDate, formatDateTime, formatRange, isoDateInEcuador, mondayOf, startOfEcuadorDay, todayInEcuador } from "@/lib/dates";
 import { getMonths, getProjectFinance } from "@/lib/finance/load";
+import { countNewReports, getMyReportsSince } from "@/lib/reports/load";
 import { formatMoney } from "@/lib/quotes/calc";
 import { hoursByPerson, isProjectFinished, isProjectLate, isTaskOverdue, projectRiskReasons, type TaskLike } from "@/lib/metrics";
 
@@ -29,11 +35,14 @@ export default function DashboardPage({ searchParams }: PageProps<"/app">) {
 async function Content({ searchParams }: { searchParams: PageProps<"/app">["searchParams"] }) {
   const user = await requireStaff();
   const sp = await searchParams;
+  const supabase = await createSupabaseServerClient();
+  const { data: pushKey } = await supabase.rpc("push_public_key");
   return (
     <>
+      {typeof pushKey === "string" ? <PushSetup publicKey={pushKey} /> : null}
       {sp["sin-permiso"] ? <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-warning">No tienes permiso para esa sección.</p> : null}
       {user.isAdmin || (user.isOwner && sp.vista === "panel")
-        ? <OwnerDashboard />
+        ? <OwnerDashboard user={user} />
         : <MyDay user={user} extra={user.isOwner ? <OwnerQuickBlocks /> : null} />}
     </>
   );
@@ -43,10 +52,10 @@ type ProjectRow = { id: string; code: string; name: string; status: string; plan
 type TaskRow = TaskLike & { id: string; number: number; title: string; kind: string; starts_at: string | null; project_id: string | null; blocked_reason: string | null; task_assignees: { profile_id: string }[] };
 type LeadRow = { id: string; number: number; title: string; stage: string; next_action: string | null; next_action_at: string | null; clients: { full_name: string } | null };
 
-async function OwnerDashboard() {
+async function OwnerDashboard({ user }: { user: CurrentUser }) {
   const supabase = await createSupabaseServerClient();
-  const [months, fin, { count: pendingQuotes }] = await Promise.all([
-    getMonths(), getProjectFinance(),
+  const [newReports, months, fin, { count: pendingQuotes }] = await Promise.all([
+    countNewReports(), getMonths(), getProjectFinance(),
     supabase.from("quotations").select("id", { count: "exact", head: true }).eq("status", "enviada"),
   ]);
   const month = months.find((m) => m.month === `${todayInEcuador().slice(0, 7)}-01`);
@@ -99,6 +108,14 @@ async function OwnerDashboard() {
           <ButtonLink href="/app/tareas/nueva">+ Tarea</ButtonLink>
         </>}
       />
+
+      <div className="mb-6 max-w-xl"><VoiceReporter userId={user.id} /></div>
+
+      {newReports ? (
+        <Link href="/app/registros" className="mb-6 flex items-center justify-between gap-3 rounded-[var(--radius-card)] border border-brand-blue bg-blue-50 p-4 font-semibold text-brand-deep hover:bg-blue-100">
+          <span>🎤 {newReports === 1 ? "1 registro del equipo por revisar" : `${newReports} registros del equipo por revisar`}</span><span aria-hidden>→</span>
+        </Link>
+      ) : null}
 
       {empty ? (
         <div className="mb-6">
@@ -280,7 +297,10 @@ async function MyDay({ user, extra }: { user: CurrentUser; extra?: ReactNode }) 
   const supabase = await createSupabaseServerClient();
   const today = todayInEcuador();
   const in7 = addDays(today, 7);
-  const { data: mine } = await supabase.from("task_assignees").select("task_id").eq("profile_id", user.id).limit(2000);
+  const [{ data: mine }, sent] = await Promise.all([
+    supabase.from("task_assignees").select("task_id").eq("profile_id", user.id).limit(2000),
+    getMyReportsSince(user.id, startOfEcuadorDay(today)),
+  ]);
   const ids = (mine ?? []).map((r) => r.task_id as string);
   const { data } = ids.length
     ? await supabase.from("tasks").select("id, number, title, kind, status, due_date, starts_at, ends_at, project_id, blocked_reason, projects(code, name), task_assignees(profile_id)")
@@ -293,7 +313,7 @@ async function MyDay({ user, extra }: { user: CurrentUser; extra?: ReactNode }) 
   const todayTasks = tasks.filter((t) => !overdue.includes(t) && day(t) === today);
   const week = tasks.filter((t) => !overdue.includes(t) && (day(t) ?? "") > today && (day(t) ?? "") <= in7);
 
-  const section = (title: string, list: typeof tasks, tone?: "red") => (
+  const section = (title: string, list: typeof tasks, tone?: "red", canFinish = false) => (
     <Card>
       <CardTitle>{title} ({list.length})</CardTitle>
       {list.length ? (
@@ -311,6 +331,7 @@ async function MyDay({ user, extra }: { user: CurrentUser; extra?: ReactNode }) 
                   {t.task_assignees.length > 1 ? ` · con ${t.task_assignees.filter((a) => a.profile_id !== user.id).map((a) => names.get(a.profile_id)).join(", ")}` : ""}
                 </span>
               </Link>
+              {canFinish && !checklistStageFor(t.kind) ? <DoneButton taskId={t.id} title={t.title} /> : null}
             </li>
           ))}
         </ul>
@@ -320,11 +341,25 @@ async function MyDay({ user, extra }: { user: CurrentUser; extra?: ReactNode }) 
 
   return (
     <>
-      <PageHeader title={`Hola, ${user.fullName}`} subtitle={`Hoy es ${formatDate(today)}. Toca una tarea para decir cómo va.`} />
+      <PageHeader title={`Hola, ${user.fullName}`} subtitle={`Hoy es ${formatDate(today)}. Toca el botón azul y cuéntame qué hiciste.`} />
       <div className="space-y-4">
+        <VoiceReporter userId={user.id} />
+        {sent.length ? (
+          <Card>
+            <CardTitle>Lo que contaste hoy ({sent.length})</CardTitle>
+            <ul className="divide-y divide-line">
+              {sent.map((r) => (
+                <li key={r.id} className="py-2.5 text-base">
+                  <span className="font-semibold">{reportIcons[r.kind]} {reportKinds.label(r.kind)}</span>
+                  <span className="line-clamp-2 text-sm text-ink-muted">{r.body ?? (r.audio_paths.length ? "Audio guardado" : "Foto guardada")}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
+        {overdue.length ? section("Atrasadas", overdue, "red", true) : null}
+        {section(user.isOwner ? "Mis tareas de hoy" : "Hoy", todayTasks, undefined, true)}
         {extra}
-        {overdue.length ? section("Atrasadas", overdue, "red") : null}
-        {section(user.isOwner ? "Mis tareas de hoy" : "Hoy", todayTasks)}
         {section("Próximos 7 días", week)}
         <div className="grid gap-3 sm:grid-cols-2">
           <ButtonLink href="/app/tareas" variant="secondary" className="min-h-14 text-base">Ver todas mis tareas</ButtonLink>

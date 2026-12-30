@@ -84,7 +84,7 @@ async function Form({ searchParams }: { searchParams: PageProps<"/app/finanzas/n
             {kind === "gasto" ? <Field label="Proveedor" name="supplier_name" maxLength={150} placeholder="Novocentro Zurita" /> : null}
             <Field label={kind === "gasto" ? "N.º de factura o recibo" : "Comprobante (opcional)"} name="document_ref" maxLength={100} />
           </FormGrid>
-          <Field label="Detalle (opcional)" name="description" maxLength={500} placeholder={kind === "gasto" ? "Tableros y canto para el mueble de TV" : ""} />
+          <Field label="Detalle (opcional)" name="description" maxLength={500} defaultValue={typeof sp.detalle === "string" ? sp.detalle.slice(0, 500) : ""} placeholder={kind === "gasto" ? "Tableros y canto para el mueble de TV" : ""} />
         </ActionForm>
       </Card>
       <p className="mt-3 text-xs text-ink-muted">Los movimientos no se borran. Si te equivocas, en Finanzas → Movimientos usa “Corregir” y escribe el motivo.</p>
