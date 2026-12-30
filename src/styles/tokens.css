@@ -35,6 +35,11 @@
   --color-surface: #ffffff; /* áreas de trabajo */
   --color-surface-muted: #f4f7fb; /* fondos suaves */
 
+  /* Sitio público (diseño que hizo Ivanna, dic 2026): negro mate y blanco suave */
+  --color-night: #0d0d0d;
+  --color-night-card: #1a2230;
+  --color-mist: #f5f7fa;
+
   /* Estados del sistema */
   --color-success: #0f8a5f;
   --color-warning: #b45309;

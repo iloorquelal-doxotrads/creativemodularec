@@ -6,7 +6,7 @@ Migración: `supabase/migrations/20261211040000_sitio_web.sql`.
 |---|---|
 | `/` | Portada: qué hacemos, trabajos publicados, cómo trabajamos, reseñas publicadas (si hay) y botón de cotizar. |
 | `/servicios` | Servicios con descripción general y enlace para cotizar cada uno. Forma de pago 50/50. |
-| `/portafolio` y `/portafolio/[slug]` | Solo trabajos **reales** que la dueña publica desde CreativeOS → Sitio web y portafolio. |
+| `/portafolio` y `/portafolio/[slug]` | Solo trabajos **reales** que la dueña publica desde CreativeOS → Sitio web y portafolio. Los trabajos fijos de `src/config/site-photos.ts` (`works`) también tienen su página: su texto describe solo lo que se ve en la foto. |
 | `/tendencias` y `/tendencias/[slug]` | Artículos publicados desde CreativeOS. Un agente deja un borrador por semana ([instrucciones](AGENTE-ARTICULOS.md)); solo los dueños publican. Migración `20261230200000_articulos.sql`. |
 | `/cotizar` | Formulario: crea (o reutiliza, sin duplicar por WhatsApp/correo) el **cliente** y un **prospecto** con origen “Sitio web” y próxima acción “Responder” para hoy; avisa a la dueña y a Kitim. Campo trampa contra robots y límite de 3 solicitudes por número al día (30 por hora en total). |
 

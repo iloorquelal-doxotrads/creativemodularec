@@ -27,6 +27,57 @@
   }
 }
 
+/* Sitio público (según el diseño de Ivanna): Montserrat fina con la segunda parte en negrita, DM Sans en el texto. No afecta a CreativeOS. */
+.site {
+  --font-heading: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
+}
+.site :is(h1, h2, h3) {
+  color: inherit;
+}
+.site :is(h1, h2) {
+  font-weight: 300;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.site h3 {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* Resplandor azul muy suave sobre el negro */
+.glow {
+  background-image: radial-gradient(60rem 40rem at 70% 40%, rgb(3 61 144 / 0.22), transparent 70%), radial-gradient(40rem 30rem at 15% 90%, rgb(0 193 252 / 0.07), transparent 70%);
+}
+
+/* Aparición suave al bajar por la página. Sin JavaScript; si el navegador no lo soporta, todo se ve normal. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+  .hero-image {
+    animation: hero-settle 2.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0.15;
+    transform: translateY(28px);
+  }
+}
+
+@keyframes hero-settle {
+  from {
+    transform: scale(1.06);
+  }
+}
+
 /* Impresión / PDF (propuestas de Modular Studio): conservar colores. */
 @media print {
   @page {

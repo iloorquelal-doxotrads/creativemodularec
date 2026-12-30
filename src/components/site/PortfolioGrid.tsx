@@ -11,7 +11,7 @@ export function PortfolioGrid({ items }: { items: PublicItem[] }) {
             <img src={i.photos[0].url} alt={i.photos[0].caption ?? i.title} loading="lazy"
               className="aspect-[4/3] w-full rounded-2xl object-cover transition-opacity group-hover:opacity-90" />
             <div className="pt-4">
-              <p className="font-heading text-lg font-bold text-brand-deep">{i.title}</p>
+              <p className="font-heading text-lg font-bold text-night">{i.title}</p>
               <p className="text-sm text-ink-muted">{[i.category, i.city].filter(Boolean).join(" · ")}</p>
             </div>
           </Link>

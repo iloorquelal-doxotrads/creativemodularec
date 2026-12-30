@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { sendQuoteRequest, type QuoteFormState } from "./actions";
 
-const control = "mt-1 block w-full rounded-xl border border-line bg-white px-4 py-3 text-base text-ink focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-blue-200";
+const control = "mt-1 block w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-base font-normal text-white placeholder:text-white/45 focus:border-brand-cyan focus:outline-none focus:ring-2 focus:ring-brand-cyan/40 [&>option]:bg-night-card";
 
 export function QuoteForm({ services, defaultService, whatsapp }: { services: string[]; defaultService?: string; whatsapp: string | null }) {
   const [state, action, pending] = useActionState<QuoteFormState, FormData>(sendQuoteRequest, {});
@@ -11,7 +11,7 @@ export function QuoteForm({ services, defaultService, whatsapp }: { services: st
     return (
       <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center">
         <svg viewBox="0 0 24 24" aria-hidden className="mx-auto h-12 w-12 text-success" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M7.5 12.5l3 3 6-6.5" /></svg>
-        <p className="mt-3 font-heading text-2xl font-bold text-brand-deep">¡Gracias! Recibimos tu solicitud.</p>
+        <p className="mt-3 font-heading text-2xl font-bold text-night">¡Gracias! Recibimos tu solicitud.</p>
         <p className="mt-2 text-ink">Te escribiremos por WhatsApp para conocer tu idea y coordinar las medidas.</p>
         {whatsapp ? <a href={whatsapp} target="_blank" rel="noreferrer" className="mt-5 inline-block rounded-full bg-[#25D366] px-6 py-3 font-bold text-white">¿Tienes fotos? Mándalas por WhatsApp</a> : null}
       </div>
@@ -20,10 +20,10 @@ export function QuoteForm({ services, defaultService, whatsapp }: { services: st
   return (
     <form action={action} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block text-sm font-semibold">Nombre <span className="text-danger">*</span>
+        <label className="block text-sm font-semibold">Nombre <span className="text-brand-cyan">*</span>
           <input name="name" required maxLength={200} autoComplete="name" className={control} />
         </label>
-        <label className="block text-sm font-semibold">WhatsApp <span className="text-danger">*</span>
+        <label className="block text-sm font-semibold">WhatsApp <span className="text-brand-cyan">*</span>
           <input name="phone" required type="tel" inputMode="tel" maxLength={40} autoComplete="tel" placeholder="099 123 4567" className={control} />
         </label>
         <label className="block text-sm font-semibold">Correo (opcional)
@@ -47,10 +47,10 @@ export function QuoteForm({ services, defaultService, whatsapp }: { services: st
         <label>No llenar <input name="empresa_web" tabIndex={-1} autoComplete="off" /></label>
       </div>
       {state.error ? <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-danger">{state.error}</p> : null}
-      <button type="submit" disabled={pending} className="w-full rounded-full bg-brand-blue px-8 py-4 text-lg font-bold text-white hover:bg-blue-600 disabled:opacity-60 sm:w-auto">
+      <button type="submit" disabled={pending} className="w-full rounded-full bg-brand-cyan px-8 py-4 text-base font-semibold text-night hover:bg-blue-200 disabled:opacity-60 ">
         {pending ? "Enviando…" : "Enviar solicitud"}
       </button>
-      <p className="text-xs text-ink-muted">Usamos tus datos solo para responder tu solicitud.</p>
+      <p className="text-sm text-white/65">Usamos tus datos solo para responder tu solicitud.</p>
     </form>
   );
 }

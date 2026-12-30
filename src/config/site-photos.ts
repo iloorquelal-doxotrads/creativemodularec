@@ -3,9 +3,10 @@
  * Regla: `works` son SOLO trabajos terminados de verdad. Los diseños o imágenes
  * de propuesta van aparte, con `isProposal`, y siempre se rotulan como propuesta.
  */
-export type SitePhoto = { base: string; alt: string; width: number; height: number; isProposal?: true };
+export type SitePhoto = { base: string; alt: string; width: number; height: number; isProposal?: true; /** También existe en tamaño -2000 (portada). */ fullWidth?: number };
 
 export const sitePhotos = {
+  hero: { base: "/sitio/sala-portada", alt: "Sala con mueble de TV flotante a medida y luz LED cálida debajo", width: 1400, height: 1049, fullWidth: 1955 },
   kitchen: { base: "/sitio/cocina-a-medida", alt: "Cocina a medida en tono madera con mesón de granito y luz LED bajo los muebles altos", width: 1400, height: 1050 },
   tv: { base: "/sitio/mueble-tv-flotante", alt: "Mueble de TV flotante con escritorio y luz LED", width: 1380, height: 1035 },
   desk: { base: "/sitio/escritorio-led", alt: "Escritorio a medida con cajones blancos, tablero de madera y panel con luz LED", width: 1400, height: 1400 },
@@ -22,18 +23,44 @@ export const sitePhotos = {
   tvProposal: { base: "/sitio/propuesta-mueble-tv", alt: "Propuesta de diseño de un mueble de TV con cajones y repisa iluminada", width: 1087, height: 1446, isProposal: true },
 } as const satisfies Record<string, SitePhoto>;
 
-/** Trabajos terminados que acompañan al portafolio (fotos y video que mandó Ivanna, dic 2026). */
-export const works: readonly { photo: SitePhoto; title: string; category: string }[] = [
-  { photo: sitePhotos.desk, title: "Escritorio con panel LED", category: "Home office y escritorios" },
-  { photo: sitePhotos.closet, title: "Closet con cajones y maletero", category: "Closets y walk-in closets" },
-  { photo: sitePhotos.tvLiving, title: "Mueble de TV flotante para sala", category: "Muebles de TV y sala" },
-  { photo: sitePhotos.bathroom, title: "Baño con espejo iluminado", category: "Muebles de baño" },
-  { photo: sitePhotos.slats, title: "Mueble flotante con torre de listones", category: "Repisas y almacenamiento" },
-  { photo: sitePhotos.bar, title: "Barra para local comercial", category: "Mobiliario comercial" },
-  { photo: sitePhotos.kitchen, title: "Cocina a medida", category: "Cocinas modulares" },
-  { photo: sitePhotos.headboard, title: "Cabecera y velador", category: "Dormitorios" },
-  { photo: sitePhotos.tv, title: "Mueble de TV flotante con escritorio", category: "Muebles de TV y sala" },
+/** Un trabajo terminado. `details` describe solo lo que se ve en la foto: sin medidas ni datos inventados. */
+export type Work = { slug: string; photo: SitePhoto; title: string; category: string; summary: string; details: readonly string[] };
+
+/** Trabajos terminados que acompañan al portafolio (fotos y video que mandó Ivanna, dic 2026). `category` = nombre en services.ts. */
+export const works: readonly Work[] = [
+  { slug: "mueble-flotante-torre-listones", photo: sitePhotos.slats, title: "Mueble flotante con torre de listones", category: "Repisas y almacenamiento",
+    summary: "Un mueble bajo que recorre toda la pared y una torre de repisas que sube casi hasta el techo, con el centro libre para la TV.",
+    details: ["Torre de repisas con fondo de listones", "Cubierta en tono madera", "Puertas blancas sin jaladeras", "Espacio abierto para equipos"] },
+  { slug: "bano-espejo-iluminado", photo: sitePhotos.bathroom, title: "Baño con espejo iluminado", category: "Muebles de baño",
+    summary: "Mueble de lavabo en tono madera con mesón de granito y un espejo que ilumina la pared desde atrás.",
+    details: ["Mueble bajo con puertas", "Mesón de granito con lavabo sobrepuesto", "Espejo con luz LED alrededor", "Repisas en el mismo tono madera"] },
+  { slug: "closet-cajones-maletero", photo: sitePhotos.closet, title: "Closet con cajones y maletero", category: "Closets y walk-in closets",
+    summary: "Interior blanco y frentes en tono madera, con un lugar para colgar, doblar y guardar.",
+    details: ["Cajones con jaladeras negras", "Repisas abiertas de varios tamaños", "Espacio alto para colgar ropa", "Maletero con puertas en la parte superior"] },
+  { slug: "escritorio-panel-led", photo: sitePhotos.desk, title: "Escritorio con panel LED", category: "Home office y escritorios",
+    summary: "Escritorio de pared a pared con cajones a un lado, puerta al otro y un panel de madera iluminado detrás.",
+    details: ["Tablero en tono madera oscura", "Tres cajones y un gabinete con puerta", "Panel con luz LED y tomacorriente", "Repisas laterales abiertas"] },
+  { slug: "mueble-tv-sala", photo: sitePhotos.tvLiving, title: "Mueble de TV flotante para sala", category: "Muebles de TV y sala",
+    summary: "Cuatro puertas lisas y una línea de luz cálida que hace que el mueble parezca flotar.",
+    details: ["Mueble suspendido en la pared", "Puertas lisas sin jaladeras", "Luz LED cálida debajo", "Cubierta para barra de sonido"] },
+  { slug: "barra-local-comercial", photo: sitePhotos.bar, title: "Barra para local comercial", category: "Mobiliario comercial",
+    summary: "La barra de Montecristi Pádel Bar durante la instalación, con el frente de listones ya encendido.",
+    details: ["Frente de listones con luz LED", "Mostradores a los dos lados", "Estructura superior con luz y plantas", "Diseñada primero en 3D"] },
+  { slug: "cocina-a-medida", photo: sitePhotos.kitchen, title: "Cocina a medida", category: "Cocinas modulares",
+    summary: "Cocina en tono madera que aprovecha las esquinas y deja un mesón amplio para trabajar.",
+    details: ["Muebles altos y bajos en tono madera", "Mesón de granito", "Luz LED debajo de los muebles altos", "Cajones y puertas con jaladeras"] },
+  { slug: "cabecera-velador", photo: sitePhotos.headboard, title: "Cabecera y velador", category: "Dormitorios",
+    summary: "Cabecera de pared en tono madera con líneas blancas y un velador a juego.",
+    details: ["Cabecera con marco y divisiones blancas", "Velador con cajón y jaladera negra", "El mismo tono madera en las dos piezas"] },
+  { slug: "mueble-tv-escritorio", photo: sitePhotos.tv, title: "Mueble de TV flotante con escritorio", category: "Muebles de TV y sala",
+    summary: "Un gabinete y un escritorio suspendidos que se cruzan en la misma pared, con luz por debajo.",
+    details: ["Gabinete flotante con puertas lisas", "Escritorio suspendido en tono oscuro", "Luz LED detrás de la TV y bajo los muebles"] },
 ];
+
+/** Trabajo fijo por su dirección (/portafolio/<slug>). */
+export function findWork(slug: string): Work | undefined {
+  return works.find((w) => w.slug === slug);
+}
 
 /** Foto de cada servicio (por su slug en services.ts). */
 export const servicePhotos: Readonly<Record<string, SitePhoto>> = {
