@@ -8,6 +8,15 @@ export const story = [
   "Nuestro enfoque se basa en crear espacios visualmente impactantes que funcionen para la vida real: hogares que inspiran, oficinas funcionales y ambientes comerciales que destacan.",
 ] as const;
 
+/** Textos elegidos por Ivanna (30 dic 2026). */
+export const family = {
+  title: "Un negocio familiar, hecho en Ecuador.",
+  body: "Somos una familia ecuatoriana que diseña y fabrica muebles a tu medida.",
+} as const;
+
+export const paymentTerms =
+  "Iniciamos tu proyecto con un anticipo del 50\u00a0% al aprobar la cotización. El 50\u00a0% restante se cancela contra entrega, en efectivo o transferencia bancaria.";
+
 export const serviceGroups = [
   { icon: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 17h6M17 14v6", title: "Mobiliario y diseño interior",
     body: "Diseñamos, fabricamos e instalamos muebles personalizados con acabados premium.",

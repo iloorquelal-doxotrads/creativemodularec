@@ -10,7 +10,7 @@ import { SitePicture } from "@/components/site/SitePicture";
 import { Arrow, Kicker, Title } from "@/components/site/Title";
 import { LeadWork, WorksGrid } from "@/components/site/WorksGrid";
 import { siteWhatsappLink } from "@/config/site";
-import { facts, processSteps, serviceGroups, story, values } from "@/config/site-content";
+import { facts, family, paymentTerms, processSteps, serviceGroups, story, values } from "@/config/site-content";
 import { findWork, sitePhotos, works } from "@/config/site-photos";
 import { getPublishedArticles, getPublishedPortfolio, getPublishedReviews } from "@/lib/public/data";
 
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 /** Solo respuestas que la empresa ya da en sus cotizaciones y servicios. */
 const faqs = [
   { q: "¿Puedo ver el mueble antes de que lo fabriquen?", a: "Sí. Te enviamos una propuesta en 3D con tus medidas y colores para que la revises antes de fabricar." },
-  { q: "¿Cómo se paga?", a: "50 % de anticipo al aprobar la cotización y 50 % a la entrega, en efectivo o transferencia." },
+  { q: "¿Cuáles son las condiciones de pago?", a: paymentTerms },
   { q: "¿Qué necesito para pedir una cotización?", a: "Una idea de lo que buscas y las medidas aproximadas. Si tienes fotos del espacio o una imagen de referencia, mándalas por WhatsApp." },
   { q: "¿Con qué material trabajan?", a: "Con melamina. Para muebles de baño usamos tableros resistentes a la humedad." },
 ];
@@ -66,7 +66,8 @@ export default async function HomePage() {
             <Kicker>Nuestra historia</Kicker>
             <Title light="Creatividad y oficio" bold="desde la familia" />
             <div className="mt-7 space-y-4 text-lg text-ink-muted">{story.map((p) => <p key={p}>{p}</p>)}</div>
-            <p className="mt-7 font-semibold">Esposo, padre e hija. Una familia ecuatoriana.</p>
+            <h3 className="mt-8 text-xl">{family.title}</h3>
+            <p className="mt-2 text-lg text-ink-muted">{family.body}</p>
           </div>
         </div>
       </section>
