@@ -1,8 +1,8 @@
-"""Dibuja las portadas de artículos sobre colores (muestras propias, sin fotos de las marcas).
+"""Dibuja las portadas de artículos sobre colores (muestras propias, con nombres genéricos y sin marcas).
 
 Uso: python3 scripts/portadas-colores.py   (requiere Pillow, numpy y la letra Inter)
-Cada muestra: nombre, tipo de acabado y tres tonos (oscuro, medio, claro) tomados
-de la ficha del fabricante. Son tonos aproximados y así se rotulan en el sitio.
+Cada muestra: nombre del tono, tipo de acabado y tres tonos (oscuro, medio, claro).
+Son tonos aproximados y así se rotulan en el sitio.
 """
 import sys
 from pathlib import Path
@@ -14,19 +14,13 @@ FONT = "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf"
 W, H, GAP, LABEL = 1400, 1050, 16, 92
 
 COVERS = {
-    "colores-pelikano-2026": (4, [
-        ("Positano", "veta", "#978b83", "#afa59d", "#c2bbb2"), ("Cartagena", "veta", "#bfa786", "#d1ba9b", "#dcc8ab"),
-        ("Avellana", "veta", "#6a4c36", "#836851", "#987c63"), ("Burdeos", "liso", "#602f26", "#623128", "#64332a"),
-        ("Mamba", "marmol", "#1d150f", "#2c231b", "#d9cdbb"), ("Galápagos", "cuero", "#55534f", "#63615d", "#716f6a"),
-        ("Ámbar", "metal", "#6d5847", "#7b6655", "#927c69"), ("Inox", "metal", "#67635d", "#746f6a", "#8d8983"),
-    ]),
     "colores-por-ambiente": (4, [
-        ("Blanco", "liso", "#e4e4e2", "#e6e6e4", "#e9e9e7"), ("Capri", "liso", "#d1c6bf", "#d3c8c1", "#d5cac3"),
-        ("Rovere", "veta", "#b19c7f", "#c1ab8d", "#cfb999"), ("Agave", "liso", "#a1ba9d", "#a3bc9f", "#a5bea1"),
-        ("Niebla", "veta", "#d3d0c4", "#e0dcd1", "#e8e5dc"), ("Duna", "veta", "#b19878", "#bca687", "#c7b696"),
-        ("Macadamia", "veta", "#98826d", "#ac957e", "#bda48d"), ("Bellota", "veta", "#5a4734", "#6b5440", "#7a614b"),
-        ("Tívoli", "piedra", "#c4b8ad", "#cec6bf", "#dad5cf"), ("Cemento", "piedra", "#acafaa", "#b8bab5", "#c5c6c1"),
-        ("Taupe", "liso", "#908a85", "#928c87", "#948e89"), ("Ónix", "marmol", "#40464b", "#494f53", "#a4aaae"),
+        ("Blanco", "liso", "#e4e4e2", "#e6e6e4", "#e9e9e7"), ("Beige claro", "liso", "#d1c6bf", "#d3c8c1", "#d5cac3"),
+        ("Roble claro", "veta", "#b19c7f", "#c1ab8d", "#cfb999"), ("Verde suave", "liso", "#a1ba9d", "#a3bc9f", "#a5bea1"),
+        ("Madera blanca", "veta", "#d3d0c4", "#e0dcd1", "#e8e5dc"), ("Arena", "veta", "#b19878", "#bca687", "#c7b696"),
+        ("Roble tostado", "veta", "#98826d", "#ac957e", "#bda48d"), ("Café oscuro", "veta", "#5a4734", "#6b5440", "#7a614b"),
+        ("Travertino", "piedra", "#c4b8ad", "#cec6bf", "#dad5cf"), ("Gris cemento", "piedra", "#acafaa", "#b8bab5", "#c5c6c1"),
+        ("Gris topo", "liso", "#908a85", "#928c87", "#948e89"), ("Piedra oscura", "marmol", "#40464b", "#494f53", "#a4aaae"),
     ]),
 }
 
@@ -94,7 +88,7 @@ def build(name, cols, items):
     rng = np.random.default_rng(7)
     rows = -(-len(items) // cols)
     canvas = Image.new("RGB", (W, H), "#dfe6ee")
-    draw, font = ImageDraw.Draw(canvas), ImageFont.truetype(FONT, 46)
+    draw, font = ImageDraw.Draw(canvas), ImageFont.truetype(FONT, 40)
     tw, th = (W - GAP * (cols + 1)) / cols, (H - GAP * (rows + 1)) / rows
     for i, (label, kind, *tones) in enumerate(items):
         x0, y0 = round(GAP + (i % cols) * (tw + GAP)), round(GAP + (i // cols) * (th + GAP))

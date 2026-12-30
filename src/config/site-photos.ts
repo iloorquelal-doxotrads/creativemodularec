@@ -22,8 +22,7 @@ export const sitePhotos = {
   montecristiDone: { base: "/sitio/montecristi-terminado", alt: "Barra de Montecristi Pádel Bar terminada y en funcionamiento", width: 1400, height: 788 },
   tvProposal: { base: "/sitio/propuesta-mueble-tv", alt: "Propuesta de diseño de un mueble de TV con cajones y repisa iluminada", width: 1087, height: 1446, isProposal: true },
   /** Portadas de artículos sobre colores: tonos aproximados, nunca un trabajo. */
-  coloresPelikano2026: { base: "/sitio/colores-pelikano-2026", alt: "Muestras aproximadas de ocho colores de melamina: Positano, Cartagena, Avellana, Burdeos, Mamba, Galápagos, Ámbar e Inox", width: 1400, height: 1050, isSamples: true },
-  coloresPorAmbiente: { base: "/sitio/colores-por-ambiente", alt: "Muestras aproximadas de doce colores de melamina: Blanco, Capri, Rovere, Agave, Niebla, Duna, Macadamia, Bellota, Tívoli, Cemento, Taupe y Ónix", width: 1400, height: 1050, isSamples: true },
+  coloresPorAmbiente: { base: "/sitio/colores-por-ambiente", alt: "Muestras aproximadas de doce colores de melamina: blanco, beige claro, roble claro, verde suave, madera blanca, arena, roble tostado, café oscuro, travertino, gris cemento, gris topo y piedra oscura", width: 1400, height: 1050, isSamples: true },
 } as const satisfies Record<string, SitePhoto>;
 
 /** Un trabajo terminado. `details` describe solo lo que se ve en la foto: sin medidas ni datos inventados. */
