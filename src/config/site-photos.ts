@@ -45,7 +45,7 @@ export const works: readonly Work[] = [
     details: ["Mueble suspendido en la pared", "Puertas lisas sin jaladeras", "Luz LED cálida debajo", "Cubierta para barra de sonido"] },
   { slug: "barra-local-comercial", photo: sitePhotos.bar, title: "Barra para local comercial", category: "Mobiliario comercial",
     summary: "La barra de Montecristi Pádel Bar durante la instalación, con el frente de listones ya encendido.",
-    details: ["Frente de listones con luz LED", "Mostradores a los dos lados", "Estructura superior con luz y plantas", "Diseñada primero en 3D"] },
+    details: ["Frente de listones con luz LED", "Mostradores a los dos lados", "Estructura metálica superior con luz y plantas", "Diseñada primero en 3D"] },
   { slug: "cocina-a-medida", photo: sitePhotos.kitchen, title: "Cocina a medida", category: "Cocinas modulares",
     summary: "Cocina en tono madera que aprovecha las esquinas y deja un mesón amplio para trabajar.",
     details: ["Muebles altos y bajos en tono madera", "Mesón de granito", "Luz LED debajo de los muebles altos", "Cajones y puertas con jaladeras"] },
@@ -55,6 +55,9 @@ export const works: readonly Work[] = [
   { slug: "mueble-tv-escritorio", photo: sitePhotos.tv, title: "Mueble de TV flotante con escritorio", category: "Muebles de TV y sala",
     summary: "Un gabinete y un escritorio suspendidos que se cruzan en la misma pared, con luz por debajo.",
     details: ["Gabinete flotante con puertas lisas", "Escritorio suspendido en tono oscuro", "Luz LED detrás de la TV y bajo los muebles"] },
+  { slug: "estructura-metalica-led", photo: sitePhotos.metal, title: "Estructura metálica con luz", category: "Estructuras metálicas",
+    summary: "La estructura colgante de Montecristi Pádel Bar. La hicimos completa: desde el metal hasta la luz.",
+    details: ["Estructura de metal soldada y pintada por nosotros", "Luz LED en todo el borde", "Instalación completa en el local", "Borde con plantas"] },
 ];
 
 /** Trabajo fijo por su dirección (/portafolio/<slug>). */
