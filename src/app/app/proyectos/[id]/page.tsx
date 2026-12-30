@@ -109,6 +109,7 @@ async function Content({ params }: { params: PageProps<"/app/proyectos/[id]">["p
               : <Link href={`/app/cotizaciones/nueva?proyecto=${p.id}`} className={buttonClasses("secondary")}>Cotizar</Link>
           ) : null}
           {user.isOwner ? <Link href={`/app/modular-studio/nuevo?proyecto=${p.id}`} className={buttonClasses("secondary")}>Diseñar en Modular Studio</Link> : null}
+          {user.isOwner ? <Link href={`/app/sitio-web?proyecto=${p.id}#nuevo`} className={buttonClasses("secondary")}>📷 Fotos para portafolio e Instagram</Link> : null}
         </>}
       />
       {p.archived_at ? <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-warning">Proyecto archivado.</p> : null}

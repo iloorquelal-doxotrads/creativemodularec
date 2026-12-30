@@ -51,7 +51,7 @@ describe("menú por rol", () => {
   });
   it("Kitim (co-dueño) ve los módulos que ya funcionan, sin los de 'Próximamente'", () => {
     const slugs = navigationFor("kitim").map((i) => i.slug);
-    expect(slugs).toEqual(["", "clientes", "prospectos", "cotizaciones", "proyectos", "calendario", "tareas", "ordenes-de-trabajo", "modular-studio", "materiales", "inventario", "compras", "proveedores", "transporte", "finanzas", "instalaciones", "control-de-calidad", "configuracion"]);
+    expect(slugs).toEqual(["", "clientes", "prospectos", "cotizaciones", "proyectos", "calendario", "tareas", "ordenes-de-trabajo", "modular-studio", "materiales", "inventario", "compras", "proveedores", "transporte", "finanzas", "instalaciones", "control-de-calidad", "sitio-web", "configuracion"]);
   });
   it("Luisao no ve clientes, prospectos ni finanzas", () => {
     const slugs = navigationFor("luisao").map((i) => i.slug);

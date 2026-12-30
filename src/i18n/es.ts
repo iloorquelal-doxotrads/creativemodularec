@@ -39,6 +39,7 @@ export const es = {
   "nav.instalaciones": "Instalaciones",
   "nav.calidad": "Control de calidad",
   "nav.resenas": "Reseñas",
+  "nav.sitioWeb": "Sitio web y portafolio",
   "nav.posventa": "Posventa",
   "nav.marketing": "Marketing",
   "nav.reportes": "Reportes",
