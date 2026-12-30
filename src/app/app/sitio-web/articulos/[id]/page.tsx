@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArticleBody } from "@/components/site/ArticleBody";
-import { ArticleCover } from "@/components/site/ArticleCover";
+import { ArticleCover, coverPhoto } from "@/components/site/ArticleCover";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { buttonClasses } from "@/components/ui/Button";
 import { Badge, Card, CardTitle, PageHeader, PageLoading } from "@/components/ui/Card";
@@ -60,7 +60,7 @@ async function Content({ params }: { params: PageProps<"/app/sitio-web/articulos
           <CardTitle>Así se verá</CardTitle>
           <p className="mb-4 text-ink-muted">{a.excerpt}</p>
           <ArticleCover article={{ cover_url: a.cover_path ? portfolioPhotoUrl(a.cover_path as string) : null, cover_key: a.cover_key, service_slug: a.service_slug }}
-            sizes="(min-width: 768px) 720px, 100vw" className="aspect-[16/9] w-full rounded-2xl" />
+            sizes="(min-width: 768px) 720px, 100vw" className={`${!a.cover_path && coverPhoto(a.cover_key)?.isSamples ? "aspect-[4/3]" : "aspect-[16/9]"} w-full rounded-2xl`} />
           <CoverUploader articleId={id} hasPhoto={!!a.cover_path} />
           <ArticleBody body={a.body as string} />
           {sources.length ? (

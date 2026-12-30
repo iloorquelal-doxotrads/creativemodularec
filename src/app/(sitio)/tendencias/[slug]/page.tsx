@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import { ArticleBody } from "@/components/site/ArticleBody";
-import { ArticleCover, coverPhoto } from "@/components/site/ArticleCover";
+import { ArticleCover, coverCaption, coverPhoto } from "@/components/site/ArticleCover";
 import { ArticleGrid } from "@/components/site/ArticleGrid";
 import { QuoteCta } from "@/components/site/QuoteCta";
 import { services } from "@/config/services";
@@ -53,8 +53,8 @@ export default async function Page({ params }: PageProps<"/tendencias/[slug]">) 
         <h1 className="mt-3 text-3xl !font-semibold leading-tight sm:text-4xl">{a.title}</h1>
         <p className="mt-3 text-sm text-ink-muted">{articleKinds[a.kind]}, {formatDate(a.published_at)}, {readingMinutes(a.body)} min de lectura</p>
         <figure className="mt-7">
-          <ArticleCover article={a} priority sizes="(min-width: 768px) 720px, 100vw" className="aspect-[16/9] w-full rounded-2xl" />
-          {photo ? <figcaption className="mt-2 text-sm text-ink-muted">{photo.isProposal ? "Propuesta de diseño" : "Trabajo hecho por"} {photo.isProposal ? `de ${site.name}` : site.name}.</figcaption> : null}
+          <ArticleCover article={a} priority sizes="(min-width: 768px) 720px, 100vw" className={`${photo?.isSamples ? "aspect-[4/3]" : "aspect-[16/9]"} w-full rounded-2xl`} />
+          {photo ? <figcaption className="mt-2 text-sm text-ink-muted">{coverCaption(photo)}</figcaption> : null}
         </figure>
         <div className="mt-6"><ArticleBody body={a.body} /></div>
         {a.sources.length ? (

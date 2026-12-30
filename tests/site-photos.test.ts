@@ -10,7 +10,7 @@ describe("trabajos fijos del sitio", () => {
     for (const s of slugs) expect(s).toMatch(/^[a-z0-9-]{3,80}$/);
   });
   it("nunca muestran una propuesta como trabajo terminado", () => {
-    expect(works.filter((w) => w.photo.isProposal)).toEqual([]);
+    expect(works.filter((w) => w.photo.isProposal || w.photo.isSamples)).toEqual([]);
   });
   it("usan categorías que existen en los servicios", () => {
     const names = services.map((s) => s.name);

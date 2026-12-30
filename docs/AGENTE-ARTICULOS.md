@@ -35,10 +35,13 @@ Si algo falla (la tabla no existe, no hay conexión), decirlo con claridad y no 
 - No inventar: ni trabajos, clientes, reseñas, precios, plazos, garantías ni materiales que la empresa no confirmó.
   Confirmado: melamina de 15 mm, tableros resistentes a la humedad para baños, propuesta en 3D antes de
   fabricar, taller en Manta, instalación propia, pago 50/50.
-- No nombrar a competidores locales ni a proveedores. No dar consejos eléctricos, de gas o estructurales más allá de "consúltalo antes".
+- No nombrar a competidores locales ni a proveedores, salvo las marcas de tableros Pelíkano y Edimca cuando el tema sea el color
+  (Ivanna, 30 dic 2026). Nunca hablar de sus precios ni compararlos, y decir que la disponibilidad se confirma antes de cotizar. No dar consejos eléctricos, de gas o estructurales más allá de "consúltalo antes".
 - Formato: `##` subtítulos, `-` o `1.` listas, `**negrita**`, `[enlace](/cotizar)`. Cerrar con un enlace a `/cotizar`.
 - `title` hasta 70 letras; `excerpt` hasta 155 (es lo que muestra Google).
 - `cover_key`: una clave de `sitePhotos` (`src/config/site-photos.ts`) que corresponda al tema y no se haya usado en
   los últimos artículos. Las que tienen `isProposal` son diseños, no trabajos terminados. Si ninguna corresponde,
   dejarlo vacío: sale una portada de marca e Ivanna puede subir una foto suya.
+  Para artículos sobre colores hay portadas con muestras dibujadas (`isSamples`), hechas con `scripts/portadas-colores.py`.
+  No usar fotos de los catálogos de las marcas. Si hace falta una portada nueva de colores, pedirla en `agent_note`.
 - `agent_note`: qué debe revisar Ivanna y qué no se pudo confirmar.

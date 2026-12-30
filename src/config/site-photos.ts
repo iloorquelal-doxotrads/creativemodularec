@@ -3,7 +3,7 @@
  * Regla: `works` son SOLO trabajos terminados de verdad. Los diseños o imágenes
  * de propuesta van aparte, con `isProposal`, y siempre se rotulan como propuesta.
  */
-export type SitePhoto = { base: string; alt: string; width: number; height: number; isProposal?: true; /** También existe en tamaño -2000 (portada). */ fullWidth?: number };
+export type SitePhoto = { base: string; alt: string; width: number; height: number; isProposal?: true; /** Muestras de color dibujadas (scripts/portadas-colores.py), no una foto. */ isSamples?: true; /** También existe en tamaño -2000 (portada). */ fullWidth?: number };
 
 export const sitePhotos = {
   hero: { base: "/sitio/sala-portada", alt: "Sala con mueble de TV flotante a medida y luz LED cálida debajo", width: 1400, height: 1049, fullWidth: 1955 },
@@ -21,6 +21,9 @@ export const sitePhotos = {
   montecristiDesign: { base: "/sitio/montecristi-diseno", alt: "Diseño 3D de la barra de Montecristi Pádel Bar", width: 1280, height: 720, isProposal: true },
   montecristiDone: { base: "/sitio/montecristi-terminado", alt: "Barra de Montecristi Pádel Bar terminada y en funcionamiento", width: 1400, height: 788 },
   tvProposal: { base: "/sitio/propuesta-mueble-tv", alt: "Propuesta de diseño de un mueble de TV con cajones y repisa iluminada", width: 1087, height: 1446, isProposal: true },
+  /** Portadas de artículos sobre colores: tonos aproximados, nunca un trabajo. */
+  coloresPelikano2026: { base: "/sitio/colores-pelikano-2026", alt: "Muestras aproximadas de ocho colores de melamina: Positano, Cartagena, Avellana, Burdeos, Mamba, Galápagos, Ámbar e Inox", width: 1400, height: 1050, isSamples: true },
+  coloresPorAmbiente: { base: "/sitio/colores-por-ambiente", alt: "Muestras aproximadas de doce colores de melamina: Blanco, Capri, Rovere, Agave, Niebla, Duna, Macadamia, Bellota, Tívoli, Cemento, Taupe y Ónix", width: 1400, height: 1050, isSamples: true },
 } as const satisfies Record<string, SitePhoto>;
 
 /** Un trabajo terminado. `details` describe solo lo que se ve en la foto: sin medidas ni datos inventados. */

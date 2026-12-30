@@ -1,10 +1,17 @@
 import { ServiceIcon } from "@/components/site/ServiceIcon";
 import { SitePicture } from "@/components/site/SitePicture";
+import { site } from "@/config/site";
 import { sitePhotos, type SitePhoto } from "@/config/site-photos";
 
 /** Foto fija elegida para un artículo (solo claves que existen en site-photos). */
 export function coverPhoto(key: string | null): SitePhoto | null {
   return key && Object.hasOwn(sitePhotos, key) ? sitePhotos[key as keyof typeof sitePhotos] : null;
+}
+
+/** Texto bajo la portada: qué es la imagen, para no confundir una muestra o un diseño con un trabajo. */
+export function coverCaption(photo: SitePhoto): string {
+  if (photo.isSamples) return "Muestras dibujadas con tonos aproximados. Mira la muestra real antes de elegir.";
+  return photo.isProposal ? `Propuesta de diseño de ${site.name}.` : `Trabajo hecho por ${site.name}.`;
 }
 
 /** Portada: foto subida, foto fija del sitio o, si no hay, una portada de marca con el ícono del tema. */
