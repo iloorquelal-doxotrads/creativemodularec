@@ -44,7 +44,7 @@ describe("medidas para Instagram", () => {
     const t = instagramCaption({ title: "Mueble de TV flotante", description: "Melamina 15 mm con LED.", category: "Muebles de TV y sala", city: "Portoviejo" });
     expect(t).toContain("✨ Mueble de TV flotante");
     expect(t).toContain("📍 Portoviejo, Ecuador");
-    expect(t).toContain("096 326 2423");
+    expect(t).toContain("097 868 0197");
     expect(t).toContain("#portoviejo");
     expect(t).toContain("#muebledetv");
     const tags = t.split("\n").at(-1)!.split(" ");

@@ -11,7 +11,7 @@ export const site = {
   country: "Ecuador",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   /** WhatsApp y teléfono (formato local). */
-  whatsapp: "0963262423" as string | null,
+  whatsapp: "0978680197" as string | null, // WhatsApp Business (Ivanna, 30 dic 2026)
   email: "info@creativemodularec.com" as string | null,
   instagram: "CreativeModularEC" as string | null,
 } as const;

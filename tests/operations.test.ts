@@ -58,7 +58,7 @@ describe("Sitio web", () => {
   });
   it("enlace de WhatsApp del sitio con número de Ecuador", async () => {
     const { siteWhatsappLink, formatLocalPhone } = await import("@/config/site");
-    expect(siteWhatsappLink("Hola")).toBe("https://wa.me/593963262423?text=Hola");
+    expect(siteWhatsappLink("Hola")).toBe("https://wa.me/593978680197?text=Hola");
     expect(formatLocalPhone("0963262423")).toBe("096 326 2423");
   });
 });
