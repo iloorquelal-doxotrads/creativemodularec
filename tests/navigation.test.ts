@@ -4,8 +4,8 @@ import { es } from "@/i18n/es";
 import { t } from "@/i18n";
 
 describe("navegación de CreativeOS", () => {
-  it("tiene los 22 módulos del documento maestro", () => {
-    expect(appNavigation).toHaveLength(22);
+  it('tiene los 22 módulos del documento maestro y "Audios del equipo"', () => {
+    expect(appNavigation).toHaveLength(23);
   });
 
   it("no repite rutas", () => {

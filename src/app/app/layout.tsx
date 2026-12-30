@@ -7,6 +7,10 @@ import { MobileMenu, SideNav, UserBar } from "./UserArea";
 
 export const metadata: Metadata = {
   title: { default: "CreativeOS", template: "%s | CreativeOS" },
+  // Para instalar CreativeOS como app en el teléfono (necesario para los avisos en iPhone).
+  manifest: "/creativeos.webmanifest",
+  appleWebApp: { capable: true, title: "CreativeOS" },
+  icons: { apple: "/app-icon-180.png" },
   // La aplicación privada nunca debe aparecer en buscadores.
   robots: { index: false, follow: false },
 };

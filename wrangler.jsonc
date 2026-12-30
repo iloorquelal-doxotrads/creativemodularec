@@ -11,5 +11,7 @@
   "services": [
     { "binding": "WORKER_SELF_REFERENCE", "service": "creativemodularec" }
   ],
+  // Pasa a texto los audios del equipo (10 000 unidades gratis al día; ~200 min de audio).
+  "ai": { "binding": "AI" },
   "observability": { "enabled": true }
 }

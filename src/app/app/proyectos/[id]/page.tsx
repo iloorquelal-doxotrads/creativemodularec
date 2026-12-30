@@ -18,6 +18,7 @@ import { isTaskOverdue, projectProgress, projectRiskReasons } from "@/lib/metric
 import { whatsappLink } from "@/lib/phone";
 import { getPurchases, getWorkOrders } from "@/lib/operations/load";
 import { WorkOrderList } from "../../ordenes-de-trabajo/WorkOrderList";
+import { ProjectReports } from "../../registros/ProjectReports";
 import { PurchaseList } from "../../compras/PurchaseList";
 import { setProjectArchived, updateProject, updateProjectStatus } from "../actions";
 import { ProjectFields } from "../ProjectFields";
@@ -210,6 +211,8 @@ async function Content({ params }: { params: PageProps<"/app/proyectos/[id]">["p
               </ul>
             ) : <p className="text-sm text-ink-muted">Sin tareas todavía.</p>}
           </Card>
+
+          <ProjectReports projectId={p.id} names={names} />
 
           <Card>
             <CardTitle>Línea de tiempo</CardTitle>
