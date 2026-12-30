@@ -52,7 +52,7 @@ export default async function HomePage() {
             <a href={wa ?? "/cotizar"} {...(wa ? { target: "_blank", rel: "noreferrer" } : {})} className="inline-flex items-center justify-center gap-3 rounded-full bg-brand-cyan px-8 py-4 font-semibold text-night hover:bg-blue-200">{wa ? "Cotizar por WhatsApp" : "Cotiza tu proyecto"} <Arrow /></a>
             <Link href="/portafolio" className="rounded-full border border-white/30 bg-night/40 px-8 py-4 text-center font-medium text-white hover:border-white">Ver proyectos</Link>
           </div>
-          <p className="mt-8 text-sm text-white/65">Cotización gratuita, respuesta en 24 horas y proyectos en todo Ecuador.</p>
+          <p className="mt-8 text-sm text-white/65">Cotización gratuita y respuesta en 24 horas.</p>
         </div>
       </section>
 
