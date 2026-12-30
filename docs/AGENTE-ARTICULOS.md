@@ -38,6 +38,7 @@ Si algo falla (la tabla no existe, no hay conexión), decirlo con claridad y no 
 - No nombrar a competidores locales ni a proveedores. No dar consejos eléctricos, de gas o estructurales más allá de "consúltalo antes".
 - Formato: `##` subtítulos, `-` o `1.` listas, `**negrita**`, `[enlace](/cotizar)`. Cerrar con un enlace a `/cotizar`.
 - `title` hasta 70 letras; `excerpt` hasta 155 (es lo que muestra Google).
-- `cover_key`: `kitchen` (cocina real), `tv` (mueble de TV real) o `tvProposal` (propuesta), solo si el tema
-  corresponde. Si no, dejarlo vacío: sale una portada de marca e Ivanna puede subir una foto suya.
+- `cover_key`: una clave de `sitePhotos` (`src/config/site-photos.ts`) que corresponda al tema y no se haya usado en
+  los últimos artículos. Las que tienen `isProposal` son diseños, no trabajos terminados. Si ninguna corresponde,
+  dejarlo vacío: sale una portada de marca e Ivanna puede subir una foto suya.
 - `agent_note`: qué debe revisar Ivanna y qué no se pudo confirmar.
