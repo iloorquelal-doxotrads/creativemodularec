@@ -30,11 +30,13 @@ export function SiteFooter() {
           </ul>
         </div>
       </div>
-      <p className="border-t border-white/10 py-4 text-center text-xs text-white/55">
-        {/* Acceso discreto para el equipo (Ivanna, dic 2026): el "©" lleva a /login. Sin estilo de enlace a propósito. */}
-        <a href="/login" rel="nofollow" aria-label="Acceso del equipo" className="cursor-text px-1 py-2 text-inherit no-underline">©</a>
-        {" "}{new Date().getFullYear()} {site.name}
-      </p>
+      <div className="flex flex-col items-center gap-3 border-t border-white/10 px-6 py-5 text-xs text-white/55">
+        <p>© {new Date().getFullYear()} {site.name}</p>
+        {/* Botón pequeño para el equipo (Ivanna, dic 2026): visible, pero sin competir con los botones para clientes. */}
+        <Link href="/login" prefetch={false} rel="nofollow" className="inline-flex min-h-11 items-center rounded-full border border-white/20 px-5 text-white/70 transition hover:border-white/50 hover:text-white">
+          Acceso equipo
+        </Link>
+      </div>
     </footer>
   );
 }
