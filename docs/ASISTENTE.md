@@ -18,6 +18,6 @@ Lunes a sábado, hora de Ecuador: 7:00 tareas y clientes por atender · 17:30 �
 - Android: basta con tocar “Sí, activar avisos”. iPhone (iOS 16.4 o más nuevo): hay que instalar CreativeOS desde Safari → Compartir → Agregar a inicio.
 
 ## Publicar, en este orden
-1. Migración `20261230230000_registros_y_avisos.sql`.
+1. Migraciones `20261230230000_registros_y_avisos.sql` y `20261230310000_avisos_guardar_claves.sql`.
 2. Función `avisos` (sin verificación JWT).
 3. Unir el PR (Cloudflare publica la app).
