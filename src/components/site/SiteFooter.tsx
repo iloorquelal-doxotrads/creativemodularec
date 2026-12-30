@@ -25,6 +25,7 @@ export function SiteFooter() {
           <ul className="mt-3 space-y-2 text-sm">
             <li><Link href="/servicios" className="hover:text-white">Servicios</Link></li>
             <li><Link href="/portafolio" className="hover:text-white">Portafolio</Link></li>
+            <li><Link href="/tendencias" className="hover:text-white">Tendencias e ideas</Link></li>
             <li><Link href="/cotizar" className="hover:text-white">Cotiza tu proyecto</Link></li>
           </ul>
         </div>

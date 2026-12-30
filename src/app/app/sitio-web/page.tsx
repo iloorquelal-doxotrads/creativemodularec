@@ -41,11 +41,12 @@ async function Content({ searchParams }: { searchParams: PageProps<"/app/sitio-w
     const { data: proj } = await supabase.from("projects").select("id, code, name, status").eq("id", fromProject).maybeSingle();
     fromProjectOption = (proj as ProjectOption | null) ?? null;
   }
-  const [{ data: items }, { data: reviews }, { data: requests }, projects] = await Promise.all([
+  const [{ data: items }, { data: reviews }, { data: requests }, projects, { count: drafts }] = await Promise.all([
     supabase.from("portfolio_items").select("id, title, category, city, published, portfolio_photos(path, sort)").order("sort").order("created_at", { ascending: false }),
     supabase.from("reviews").select("id, client_name, body, rating, consent, published, created_at").order("created_at", { ascending: false }),
     supabase.from("web_quote_requests").select("id, full_name, phone, service, created_at, lead_id").order("created_at", { ascending: false }).limit(15),
     getOpenProjectOptions(),
+    supabase.from("articles").select("id", { count: "exact", head: true }).eq("status", "borrador"),
   ]);
   const projectOptions = fromProjectOption && !projects.some((p) => p.id === fromProjectOption.id) ? [fromProjectOption, ...projects] : projects;
 
@@ -65,6 +66,12 @@ async function Content({ searchParams }: { searchParams: PageProps<"/app/sitio-w
             ))}
           </ul>
         ) : <p className="text-sm text-ink-muted">Cuando alguien llene “Cotiza tu proyecto”, aparece aquí y en Prospectos, con aviso para ti y Kitim.</p>}
+      </Card>
+
+      <Card>
+        <CardTitle>Tendencias y artículos</CardTitle>
+        <p className="mb-3 text-sm text-ink-muted">{drafts ? `Tienes ${drafts} ${drafts === 1 ? "borrador" : "borradores"} por revisar.` : "No hay borradores por revisar."}</p>
+        <Link href="/app/sitio-web/articulos" className={buttonClasses(drafts ? "primary" : "secondary")}>{drafts ? "Revisar borradores" : "Ver artículos"}</Link>
       </Card>
 
       <Card>
