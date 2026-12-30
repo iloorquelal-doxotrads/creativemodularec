@@ -37,9 +37,9 @@ export const appNavigation: readonly NavItem[] = [
   { slug: "instalaciones", roles: everyone, labelKey: "nav.instalaciones", phase: 3, ready: true },
   { slug: "control-de-calidad", roles: everyone, labelKey: "nav.calidad", phase: 3, ready: true },
   { slug: "sitio-web", labelKey: "nav.sitioWeb", phase: 4, ready: true },
-  { slug: "posventa", labelKey: "nav.posventa", phase: 3 },
-  { slug: "marketing", labelKey: "nav.marketing", phase: 6 },
-  { slug: "reportes", labelKey: "nav.reportes", phase: 6 },
+  { slug: "posventa", labelKey: "nav.posventa", phase: 3, ready: true },
+  { slug: "marketing", labelKey: "nav.marketing", phase: 6, ready: true },
+  { slug: "reportes", labelKey: "nav.reportes", phase: 6, ready: true },
   { slug: "configuracion", roles: everyone, labelKey: "nav.configuracion", phase: 1 },
 ] as const;
 
