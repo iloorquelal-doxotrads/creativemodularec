@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Logo } from "@/components/brand/Logo";
 import { PortfolioGrid } from "@/components/site/PortfolioGrid";
+import { ServiceIcon } from "@/components/site/ServiceIcon";
+import { SitePicture } from "@/components/site/SitePicture";
 import { services } from "@/config/services";
 import { site, siteWhatsappLink } from "@/config/site";
+import { sitePhotos } from "@/config/site-photos";
 import { getPublishedPortfolio, getPublishedReviews } from "@/lib/public/data";
 
 export const metadata: Metadata = {
@@ -26,69 +28,86 @@ export default async function HomePage() {
 
   return (
     <main className="flex flex-1 flex-col">
-      <section className="relative overflow-hidden bg-brand-deep text-white">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgb(0_193_252/0.25),transparent_55%)]" />
-        <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-10 px-6 py-16 md:flex-row md:py-24">
-          <div className="flex-1 text-center md:text-left">
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-cyan">Muebles a medida en {site.city}, {site.province}</p>
-            <h1 className="mt-4 text-4xl font-extrabold uppercase leading-tight text-white md:text-6xl">Diseñamos espacios. Creamos soluciones.</h1>
-            <p className="mt-6 max-w-xl text-lg text-blue-100">
-              Cocinas, closets, muebles de TV y mobiliario comercial hechos con las medidas reales de tu espacio. Antes de fabricar, ves tu mueble en 3D.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center md:justify-start">
-              <Link href="/cotizar" className="rounded-full bg-brand-cyan px-7 py-3.5 text-center text-base font-bold text-brand-deep shadow-lg hover:bg-cyan-300">Cotiza tu proyecto</Link>
-              {wa ? <a href={wa} target="_blank" rel="noreferrer" className="rounded-full border border-white/40 px-7 py-3.5 text-center text-base font-semibold text-white hover:bg-white/10">Escríbenos por WhatsApp</a> : null}
-            </div>
-          </div>
-          <div className="hidden shrink-0 rounded-3xl bg-white p-8 shadow-2xl ring-1 ring-white/10 md:block">
-            <Logo height={240} priority />
+      <section className="mx-auto grid w-full max-w-6xl items-center gap-8 px-6 pb-14 pt-8 md:grid-cols-[5fr_6fr] md:gap-12 md:py-14">
+        <div>
+          <h1 className="text-4xl font-extrabold leading-[1.1] sm:text-5xl">Muebles a medida para tu espacio</h1>
+          <p className="mt-5 max-w-lg text-lg text-ink-muted">
+            Cocinas, closets, muebles de TV y mobiliario comercial, fabricados e instalados en {site.city} y {site.province}. Antes de fabricar, ves tu mueble en 3D.
+          </p>
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row md:flex-col lg:flex-row">
+            <Link href="/cotizar" className="rounded-full bg-brand-blue px-7 py-3.5 text-center font-bold text-white hover:bg-blue-600">Cotiza tu proyecto</Link>
+            {wa ? <a href={wa} target="_blank" rel="noreferrer" className="rounded-full border border-line px-7 py-3.5 text-center font-semibold text-brand-deep hover:border-brand-blue">Escríbenos por WhatsApp</a> : null}
           </div>
         </div>
+        <SitePicture photo={sitePhotos.kitchen} priority sizes="(min-width: 768px) 600px, 100vw" className="aspect-[4/3] w-full rounded-2xl object-cover" />
       </section>
 
-      <section className="mx-auto w-full max-w-6xl px-6 py-16">
-        <h2 className="text-3xl font-bold">Qué hacemos</h2>
-        <p className="mt-2 text-ink-muted">Todo a medida, en melamina de calidad, con herrajes y acabados a tu gusto.</p>
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="bg-surface-muted">
+        {portfolio.length ? (
+          <div className="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <h2 className="text-3xl font-bold md:text-4xl">Trabajos realizados</h2>
+              <Link href="/portafolio" className="font-semibold text-brand-blue hover:underline">Ver el portafolio</Link>
+            </div>
+            <div className="mt-8"><PortfolioGrid items={portfolio} /></div>
+          </div>
+        ) : (
+          /* Sin trabajos publicados todavía: uno solo, distinto al de la portada. */
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-8 px-6 py-16 md:grid-cols-[7fr_4fr] md:gap-12 md:py-20">
+            <SitePicture photo={sitePhotos.tv} sizes="(min-width: 768px) 680px, 100vw" className="aspect-[4/3] w-full rounded-2xl object-cover" />
+            <div>
+              <h2 className="text-3xl font-bold md:text-4xl">Trabajos realizados</h2>
+              <p className="mt-4 text-lg text-ink-muted">Mueble de TV flotante con escritorio y luz LED, hecho a medida.</p>
+              <Link href="/portafolio" className="mt-5 inline-block font-semibold text-brand-blue hover:underline">Ver el portafolio</Link>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
+        <h2 className="text-3xl font-bold md:text-4xl">Qué hacemos</h2>
+        <ul className="mt-8 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
           {services.map((s) => (
-            <li key={s.slug} className="rounded-2xl border border-line bg-white p-5 shadow-[var(--shadow-card)]">
-              <p className="text-3xl" aria-hidden>{s.icon}</p>
-              <h3 className="mt-2 font-heading text-lg font-bold text-brand-deep">{s.name}</h3>
-              <p className="mt-1 text-sm text-ink-muted">{s.summary}</p>
+            <li key={s.slug} className="border-t border-line">
+              <Link href={`/servicios#${s.slug}`} className="group flex h-full gap-4 py-6">
+                <ServiceIcon slug={s.slug} className="h-8 w-8 shrink-0 text-brand-blue" />
+                <span>
+                  <span className="block font-heading text-lg font-bold text-brand-deep group-hover:text-brand-blue">{s.name}</span>
+                  <span className="mt-1 block text-sm text-ink-muted">{s.summary}</span>
+                </span>
+              </Link>
             </li>
           ))}
         </ul>
       </section>
 
-      {portfolio.length ? (
-        <section className="bg-surface-muted">
-          <div className="mx-auto w-full max-w-6xl px-6 py-16">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <h2 className="text-3xl font-bold">Trabajos realizados</h2>
-              <Link href="/portafolio" className="font-semibold text-brand-blue hover:underline">Ver todo el portafolio →</Link>
-            </div>
-            <div className="mt-8"><PortfolioGrid items={portfolio} /></div>
+      <section id="como-trabajamos" className="scroll-mt-24 bg-surface-muted">
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-6 py-16 md:grid-cols-2 md:gap-16 md:py-20">
+          <figure className="order-last md:order-first">
+            <SitePicture photo={sitePhotos.tvProposal} sizes="(min-width: 768px) 520px, 100vw" className="aspect-[4/5] w-full rounded-2xl object-cover" />
+            <figcaption className="mt-3 text-sm text-ink-muted">Propuesta de diseño: así ves tu mueble antes de fabricarlo.</figcaption>
+          </figure>
+          <div>
+            <h2 className="text-3xl font-bold md:text-4xl">Cómo trabajamos</h2>
+            <ol className="mt-8 space-y-6">
+              {steps.map((s, i) => (
+                <li key={s.title} className="flex gap-4">
+                  <span className="w-6 shrink-0 font-heading text-2xl font-bold leading-7 text-brand-blue">{i + 1}</span>
+                  <div>
+                    <h3 className="font-heading text-lg font-bold text-brand-deep">{s.title}</h3>
+                    <p className="mt-1 text-ink-muted">{s.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
-        </section>
-      ) : null}
-
-      <section id="como-trabajamos" className="mx-auto w-full max-w-6xl scroll-mt-24 px-6 py-16">
-        <h2 className="text-3xl font-bold">Cómo trabajamos</h2>
-        <ol className="mt-8 grid gap-4 md:grid-cols-5">
-          {steps.map((s, i) => (
-            <li key={s.title} className="rounded-2xl border border-line bg-white p-5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-blue font-heading text-lg font-bold text-white">{i + 1}</span>
-              <h3 className="mt-3 font-heading font-bold text-brand-deep">{s.title}</h3>
-              <p className="mt-1 text-sm text-ink-muted">{s.body}</p>
-            </li>
-          ))}
-        </ol>
+        </div>
       </section>
 
       {reviews.length ? (
-        <section className="bg-surface-muted">
-          <div className="mx-auto w-full max-w-6xl px-6 py-16">
-            <h2 className="text-3xl font-bold">Lo que dicen nuestros clientes</h2>
+        <section>
+          <div className="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
+            <h2 className="text-3xl font-bold md:text-4xl">Lo que dicen nuestros clientes</h2>
             <ul className="mt-8 grid gap-4 md:grid-cols-3">
               {reviews.map((r) => (
                 <li key={r.id} className="rounded-2xl border border-line bg-white p-5">
@@ -102,12 +121,10 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      <section className="bg-brand-blue text-white">
-        <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-6 py-14 text-center">
-          <h2 className="text-3xl font-bold text-white">¿Tienes un espacio que quieres aprovechar?</h2>
-          <p className="max-w-xl text-blue-50">Cuéntanos qué necesitas y te respondemos por WhatsApp.</p>
-          <Link href="/cotizar" className="rounded-full bg-white px-8 py-3.5 text-base font-bold text-brand-deep hover:bg-blue-50">Cotiza tu proyecto</Link>
-        </div>
+      <section className="mx-auto w-full max-w-6xl px-6 py-16 text-center md:py-20">
+        <h2 className="text-3xl font-bold md:text-4xl">¿Tienes un espacio que quieres aprovechar?</h2>
+        <p className="mx-auto mt-3 max-w-xl text-lg text-ink-muted">Cuéntanos qué necesitas y te respondemos por WhatsApp.</p>
+        <Link href="/cotizar" className="mt-7 inline-block rounded-full bg-brand-blue px-8 py-3.5 font-bold text-white hover:bg-blue-600">Cotiza tu proyecto</Link>
       </section>
     </main>
   );

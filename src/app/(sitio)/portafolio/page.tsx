@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { PortfolioGrid } from "@/components/site/PortfolioGrid";
+import { WorksFallback } from "@/components/site/WorksFallback";
 import { site } from "@/config/site";
 import { getPublishedPortfolio } from "@/lib/public/data";
 
@@ -19,12 +19,7 @@ export default async function Page() {
       <h1 className="text-4xl font-bold">Portafolio</h1>
       <p className="mt-3 max-w-2xl text-lg text-ink-muted">Trabajos reales que hemos diseñado, fabricado e instalado.</p>
       <div className="mt-10">
-        {items.length ? <PortfolioGrid items={items} /> : (
-          <div className="rounded-2xl border border-blue-100 bg-blue-50 p-8 text-center text-brand-deep">
-            <p className="text-lg font-semibold">Estamos preparando las fotos de nuestros trabajos.</p>
-            <p className="mt-2">Mientras tanto, pídenos fotos por WhatsApp o <Link href="/cotizar" className="font-semibold underline">cuéntanos tu proyecto</Link>.</p>
-          </div>
-        )}
+        {items.length ? <PortfolioGrid items={items} /> : <WorksFallback />}
       </div>
     </main>
   );
