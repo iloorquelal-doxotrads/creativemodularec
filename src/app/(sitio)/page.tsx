@@ -3,10 +3,12 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { BrandFrame } from "@/components/site/BrandFrame";
 import { BrandVideo } from "@/components/site/BrandVideo";
+import { DesignToReality } from "@/components/site/DesignToReality";
 import { PortfolioGrid } from "@/components/site/PortfolioGrid";
 import { QuoteCta } from "@/components/site/QuoteCta";
 import { ServiceIcon } from "@/components/site/ServiceIcon";
 import { SitePicture } from "@/components/site/SitePicture";
+import { WorksGrid } from "@/components/site/WorksGrid";
 import { services } from "@/config/services";
 import { site, siteWhatsappLink } from "@/config/site";
 import { sitePhotos } from "@/config/site-photos";
@@ -66,28 +68,18 @@ export default async function HomePage() {
       </section>
 
       <section>
-        {portfolio.length ? (
-          <div className="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <h2 className="text-3xl font-bold md:text-4xl">Trabajos realizados</h2>
-              <Link href="/portafolio" className="font-semibold text-brand-blue hover:underline">Ver el portafolio</Link>
-            </div>
-            <div className="mt-8"><PortfolioGrid items={portfolio} /></div>
+        <div className="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 className="text-3xl font-bold md:text-4xl">Trabajos realizados</h2>
+            <Link href="/portafolio" className="font-semibold text-brand-blue hover:underline">Ver el portafolio</Link>
           </div>
-        ) : (
-          /* Sin trabajos publicados todavía: uno solo, distinto al de la portada. */
-          <div className="mx-auto grid w-full max-w-6xl items-center gap-8 px-6 py-16 md:grid-cols-[7fr_4fr] md:gap-12 md:py-20">
-            <SitePicture photo={sitePhotos.tv} sizes="(min-width: 768px) 680px, 100vw" className="aspect-[4/3] w-full rounded-2xl object-cover" />
-            <div>
-              <h2 className="text-3xl font-bold md:text-4xl">Trabajos realizados</h2>
-              <p className="mt-4 text-lg text-ink-muted">Mueble de TV flotante con escritorio y luz LED, hecho a medida.</p>
-              <Link href="/portafolio" className="mt-5 inline-block font-semibold text-brand-blue hover:underline">Ver el portafolio</Link>
-            </div>
-          </div>
-        )}
+          <div className="mt-8">{portfolio.length ? <PortfolioGrid items={portfolio} /> : <WorksGrid limit={6} />}</div>
+        </div>
       </section>
 
-      <section className="bg-surface-muted">
+      <DesignToReality />
+
+      <section>
         <div className="mx-auto w-full max-w-6xl px-6 py-16 md:py-20">
           <h2 className="text-3xl font-bold md:text-4xl">Qué hacemos</h2>
           <ul className="mt-8 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
@@ -106,7 +98,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section id="como-trabajamos" className="scroll-mt-24">
+      <section id="como-trabajamos" className="scroll-mt-24 bg-surface-muted">
         <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-6 py-16 md:grid-cols-2 md:gap-16 md:py-20">
           <figure className="order-last md:order-first">
             <SitePicture photo={sitePhotos.tvProposal} sizes="(min-width: 768px) 520px, 100vw" className="aspect-[4/5] w-full rounded-2xl object-cover" />
@@ -146,7 +138,7 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      <section className="bg-blue-50">
+      <section>
         <div className="mx-auto grid w-full max-w-6xl gap-8 px-6 py-16 md:grid-cols-[4fr_7fr] md:gap-12 md:py-20">
           <h2 className="text-3xl font-bold md:text-4xl">Preguntas frecuentes</h2>
           <div className="border-b border-blue-200">
@@ -163,7 +155,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <QuoteCta />
+      <div className="border-t border-line"><QuoteCta /></div>
     </main>
   );
 }
