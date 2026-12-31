@@ -50,6 +50,10 @@ export type ModuleTemplate = {
   backColor?: boolean;
   /** Muebles en L: por qué lado sale el segundo tramo. */
   corner?: "izquierda" | "derecha";
+  /** Muebles en L: fondo del tramo que sale, si es distinto. */
+  armDepth?: number;
+  /** Lleva un fregadero pequeño en el tramo que sale. */
+  sink?: boolean;
   /** Se camina por encima (alfombras): no choca con nada. */
   flat?: boolean;
   /** Dibujo para la biblioteca (decoración y equipos). */
@@ -175,6 +179,18 @@ export const moduleLibrary: readonly ModuleTemplate[] = [
     hint: "En L: un tramo en la pared y otro que sale por la izquierda. Cada tramo tiene 30 cm de fondo.",
     defaults: { width: 900, height: 900, depth: 900, y: 0, doors: 4, drawers: 0, shelves: 1, divisions: 0 },
     preset: { color: "#c8a27a", frontColor: "#1f1f21", topColor: "#c8a27a", handleless: true, material: "Melamina madera clara con puertas negras" },
+  },
+  {
+    code: "esquina_fregadero_der", top: true, sink: true, needsWater: true, armDepth: 500, corner: "derecha", label: "Mueble bajo en L con fregadero (derecha)", group: "Peluquería y uñas", construction: "esquinero",
+    hint: "En L, con un fregadero pequeño en el tramo que sale (50 cm de fondo) para lavarse las manos y los utensilios.",
+    defaults: { width: 1000, height: 900, depth: 1100, y: 0, doors: 4, drawers: 0, shelves: 1, divisions: 0 },
+    preset: { color: "#ffffff", frontColor: "#ffffff", topColor: "#ffffff", handleless: true, material: "Melamina blanca" },
+  },
+  {
+    code: "esquina_fregadero_izq", top: true, sink: true, needsWater: true, armDepth: 500, corner: "izquierda", label: "Mueble bajo en L con fregadero (izquierda)", group: "Peluquería y uñas", construction: "esquinero",
+    hint: "En L, con un fregadero pequeño en el tramo que sale (50 cm de fondo) para lavarse las manos y los utensilios.",
+    defaults: { width: 1000, height: 900, depth: 1100, y: 0, doors: 4, drawers: 0, shelves: 1, divisions: 0 },
+    preset: { color: "#ffffff", frontColor: "#ffffff", topColor: "#ffffff", handleless: true, material: "Melamina blanca" },
   },
   {
     code: "lavacabezas", label: "Lavacabezas con sillón", group: "Peluquería y uñas", construction: "decoracion", icon: "💺", needsWater: true,

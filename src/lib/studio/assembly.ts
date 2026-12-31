@@ -70,6 +70,10 @@ export function moduleSteps(m: StudioModule): { steps: string[]; warnings: strin
       ? "Fija en las paredes los colgadores a la altura marcada (con nivel). Cuelga primero el tramo de la pared, luego el que sale, y únelos con tornillos por dentro."
       : "En el local: coloca primero el tramo de la pared, luego el que sale, nivela y únelos con tornillos por dentro.");
     if (low) steps.push("Pon las dos cubiertas al final. La esquina de adentro queda cerrada: ahí no se guarda nada.");
+    if (tpl.sink) {
+      steps.push("Marca el corte del fregadero con la plantilla que trae, córtalo en la cubierta del tramo que sale y sella el canto cortado con silicón antes de ponerlo. Deja sin repisa el espacio del sifón.");
+      warnings.push("El fregadero necesita agua y desagüe: el plomero debe confirmar el recorrido y la caída del tubo antes de armar.");
+    }
     warnings.push("Mide las dos paredes y revisa que la esquina esté a escuadra antes de cortar.");
     return { steps, warnings };
   }

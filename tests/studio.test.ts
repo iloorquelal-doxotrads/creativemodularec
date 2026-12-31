@@ -330,7 +330,7 @@ describe("Modular Studio: paredes reales, colores con foto y muebles de salón",
     }
   });
   it("un mueble en L deja libre el espacio de adentro y sale completo en las piezas", () => {
-    for (const code of ["esquina_bajo_der", "esquina_repisas_izq"]) {
+    for (const code of ["esquina_bajo_der", "esquina_repisas_izq", "esquina_fregadero_der"]) {
       const t = findTemplate(code)!;
       const l = mod({ template: code, ...t.defaults, y: 0, width: 1500, depth: 1500, board: 15, ...t.preset });
       const clash = (p: Partial<StudioModule>) => validateLayout(layout({ modules: [l, mod({ id: uid(101), y: 0, width: 500, depth: 500, ...p })] })).some((i) => i.message.includes("se cruza"));

@@ -262,7 +262,7 @@ function ModuleShape({ m, Y, fs, n, selected, error, interactive, onClick, onPoi
     );
   } else if (tpl.construction === "esquinero") {
     // De frente: el tramo de la pared y, a un lado, el costado del tramo que sale
-    const { back, leg, side, low } = cornerRuns(m), right = side === "derecha", bx = right ? x : x + leg, bw = w - leg;
+    const { back, armD: leg, side, low } = cornerRuns(m), right = side === "derecha", bx = right ? x : x + leg, bw = w - leg;
     els.push(<rect key="body" x={x} y={y} width={w} height={h} fill={paint(m.color)} stroke="#334155" strokeWidth={fs * 0.08} />);
     if (back.doors > 0) for (let i = 0; i < back.doors; i++) els.push(<rect key={`p${i}`} x={bx + (i * bw) / back.doors + gap} y={y + gap} width={bw / back.doors - 2 * gap} height={h - 2 * gap} fill={paint(m.frontColor)} stroke={frontStroke} strokeWidth={line} />);
     else {
