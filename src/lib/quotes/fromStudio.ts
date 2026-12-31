@@ -1,4 +1,4 @@
-import { templateOf } from "@/lib/studio/library";
+import { isMade, templateOf } from "@/lib/studio/library";
 import { cutList, type Piece } from "@/lib/studio/pieces";
 import { roomOf } from "@/lib/studio/plan";
 import { defaultSheetOptions, grainFor, nestGroup } from "@/lib/studio/sheets";
@@ -110,7 +110,7 @@ export function estimateFromLayout(
   // Descripción para el cliente: muebles iguales agrupados.
   const nums = moduleNumbers(layout);
   const groups = new Map<string, { label: string; size: string; count: number; first: number }>();
-  for (const m of layout.modules) {
+  for (const m of layout.modules.filter(isMade)) {
     const size = `${cm(m.width)} × ${cm(m.height)} × ${cm(m.depth)} cm`;
     const key = `${m.label}|${size}`;
     const g = groups.get(key);

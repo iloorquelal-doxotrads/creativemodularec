@@ -1,4 +1,6 @@
-import { templateOf } from "./library";
+import { cornerRuns } from "./corner";
+import { isCounter, isMade, templateOf } from "./library";
+import { slattedWidth } from "./counter";
 import { hingesPerDoor, modulePieces, slatCount, SLAT_GAP_MM, type HardwareItem, type Piece } from "./pieces";
 import type { Layout, StudioModule } from "./types";
 import { hasGoldTrim, hasHorizontalTrim, isLogoPanel, isPvcPanel, pvcGrid } from "./pvc";
@@ -57,6 +59,48 @@ export function moduleSteps(m: StudioModule): { steps: string[]; warnings: strin
     steps.push("Suelda primero el marco de abajo y el de arriba; luego los parantes. Revisa que las diagonales midan igual.");
     steps.push("Pule las soldaduras, limpia y aplica fondo anticorrosivo y pintura.");
     warnings.push("Definir perfiles y espesores con Luisao antes de comprar.");
+    return { steps, warnings };
+  }
+
+  if (tpl.construction === "esquinero") {
+    const { back, arm, low } = cornerRuns(m);
+    steps.push(`Este mueble son dos cajas: el tramo de la pared (${cm(back.width)} cm) y el tramo que sale (${cm(arm.width)} cm). Arma cada una por separado.`);
+    steps.push(...moduleSteps(back).steps.slice(1, -1));
+    steps.push(hanging
+      ? "Fija en las paredes los colgadores a la altura marcada (con nivel). Cuelga primero el tramo de la pared, luego el que sale, y únelos con tornillos por dentro."
+      : "En el local: coloca primero el tramo de la pared, luego el que sale, nivela y únelos con tornillos por dentro.");
+    if (low) steps.push("Pon las dos cubiertas al final. La esquina de adentro queda cerrada: ahí no se guarda nada.");
+    if (tpl.sink) {
+      steps.push("Marca el corte del fregadero con la plantilla que trae, córtalo en la cubierta del tramo que sale y sella el canto cortado con silicón antes de ponerlo. Deja sin repisa el espacio del sifón.");
+      warnings.push("El fregadero necesita agua y desagüe: el plomero debe confirmar el recorrido y la caída del tubo antes de armar.");
+    }
+    warnings.push("Mide las dos paredes y revisa que la esquina esté a escuadra antes de cortar.");
+    return { steps, warnings };
+  }
+
+  if (isCounter(tpl.construction) || tpl.construction === "tocador") {
+    steps.push("Pega canto en todos los bordes que quedan a la vista.");
+    if (tpl.construction === "counter_recto") {
+      if (m.slats) steps.push(`Marca en el frente la parte ranurada (${cm(slattedWidth(m))} cm) y fija por detrás los ${slatCount(slattedWidth(m))} listones, con ${cm(SLAT_GAP_MM)} cm entre cada uno. Usa un taco como plantilla.`);
+      steps.push("Une el frente con los dos costados con escuadras y tornillos por dentro. Revisa que las diagonales midan igual.");
+      steps.push("Pon el forro interior y la repisa alta (2 tableros pegados), dejando 2 cm de vuelo hacia afuera.");
+      steps.push("Coloca el perfil dorado entre la parte ranurada y la lisa, y la base dorada metida hacia adentro.");
+      if (isLogoPanel(m)) steps.push("Coloca el logo centrado en la parte lisa del frente, con plantilla y nivel.");
+    } else if (tpl.construction === "counter_l") {
+      steps.push("Une el frente con el costado largo formando la L y cierra los extremos. Revisa escuadra.");
+      steps.push("Refuerza por dentro con escuadras cada 40 cm y coloca las cubiertas, dejando 2 cm de vuelo hacia afuera.");
+      if (m.slats) steps.push("Pega los 3 perfiles decorativos en la esquina, a plomo y con la misma separación.");
+    } else {
+      steps.push("Fija el panel de respaldo a la pared con nivel, anclado con tarugos.");
+      steps.push("Cuelga la repisa con cajones a 75 cm del piso, apoyada en escuadras ocultas, y pega el espejo encima.");
+    }
+    if (m.drawers > 0) steps.push(`Arma la cajonera de ${plural(m.drawers, "cajón", "cajones")}, prueba que corran suave y fíjala en su lugar.`);
+    if (isCounter(tpl.construction)) steps.push("Coloca el escritorio interior a 75 cm del piso y deja un pasacables para la computadora.");
+    if (m.led) {
+      steps.push("Pega la cinta LED en perfil con difusor y prueba que encienda antes de cerrar.");
+      warnings.push("Conectar el LED con la corriente cortada. La fuente debe quedar ventilada y fácil de alcanzar.");
+    }
+    if (isCounter(tpl.construction)) steps.push("En el local: nivela y fija el counter al piso o a la pared con escuadras ocultas.");
     return { steps, warnings };
   }
 
@@ -152,7 +196,7 @@ export function moduleSteps(m: StudioModule): { steps: string[]; warnings: strin
 
 export function assemblyGroups(layout: Layout): AssemblyGroup[] {
   const nums = moduleNumbers(layout);
-  const sorted = [...layout.modules].sort((a, b) => (nums.get(a.id) ?? 0) - (nums.get(b.id) ?? 0));
+  const sorted = layout.modules.filter(isMade).sort((a, b) => (nums.get(a.id) ?? 0) - (nums.get(b.id) ?? 0));
   const groups = new Map<string, AssemblyGroup>();
   for (const m of sorted) {
     const n = nums.get(m.id) ?? 0;

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatDate, todayInEcuador } from "@/lib/dates";
 import { describeModule, moduleSize } from "@/lib/studio/describe";
+import { isMade } from "@/lib/studio/library";
 import { cutList } from "@/lib/studio/pieces";
 import { cm } from "@/lib/studio/units";
 import { moduleNumbers, validateLayout } from "@/lib/studio/validate";
@@ -13,7 +14,7 @@ export function PiecesDocument({ s, backHref }: { s: SpaceData; backHref?: strin
   const list = cutList(s.layout);
   const nums = moduleNumbers(s.layout);
   const errors = validateLayout(s.layout).filter((i) => i.level === "error");
-  const modules = [...s.layout.modules].sort((a, b) => (nums.get(a.id) ?? 0) - (nums.get(b.id) ?? 0));
+  const modules = s.layout.modules.filter(isMade).sort((a, b) => (nums.get(a.id) ?? 0) - (nums.get(b.id) ?? 0));
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">

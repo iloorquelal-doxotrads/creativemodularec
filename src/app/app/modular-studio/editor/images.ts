@@ -1,3 +1,4 @@
+import { COLOR_IMAGE_MAX_CHARS } from "@/lib/studio/colorImages";
 import { LOGO_MAX_CHARS } from "@/lib/studio/pvc";
 
 /** Tamaño máximo de una foto de pedido (base64). Coincide con el límite del envío. */
@@ -58,6 +59,37 @@ export async function toNoteImage(file: File): Promise<string> {
     for (const [max, q] of [[1600, 0.82], [1280, 0.78], [1000, 0.72], [800, 0.65]] as const) {
       const data = draw(img, max, "#ffffff").toDataURL("image/jpeg", q);
       if (data.length <= NOTE_IMAGE_MAX_CHARS) return data;
+    }
+    throw new Error("La imagen es muy pesada. Prueba con otra o con una captura.");
+  } finally {
+    done();
+  }
+}
+
+export type ColorPhoto = { data: string; color: string; width: number; height: number };
+
+/** Foto de plancha: JPEG reducido, girado si hace falta, con su color promedio. */
+export async function toColorPhoto(file: File, quarterTurns = 0): Promise<ColorPhoto> {
+  const { img, done } = await openImage(file);
+  try {
+    for (const [max, q] of [[1200, 0.82], [1000, 0.78], [800, 0.72], [600, 0.65]] as const) {
+      const flat = draw(img, max, "#ffffff");
+      const cv = document.createElement("canvas");
+      const side = quarterTurns % 2 === 1;
+      cv.width = side ? flat.height : flat.width;
+      cv.height = side ? flat.width : flat.height;
+      const ctx = cv.getContext("2d")!;
+      ctx.translate(cv.width / 2, cv.height / 2);
+      ctx.rotate((quarterTurns * Math.PI) / 2);
+      ctx.drawImage(flat, -flat.width / 2, -flat.height / 2);
+      const data = cv.toDataURL("image/jpeg", q);
+      if (data.length > COLOR_IMAGE_MAX_CHARS) continue;
+      const px = ctx.getImageData(0, 0, cv.width, cv.height).data;
+      const sum = [0, 0, 0];
+      let n = 0;
+      for (let i = 0; i < px.length; i += 4 * 37) { sum[0] += px[i]; sum[1] += px[i + 1]; sum[2] += px[i + 2]; n++; }
+      const color = `#${sum.map((v) => Math.round(v / n).toString(16).padStart(2, "0")).join("")}`;
+      return { data, color, width: cv.width, height: cv.height };
     }
     throw new Error("La imagen es muy pesada. Prueba con otra o con una captura.");
   } finally {

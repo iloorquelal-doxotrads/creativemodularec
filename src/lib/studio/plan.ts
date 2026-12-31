@@ -1,4 +1,6 @@
 import type { Layout, Obstacle, StudioModule, Wall } from "./types";
+import { footprint } from "./corner";
+import { templateOf } from "./library";
 import { usableWidth } from "./units";
 
 /**
@@ -57,12 +59,13 @@ export function minAisle(layout: Layout): number | null {
   const room = roomOf(layout);
   const walls = new Map(layout.walls.map((w) => [w.id, w]));
   const items = layout.modules
-    .filter((m) => m.y <= 300 && walls.has(m.wallId)) // solo muebles que se apoyan en el piso
-    .map((m) => ({ m, r: modulePlanRect(m, walls.get(m.wallId)!, room) }));
+    .filter((m) => !templateOf(m.template).flat && !/silla_peluqueria|otomano|mesa_centro/.test(m.template) && m.y <= 300 && walls.has(m.wallId)) // solo muebles que se apoyan en el piso
+    .flatMap((m) => footprint(m).map((f) => ({ m, r: modulePlanRect(f, walls.get(m.wallId)!, room) })));
   if (items.length < 2) return null;
   let min: number | null = null;
   for (let i = 0; i < items.length; i++) {
     for (let j = i + 1; j < items.length; j++) {
+      if (items[i].m === items[j].m) continue;
       // Vecinos en la misma pared no forman un pasillo
       if (items[i].m.wallId === items[j].m.wallId && items[i].m.offset === items[j].m.offset) continue;
       const a = items[i].r, b = items[j].r;

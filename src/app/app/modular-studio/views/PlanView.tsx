@@ -1,4 +1,7 @@
 import { modulePlanRect, obstaclePlanRect, roomOf, planRectOnWall } from "@/lib/studio/plan";
+import { footprint } from "@/lib/studio/corner";
+import { isMade, templateOf } from "@/lib/studio/library";
+import { isClosedRoom, SOLID_MM } from "@/lib/studio/surroundings";
 import type { Layout } from "@/lib/studio/types";
 import { cm } from "@/lib/studio/units";
 
@@ -11,7 +14,7 @@ export function PlanView({
   floorColor?: string;
   selectedId?: string | null;
   errorIds?: Set<string>;
-  onSelect?: (kind: "module" | "obstacle", id: string) => void;
+  onSelect?: (kind: "module" | "obstacle" | "part", id: string) => void;
   className?: string;
 }) {
   const room = roomOf(layout);
@@ -22,7 +25,7 @@ export function PlanView({
   const walls = new Map(layout.walls.map((w) => [w.id, w]));
   const has = (side: string) => layout.walls.some((w) => w.side === side);
   // Los altos (colgados) se dibujan con línea punteada encima
-  const mods = [...layout.modules].sort((a, b) => a.y - b.y);
+  const mods = [...layout.modules].sort((a, b) => Number(Boolean(templateOf(b.template).flat)) - Number(Boolean(templateOf(a.template).flat)) || a.y - b.y);
 
   return (
     <svg viewBox={`${-pad} ${-pad} ${W + pad * 2} ${D + pad * 2}`} className={`h-auto w-full select-none ${className}`} role="img" aria-label={`Planta del espacio: ${cm(W)} por ${cm(D)} cm`}>
@@ -52,23 +55,35 @@ export function PlanView({
           : <rect key={o.id} x={w.side === "izquierda" ? -wallT : W} y={line.z} width={wallT} height={line.d} fill={color} stroke="#334155" strokeWidth={fs * 0.05} />;
       })}
 
+      {/* Muros interiores */}
+      {(layout.parts ?? []).filter((p) => p.depth >= SOLID_MM && p.height >= 1000).map((p) => {
+        const w = walls.get(p.wallId);
+        if (!w) return null;
+        const r = planRectOnWall(w, room, p.x, p.width, p.offset, p.depth);
+        const closed = isClosedRoom(p);
+        return <g key={p.id}><rect x={r.x} y={r.z} width={r.w} height={r.d} fill={closed ? "#cbd5e1" : "#475569"} stroke={selectedId === p.id ? "#006ebd" : "#334155"} strokeWidth={fs * (selectedId === p.id ? 0.2 : 0.05)} onClick={onSelect ? () => onSelect("part", p.id) : undefined} />
+          {closed ? <text x={r.x + r.w / 2} y={r.z + r.d / 2 + fs * 0.35} fontSize={fs} textAnchor="middle" fontWeight={700} fill="#334155" pointerEvents="none">{p.label}</text> : null}
+        </g>;
+      })}
+
       {/* Módulos */}
       {mods.map((m) => {
         const w = walls.get(m.wallId);
         if (!w) return null;
-        const r = modulePlanRect(m, w, room);
+        const rects = footprint(m).map((f) => modulePlanRect(f, w, room));
+        const r = rects[0];
         const high = m.y >= 1000;
         const err = errorIds?.has(m.id);
         const sel = selectedId === m.id;
         const rad = Math.min(fs * 0.8, r.w / 2.5, r.d / 2.5);
         return (
           <g key={m.id} onClick={onSelect ? () => onSelect("module", m.id) : undefined} style={{ cursor: onSelect ? "pointer" : undefined }}>
-            <rect
-              x={r.x} y={r.z} width={r.w} height={r.d}
-              fill={high ? "none" : m.color} fillOpacity={0.95}
+            {rects.map((q, i) => <rect key={i}
+              x={q.x} y={q.z} width={q.w} height={q.d}
+              fill={high ? "none" : isMade(m) ? m.color : m.frontColor} fillOpacity={0.95}
               stroke={err ? "#c62828" : sel ? "#006ebd" : "#0b1b33"} strokeWidth={err || sel ? fs * 0.2 : fs * 0.07}
               strokeDasharray={high ? `${fs * 0.4} ${fs * 0.25}` : undefined}
-            />
+            />)}
             <circle cx={r.x + r.w / 2} cy={r.z + r.d / 2} r={rad} fill={err ? "#c62828" : high ? "#64748b" : "#033d90"} />
             <text x={r.x + r.w / 2} y={r.z + r.d / 2 + rad * 0.38} fontSize={rad * 1.1} textAnchor="middle" fill="#fff" fontWeight={700}>
               {numbers.get(m.id)}

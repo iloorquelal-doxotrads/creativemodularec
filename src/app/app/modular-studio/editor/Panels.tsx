@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { libraryGroups, moduleLibrary, templateOf, type ModuleTemplate } from "@/lib/studio/library";
-import { handleColors, obstacleKinds, wallSides, type HandleColor, type Obstacle, type ObstacleKind, type SpaceStyle, type StudioModule, type Wall } from "@/lib/studio/types";
+import { isCounter, libraryGroups, MAX_BOARD_MM, MIN_BOARD_MM, moduleLibrary, templateOf, type ModuleTemplate } from "@/lib/studio/library";
+import { handleColors, obstacleKinds, wallSides, type HandleColor, type Obstacle, type ObstacleKind, type SpaceStyle, type StudioModule, type Wall, type WallPart } from "@/lib/studio/types";
 import { GOLD_TRIM_FINISH, GOLD_TRIM_VERTICAL_FINISH, hasGoldTrim, hasHorizontalTrim, isLogoPanel, isPvcPanel, LOGO_FINISH, PVC_COLOR, PVC_MATERIAL, pvcGrid } from "@/lib/studio/pvc";
+import { builtInImages } from "@/lib/studio/colorImages";
+import { leansOn, SOLID_MM } from "@/lib/studio/surroundings";
 import { cm } from "@/lib/studio/units";
 import { CmField, ColorPicker, Stepper, TextInput } from "./Inputs";
 import { toSmallPng } from "./images";
@@ -15,6 +17,7 @@ export const btnDanger = `${btn} border border-red-200 text-danger bg-white hove
 
 /** Dibujo pequeño de cada plantilla para la biblioteca. */
 function TemplateIcon({ t }: { t: ModuleTemplate }) {
+  if (t.icon) return <span className="flex h-12 w-12 items-center justify-center text-4xl" aria-hidden>{t.icon}</span>;
   const d = t.defaults;
   const s = 52 / Math.max(d.width, d.height);
   const w = Math.max(10, d.width * s), h = Math.max(4, d.height * s);
@@ -68,22 +71,28 @@ export function LibraryPanel({ walls, targetWallId, onTargetWall, onAdd }: { wal
           </li>
         ))}
       </ul>
+      {group === "Decoración" || group === "Peluquería y uñas" ? <p className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-brand-deep">La decoración y los equipos (lavacabezas, sillas) solo se ven en el diseño: no entran en piezas, planchas ni cotización.</p> : null}
       <p className="text-xs text-ink-muted">Las medidas iniciales son de referencia. Ajusta cada mueble a lo que necesita el cliente.</p>
     </div>
   );
 }
 
 export function ModulePanel({
-  m, n, walls, usedColors, onChange, onDuplicate, onDelete, onFill, onSnap, onAllHandles,
+  m, n, walls, parts = [], usedColors, onChange, onDuplicate, onDelete, onFill, onSnap, onAllHandles,
 }: {
-  m: StudioModule; n: number; walls: Wall[]; usedColors: string[];
+  m: StudioModule; n: number; walls: Wall[]; parts?: WallPart[]; usedColors: string[];
   onChange: (patch: Partial<StudioModule>) => void;
   onDuplicate: () => void; onDelete: () => void; onFill: () => void; onSnap: (dir: "left" | "right") => void;
   /** Pone este color de jaladeras en todos los muebles del diseño. */
   onAllHandles?: (c: HandleColor) => void;
 }) {
   const tpl = templateOf(m.template);
-  const box = tpl.construction === "caja" || tpl.construction === "caja_baja";
+  const corner = tpl.construction === "esquinero";
+  const box = tpl.construction === "caja" || tpl.construction === "caja_baja" || corner;
+  const deco = tpl.construction === "decoracion";
+  const counter = isCounter(tpl.construction);
+  const withDrawers = counter || tpl.construction === "tocador";
+  const solid = parts.filter((p) => p.wallId === m.wallId && p.depth >= SOLID_MM);
   const [confirmDelete, setConfirmDelete] = useState(false);
   return (
     <div className="space-y-4">
@@ -108,25 +117,49 @@ export function ModulePanel({
         <button type="button" className={btnSecondary} onClick={onFill}>↔ Llenar el espacio libre</button>
       </div>
 
+      {solid.length ? (
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-medium">Apoyar en</legend>
+          <div className="flex flex-wrap gap-1.5">
+            <Choice on={m.offset === 0} onClick={() => onChange({ offset: 0 })}>La pared</Choice>
+            {solid.map((p) => (
+              <Choice key={p.id} on={leansOn(m, p)} onClick={() => onChange({ offset: p.offset + p.depth, x: Math.max(p.x, Math.min(m.x, p.x + p.width - m.width)) })}>{p.label}</Choice>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+
+      {withDrawers ? <Stepper label="Cajones" value={m.drawers} max={6} onChange={(v) => onChange({ drawers: v })} /> : null}
       {box ? (
         <div className="grid grid-cols-2 gap-3">
           <Stepper label="Puertas" value={m.doors} onChange={(v) => onChange({ doors: v })} />
-          <Stepper label="Cajones" value={m.drawers} onChange={(v) => onChange({ drawers: v })} />
+          {corner ? null : <Stepper label="Cajones" value={m.drawers} onChange={(v) => onChange({ drawers: v })} />}
           <Stepper label="Repisas" value={m.shelves} max={20} onChange={(v) => onChange({ shelves: v })} />
           <Stepper label="Divisiones" value={m.divisions} onChange={(v) => onChange({ divisions: v })} />
         </div>
       ) : null}
 
-      <ColorPicker label="Color del mueble" value={m.color} used={usedColors} onChange={(c) => onChange({ color: c })} />
+      <ColorPicker label={deco ? "Color de detalles" : "Color del mueble"} value={m.color} used={usedColors} onChange={(c) => onChange({ color: c })} />
       {tpl.construction !== "metal" ? (
-        <ColorPicker label={box ? "Color de puertas y frentes" : "Color de la superficie"} value={m.frontColor} used={usedColors} onChange={(c) => onChange({ frontColor: c })} />
+        <ColorPicker label={tpl.backColor ? "Color del fondo" : box || withDrawers ? "Color de puertas y frentes" : deco ? "Color principal" : "Color de la superficie"} value={m.frontColor} used={usedColors} onChange={(c) => onChange({ frontColor: c })} />
       ) : null}
 
-      {tpl.top ? (
+      {tpl.top || counter ? (
         <ColorPicker label="Color de la cubierta" value={m.topColor ?? m.frontColor} used={usedColors} onChange={(c) => onChange({ topColor: c })} />
       ) : null}
 
       {box ? <Toggle checked={m.led} onChange={(v) => onChange({ led: v })} label="Luz LED en repisas" /> : null}
+      {withDrawers || /^deco_(espejo|lampara)$/.test(m.template) ? <Toggle checked={m.led} onChange={(v) => onChange({ led: v })} label="Luz LED" /> : null}
+      {counter ? (
+        <>
+          <Toggle checked={m.slats} onChange={(v) => onChange({ slats: v })} label={tpl.construction === "counter_l" ? "Tres listones de color en la esquina" : "Frente ranurado (listones)"} />
+          {tpl.construction === "counter_recto" ? <Toggle checked={isLogoPanel(m)} onChange={(v) => onChange({ finish: v ? LOGO_FINISH : null })} label="Logo del cliente en la parte lisa" /> : null}
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-medium">Color de los detalles</legend>
+            <div className="flex flex-wrap gap-1.5">{handleColors.map((c) => <Choice key={c.value} on={m.handleColor === c.value} onClick={() => onChange({ handleColor: c.value })}>{c.label}</Choice>)}</div>
+          </fieldset>
+        </>
+      ) : null}
       {tpl.construction === "panel" ? (
         <fieldset>
           <legend className="mb-1.5 text-sm font-medium">Material del panel</legend>
@@ -169,7 +202,7 @@ export function ModulePanel({
           </div>
         </fieldset>
       ) : null}
-      {box || (tpl.construction === "panel" && !isPvcPanel(m)) ? (
+      {(box && !corner) || (tpl.construction === "panel" && !isPvcPanel(m)) ? (
         <Toggle checked={m.slats} onChange={(v) => onChange({ slats: v })} label={box ? "Frente ranurado (listones)" : "Panel ranurado (listones)"} />
       ) : null}
       {box && (m.doors > 0 || m.drawers > 0) ? (
@@ -195,15 +228,15 @@ export function ModulePanel({
         </fieldset>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2">
+      {deco ? <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-ink-muted">Decoración o equipo: solo se ve en el diseño. No entra en piezas ni en la cotización.</p> : <div className="grid grid-cols-2 gap-2">
         <TextInput label="Material" value={m.material} placeholder="Ej.: Melamina blanca" onChange={(v) => onChange({ material: v })} maxLength={120} />
         <TextInput label="Acabado" value={m.finish} placeholder="Ej.: Mate, brillante" onChange={(v) => onChange({ finish: v })} maxLength={120} />
-      </div>
+      </div>}
       <details className="rounded-xl border border-line bg-white p-3 text-sm">
         <summary className="cursor-pointer font-semibold text-brand-deep">Más detalles (taller)</summary>
         <div className="mt-3 space-y-3">
           <div className="grid grid-cols-2 gap-2">
-            <CmField label="Espesor tablero" value={m.board} min={3} onChange={(v) => v !== null && onChange({ board: v })} hint="Kitim: confirmar" />
+            <CmField label="Espesor tablero" value={m.board} min={MIN_BOARD_MM} onChange={(v) => v !== null && onChange({ board: Math.min(v, MAX_BOARD_MM) })} hint="Kitim: confirmar" />
             <CmField label="Espesor fondo" value={m.back} onChange={(v) => onChange({ back: v ?? 0 })} hint="0 = sin fondo" />
           </div>
           <TextInput label="Herrajes" value={m.hardwareNotes} placeholder="Ej.: bisagras cierre suave" onChange={(v) => onChange({ hardwareNotes: v })} maxLength={500} />
@@ -254,9 +287,11 @@ export function newObstacle(kind: ObstacleKind, wall: Wall, wallW: number, wallH
 }
 
 export function WallPanel({
-  wall, obstacles, selectedObstacle, usedSides, canDelete, onChange, onAddObstacle, onSelectObstacle, onChangeObstacle, onDeleteObstacle, onDeleteWall,
+  wall, wallColor, usedColors, parts, selectedPart, onAddPart, onSelectPart, onChangePart, onDeletePart, obstacles, selectedObstacle, usedSides, canDelete, onChange, onAddObstacle, onSelectObstacle, onChangeObstacle, onDeleteObstacle, onDeleteWall,
 }: {
-  wall: Wall; obstacles: Obstacle[]; selectedObstacle: Obstacle | null; usedSides: string[]; canDelete: boolean;
+  wall: Wall; wallColor: string; usedColors: string[]; parts: WallPart[]; selectedPart: WallPart | null;
+  onAddPart: (k: PartKind) => void; onSelectPart: (id: string) => void; onChangePart: (id: string, p: Partial<WallPart>) => void; onDeletePart: (id: string) => void;
+  obstacles: Obstacle[]; selectedObstacle: Obstacle | null; usedSides: string[]; canDelete: boolean;
   onChange: (patch: Partial<Wall>) => void;
   onAddObstacle: (k: ObstacleKind) => void;
   onSelectObstacle: (id: string) => void;
@@ -293,6 +328,37 @@ export function WallPanel({
         </div>
         <p className="mt-2 text-xs text-ink-muted">Se usa siempre la medida más corta para que el mueble entre.</p>
       </details>
+
+      <div className="rounded-xl border border-line p-3">
+        <ColorPicker local label="Acabado de esta pared" value={wall.color ?? wallColor} used={usedColors} onChange={(c) => onChange({ color: c })} />
+        {wall.color ? <button type="button" onClick={() => onChange({ color: null })} className="mt-2 text-xs font-semibold text-brand-blue hover:underline">Dejarla igual a las demás paredes</button> : null}
+      </div>
+
+      <div>
+        <p className="text-sm font-semibold text-brand-deep">Agregar otra pared o acabado</p>
+        <div className="mt-2 grid grid-cols-3 gap-1.5">
+          {partKinds.map((k) => (
+            <button key={k.value} type="button" title={k.hint} onClick={() => onAddPart(k.value)}
+              className="min-h-11 rounded-xl border border-line bg-white px-2 py-2 text-xs font-semibold text-brand-deep hover:border-brand-blue hover:bg-blue-50">
+              + {k.label}
+            </button>
+          ))}
+        </div>
+        {parts.length ? (
+          <ul className="mt-2 space-y-1.5">
+            {parts.map((p) => (
+              <li key={p.id}>
+                <button type="button" onClick={() => onSelectPart(p.id)}
+                  className={`w-full rounded-lg border px-3 py-2 text-left text-sm ${selectedPart?.id === p.id ? "border-brand-blue bg-blue-50" : "border-line bg-white"}`}>
+                  <span className="font-semibold">{p.label}</span>
+                  <span className="text-ink-muted"> · {cm(p.width)} × {cm(p.height)} cm, a {cm(p.x)} cm de la izquierda</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {selectedPart ? <PartEditor key={selectedPart.id} p={selectedPart} usedColors={usedColors} onChange={(c) => onChangePart(selectedPart.id, c)} onDelete={() => onDeletePart(selectedPart.id)} /> : null}
+      </div>
 
       <div>
         <p className="text-sm font-semibold text-brand-deep">Marcar en esta pared</p>
@@ -341,6 +407,42 @@ export function WallPanel({
   );
 }
 
+export const partKinds = [
+  { value: "paralela", label: "Pared blanca", hint: "Pared extra, en el mismo sentido que esta (por ejemplo, para cerrar un rincón)." },
+  { value: "saliente", label: "Pared que sale", hint: "Pared extra que sale de esta hacia el centro del local." },
+  { value: "cuarto", label: "Cuarto cerrado", hint: "Un baño o una bodega: se ve tapado, con su nombre encima." },
+  { value: "acabado", label: "Parte con ladrillo", hint: "Solo una parte de esta pared con ladrillo u otro acabado." },
+] as const;
+export type PartKind = (typeof partKinds)[number]["value"];
+
+export function newPart(kind: PartKind, wall: Wall, wallW: number, wallH: number): WallPart {
+  const base = { id: crypto.randomUUID(), wallId: wall.id, y: 0, height: wallH };
+  const center = (w: number) => Math.max(0, Math.round((wallW - w) / 20) * 10);
+  if (kind === "paralela") { const width = Math.min(1500, wallW); return { ...base, label: "Pared blanca", x: center(width), width, depth: 100, offset: 1000, color: "#ffffff" }; }
+  if (kind === "saliente") return { ...base, label: "Pared que sale", x: center(100), width: 100, depth: 1200, offset: 0, color: "#ffffff" };
+  if (kind === "cuarto") { const width = Math.min(1500, wallW); return { ...base, label: "Baño", x: wallW - width, width, depth: 1200, offset: 0, color: "#ffffff" }; }
+  const width = Math.min(1000, wallW);
+  return { ...base, label: "Ladrillo visto", x: 0, width, depth: 10, offset: 0, color: builtInImages[0].color };
+}
+
+function PartEditor({ p, usedColors, onChange, onDelete }: { p: WallPart; usedColors: string[]; onChange: (c: Partial<WallPart>) => void; onDelete: () => void }) {
+  return (
+    <div className="mt-2 space-y-3 rounded-xl border border-brand-blue bg-blue-50/40 p-3">
+      <TextInput label="Nombre" value={p.label} onChange={(v) => onChange({ label: v ?? "Pared" })} maxLength={60} />
+      <div className="grid grid-cols-2 gap-2">
+        <CmField label="Desde la izquierda" value={p.x} onChange={(v) => v !== null && onChange({ x: v })} />
+        <CmField label="Desde el piso" value={p.y} onChange={(v) => v !== null && onChange({ y: v })} />
+        <CmField label="Ancho" value={p.width} min={10} onChange={(v) => v !== null && onChange({ width: v })} />
+        <CmField label="Alto" value={p.height} min={10} onChange={(v) => v !== null && onChange({ height: v })} />
+        <CmField label="Cuánto sale" value={p.depth} min={1} onChange={(v) => v !== null && onChange({ depth: v })} hint={`Menos de ${cm(SOLID_MM)} cm: solo acabado`} />
+        <CmField label="Separada de la pared" value={p.offset} onChange={(v) => onChange({ offset: v ?? 0 })} />
+      </div>
+      <ColorPicker local label="Color o acabado" value={p.color} used={usedColors} onChange={(c) => onChange({ color: c })} />
+      <button type="button" className={btnDanger} onClick={onDelete}>Quitar</button>
+    </div>
+  );
+}
+
 function ObstacleEditor({ o, onChange, onDelete }: { o: Obstacle; onChange: (p: Partial<Obstacle>) => void; onDelete: () => void }) {
   const protrudes = o.kind === "columna" || o.kind === "viga";
   return (
@@ -362,11 +464,28 @@ function ObstacleEditor({ o, onChange, onDelete }: { o: Obstacle; onChange: (p: 
 export function StylePanel({ style, onChange, notes, onNotes }: { style: SpaceStyle; onChange: (s: SpaceStyle) => void; notes: string | null; onNotes: (v: string | null) => void }) {
   return (
     <div className="space-y-4">
-      <ColorPicker label="Color de las paredes" value={style.wallColor} used={["#f1f5f9", "#e2e8f0"]} onChange={(c) => onChange({ ...style, wallColor: c })} />
-      <ColorPicker label="Color del piso" value={style.floorColor} used={["#d9dee5", "#e7e5e4"]} onChange={(c) => onChange({ ...style, floorColor: c })} />
+      <ColorPicker local label="Color de las paredes" value={style.wallColor} used={["#f1f5f9", "#e2e8f0"]} onChange={(c) => onChange({ ...style, wallColor: c })} />
+      <ColorPicker local label="Color del piso" value={style.floorColor} used={["#d9dee5", "#e7e5e4"]} onChange={(c) => onChange({ ...style, floorColor: c })} />
+      {style.ceilingColor ? (
+        <div>
+          <ColorPicker local label="Color del techo" value={style.ceilingColor} onChange={(c) => onChange({ ...style, ceilingColor: c })} />
+          <button type="button" onClick={() => onChange({ ...style, ceilingColor: null })} className="mt-2 text-xs font-semibold text-brand-blue hover:underline">Quitar el techo de la vista</button>
+        </div>
+      ) : (
+        <button type="button" className={btnSecondary} onClick={() => onChange({ ...style, ceilingColor: builtInImages[2].color })}>+ Mostrar el techo</button>
+      )}
       <LogoPicker logo={style.logo ?? null} onChange={(logo) => onChange({ ...style, logo })} />
       <TextInput label="Notas del diseño (salen en la propuesta)" value={notes} multiline maxLength={5000} onChange={onNotes} placeholder="Ej.: Se respetan los colores del cliente. Iluminación LED en exhibidores." />
     </div>
+  );
+}
+
+function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick}
+      className={`min-h-11 rounded-xl border px-3 text-sm font-semibold ${on ? "border-brand-blue bg-blue-50 text-brand-deep" : "border-line bg-white"}`}>
+      {children}
+    </button>
   );
 }
 

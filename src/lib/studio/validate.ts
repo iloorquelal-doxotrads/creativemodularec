@@ -1,6 +1,8 @@
 import { obstacleKinds, type Layout, type Obstacle, type StudioModule, type Wall } from "./types";
+import { footprint } from "./corner";
 import { templateOf } from "./library";
-import { modulePlanRect, obstaclePlanRect, minAisle, planOverlap, roomOf } from "./plan";
+import { modulePlanRect, obstaclePlanRect, minAisle, planOverlap, planRectOnWall, roomOf } from "./plan";
+import { obstacleFace, solidParts } from "./surroundings";
 import { cm, usableHeight, usableWidth } from "./units";
 
 export { cm, usableHeight, usableWidth } from "./units";
@@ -26,6 +28,7 @@ function horizontallyOverlap(a: Rect, b: Rect): boolean {
 }
 
 const obstacleLabel = (k: string) => obstacleKinds.find((o) => o.value === k)?.label ?? "Obstáculo";
+const isFlat = (m: StudioModule) => templateOf(m.template).flat === true;
 const blocks = (k: string) => obstacleKinds.find((o) => o.value === k)?.blocks ?? false;
 
 /** Números de módulo (1, 2, 3…) en el orden de las paredes y de izquierda a derecha. */
@@ -88,9 +91,12 @@ export function validateLayout(layout: Layout): Issue[] {
       }
 
       for (const o of obs) {
-        if (!overlaps(m, o)) continue;
+        if (tpl.flat || !overlaps(m, o)) continue;
         // Un mueble separado de la pared (góndola) no tapa lo que está en la pared.
-        if (m.offset >= (o.depth ?? 100)) continue;
+        const face = obstacleFace(layout, o);
+        if (m.offset >= face + (o.depth ?? 100)) continue;
+        // Un mueble detrás del muro donde está la puerta tampoco la tapa.
+        if (face > 0 && m.offset + m.depth <= face) continue;
         if (blocks(o.kind)) {
           issues.push({ level: "error", moduleId: m.id, obstacleId: o.id, wallId: wall.id, message: `${name(m)}: tapa ${o.kind === "columna" || o.kind === "viga" ? "o choca con " : ""}${obstacleLabel(o.kind).toLowerCase()}.` });
         } else {
@@ -110,8 +116,9 @@ export function validateLayout(layout: Layout): Issue[] {
     for (let i = 0; i < mods.length; i++) {
       for (let j = i + 1; j < mods.length; j++) {
         const a = mods[i], b = mods[j];
-        const depthOverlap = a.offset < b.offset + b.depth && b.offset < a.offset + a.depth;
-        if (overlaps(a, b) && depthOverlap) {
+        if (isFlat(a) || isFlat(b)) continue;
+        const crash = footprint(a).some((p) => footprint(b).some((q) => overlaps(p, q) && p.offset < q.offset + q.depth && q.offset < p.offset + p.depth));
+        if (crash) {
           const [first, second] = (nums.get(a.id) ?? 0) < (nums.get(b.id) ?? 0) ? [a, b] : [b, a];
           issues.push({ level: "error", moduleId: second.id, wallId: wall.id, message: `${name(second)}: se cruza con el módulo ${nums.get(first.id)}.` });
         }
@@ -138,8 +145,8 @@ export function validateLayout(layout: Layout): Issue[] {
   const room = roomOf(layout);
   const wallById = new Map(layout.walls.map((w) => [w.id, w]));
   const placed = layout.modules
-    .filter((m) => wallById.has(m.wallId))
-    .map((m) => ({ m, r: modulePlanRect(m, wallById.get(m.wallId)!, room), wall: wallById.get(m.wallId)! }));
+    .filter((m) => wallById.has(m.wallId) && !isFlat(m))
+    .flatMap((m) => footprint(m).map((f) => ({ m, r: modulePlanRect(f, wallById.get(m.wallId)!, room), wall: wallById.get(m.wallId)! })));
   for (let i = 0; i < placed.length; i++) {
     for (let j = i + 1; j < placed.length; j++) {
       const a = placed[i], b = placed[j];
@@ -164,6 +171,18 @@ export function validateLayout(layout: Layout): Issue[] {
       }
     }
   }
+  // Muros interiores: ningún mueble puede atravesarlos
+  for (const wall of layout.walls) {
+    for (const part of solidParts(layout, wall.id)) {
+      const prect = planRectOnWall(wall, room, part.x, part.width, part.offset, part.depth);
+      for (const p of placed) {
+        const vertical = p.m.y < part.y + part.height && part.y < p.m.y + p.m.height;
+        if (vertical && planOverlap(prect, p.r)) {
+          issues.push({ level: "error", moduleId: p.m.id, wallId: p.wall.id, message: `${name(p.m)}: atraviesa el muro “${part.label}”. Muévelo o usa “Apoyar en” para ponerlo sobre el muro.` });
+        }
+      }
+    }
+  }
   const aisle = minAisle(layout);
   if (aisle !== null && aisle < 700) {
     issues.push({ level: "aviso", wallId: layout.walls[0]?.id ?? "", message: `Hay un paso de solo ${cm(aisle)} cm entre muebles. Revisa que se pueda caminar cómodo.` });
@@ -181,8 +200,9 @@ export function validateLayout(layout: Layout): Issue[] {
 export function findFreeX(wall: Wall, layout: Layout, rect: { y: number; width: number; height: number }, ignoreId?: string): number | null {
   const W = usableWidth(wall);
   const blockers: Rect[] = [
-    ...layout.modules.filter((m) => m.wallId === wall.id && m.id !== ignoreId),
+    ...layout.modules.filter((m) => m.wallId === wall.id && m.id !== ignoreId && !isFlat(m)),
     ...layout.obstacles.filter((o: Obstacle) => o.wallId === wall.id && blocks(o.kind)),
+    ...solidParts(layout, wall.id),
   ].filter((b) => b.y < rect.y + rect.height && rect.y < b.y + b.height);
   const candidates = [0, ...blockers.map((b) => b.x + b.width)].sort((a, b) => a - b);
   for (const x of candidates) {
@@ -197,8 +217,9 @@ export function findFreeX(wall: Wall, layout: Layout, rect: { y: number; width: 
 export function largestGap(wall: Wall, layout: Layout, band: { y: number; height: number }, ignoreId?: string): { x: number; width: number } {
   const W = usableWidth(wall);
   const blockers = [
-    ...layout.modules.filter((m) => m.wallId === wall.id && m.id !== ignoreId),
+    ...layout.modules.filter((m) => m.wallId === wall.id && m.id !== ignoreId && !isFlat(m)),
     ...layout.obstacles.filter((o) => o.wallId === wall.id && blocks(o.kind)),
+    ...solidParts(layout, wall.id),
   ]
     .filter((b) => b.y < band.y + band.height && band.y < b.y + b.height)
     .map((b) => [Math.max(0, b.x), Math.min(W, b.x + b.width)] as const)
