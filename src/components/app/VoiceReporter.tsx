@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MAX_AUDIO_SECONDS, reportIcons, reportKinds, type ReportKind } from "@/config/reports";
 import { sendReport, setReportKind, type SavedReport, type SendInput } from "@/app/app/registros/actions";
+import { PlanCard } from "./PlanCard";
 import { compressPhoto } from "@/lib/photos";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -17,11 +18,12 @@ const extension: Record<string, string> = { "audio/webm": "webm", "audio/mp4": "
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 /** Un botón para contar con la voz qué se hizo. También foto o texto. */
-export function VoiceReporter({ userId }: { userId: string }) {
+export function VoiceReporter({ userId, canFile = false }: { userId: string; canFile?: boolean }) {
   const [phase, setPhase] = useState<Phase>("listo");
   const [seconds, setSeconds] = useState(0);
   const [report, setReport] = useState<SavedReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [filed, setFiled] = useState(false);
   const [writing, setWriting] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
   const cancelled = useRef(false);
@@ -61,6 +63,7 @@ export function VoiceReporter({ userId }: { userId: string }) {
       const res = await sendReport(next.input);
       if (!res.report) throw new Error(res.error);
       job.current = null;
+      if (res.report.id !== report?.id) setFiled(false);
       setReport(res.report);
       setWriting(false);
       setPhase("listo");
@@ -153,6 +156,8 @@ export function VoiceReporter({ userId }: { userId: string }) {
         <div className="space-y-3 rounded-2xl bg-emerald-50 p-4" aria-live="polite">
           <p className="text-xl font-bold text-success">✓ Guardado</p>
           <p className="whitespace-pre-line text-base">{report.body ? `“${report.body}”` : report.audios ? "Tu audio quedó guardado." : "Tu foto quedó guardada."}</p>
+          {canFile && report.body ? <PlanCard key={`${report.id}:${report.body}`} reportId={report.id} auto onFiled={() => setFiled(true)} /> : null}
+          {filed ? null : <>
           <p className="text-sm font-semibold text-ink-muted">¿Qué es? Si está mal, toca el correcto.</p>
           <div className="grid grid-cols-2 gap-2">
             {reportKinds.list.map((k) => (
@@ -162,7 +167,8 @@ export function VoiceReporter({ userId }: { userId: string }) {
               </button>
             ))}
           </div>
-          <button type="button" onClick={() => { setReport(null); setError(null); }} className="min-h-12 w-full rounded-xl border border-brand-deep bg-white text-base font-bold text-brand-deep">Listo, contar otra cosa</button>
+          </>}
+          <button type="button" onClick={() => { setReport(null); setFiled(false); setError(null); }} className="min-h-12 w-full rounded-xl border border-brand-deep bg-white text-base font-bold text-brand-deep">Listo, contar otra cosa</button>
         </div>
       ) : (
         <h2 className="text-center text-xl font-bold">¿Qué hiciste? Cuéntame</h2>

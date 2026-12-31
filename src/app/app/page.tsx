@@ -109,7 +109,7 @@ async function OwnerDashboard({ user }: { user: CurrentUser }) {
         </>}
       />
 
-      <div className="mb-6 max-w-xl"><VoiceReporter userId={user.id} /></div>
+      <div className="mb-6 max-w-xl"><VoiceReporter userId={user.id} canFile={user.isOwner} /></div>
 
       {newReports ? (
         <Link href="/app/registros" className="mb-6 flex items-center justify-between gap-3 rounded-[var(--radius-card)] border border-brand-blue bg-blue-50 p-4 font-semibold text-brand-deep hover:bg-blue-100">
@@ -343,7 +343,7 @@ async function MyDay({ user, extra }: { user: CurrentUser; extra?: ReactNode }) 
     <>
       <PageHeader title={`Hola, ${user.fullName}`} subtitle={`Hoy es ${formatDate(today)}. Toca el botón azul y cuéntame qué hiciste.`} />
       <div className="space-y-4">
-        <VoiceReporter userId={user.id} />
+        <VoiceReporter userId={user.id} canFile={user.isOwner} />
         {sent.length ? (
           <Card>
             <CardTitle>Lo que contaste hoy ({sent.length})</CardTitle>

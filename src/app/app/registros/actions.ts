@@ -4,8 +4,12 @@ import { refresh } from "next/cache";
 import { MAX_AUDIO_BYTES, reportKinds, type ReportKind } from "@/config/reports";
 import { requireOwner, requireStaff } from "@/lib/auth";
 import { dbErrorMessage, FormError, isUuid, oneOf, text, toFormState, uuidOrNull, type FormState } from "@/lib/forms";
+import { todayInEcuador } from "@/lib/dates";
+import { normalizePhone } from "@/lib/phone";
 import { classifyReport, guessProject, type ProjectHint } from "@/lib/reports/classify";
+import { checkItems, parseDraft, resolvePlan, type PlanItem } from "@/lib/reports/plan";
 import { transcribe } from "@/lib/reports/transcribe";
+import { understand } from "@/lib/reports/understand";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type SavedReport = { id: string; kind: ReportKind; body: string | null; audios: number; photos: number };
@@ -62,6 +66,7 @@ export async function sendReport(input: SendInput): Promise<SendResult> {
       const body = [c.body, added].filter(Boolean).join("\n").slice(0, 5000) || null;
       const { data, error } = await supabase.from("field_reports").update({
         body,
+        plan: null,
         kind: c.kind === "nota" ? classifyReport(body) : c.kind,
         project_id: c.project_id ?? guessProject(body, hints),
         audio_paths: audio ? [...c.audio_paths, audio] : c.audio_paths,
@@ -121,4 +126,57 @@ export async function setReportStatus(id: string, status: "nuevo" | "descartado"
   const supabase = await createSupabaseServerClient();
   await supabase.from("field_reports").update({ status }).eq("id", id);
   refresh();
+}
+
+export type Filed = { label: string; href: string };
+export type PlanResult = { items: PlanItem[]; projectId: string | null; team: { id: string; full_name: string }[]; error?: string };
+
+/** Dueños: propone dónde guardar un registro. No guarda nada en las áreas. */
+export async function planReport(id: string): Promise<PlanResult> {
+  await requireOwner();
+  const none = (error?: string): PlanResult => ({ items: [], projectId: null, team: [], error });
+  if (!isUuid(id)) return none("Registro no válido.");
+  const supabase = await createSupabaseServerClient();
+  const { data: r } = await supabase.from("field_reports").select("id, body, plan, project_id, profile_id, created_at, status, filed").eq("id", id).maybeSingle();
+  if (!r || r.status !== "nuevo" || r.filed || !r.body) return none();
+
+  const [{ data: clients }, { data: leads }, { data: projects }, { data: team }] = await Promise.all([
+    supabase.from("clients").select("id, full_name").is("archived_at", null).limit(1000),
+    supabase.from("leads").select("id, client_id").is("archived_at", null).not("stage", "in", "(ganado,perdido)").order("created_at", { ascending: false }).limit(500),
+    supabase.from("projects").select("client_id").is("archived_at", null).not("status", "in", "(cerrado,cancelado)").limit(500),
+    supabase.from("profiles").select("id, full_name").eq("is_active", true).not("role", "is", null).order("full_name"),
+  ]);
+  const people = (team ?? []) as { id: string; full_name: string }[];
+  let draft = parseDraft(r.plan);
+  if (!draft) {
+    // "Mañana" se cuenta desde el día en que se grabó.
+    draft = await understand(r.body, todayInEcuador(new Date(r.created_at)), people.find((p) => p.id === r.profile_id)?.full_name ?? "el equipo");
+    if (!draft) return none("No pude ordenarlo ahora. Tu registro sí quedó guardado.");
+    await supabase.from("field_reports").update({ plan: draft }).eq("id", id).eq("body", r.body);
+  }
+  const items = resolvePlan(draft, {
+    today: todayInEcuador(), authorId: r.profile_id, clients: clients ?? [], leads: leads ?? [], team: people,
+    projectClientIds: (projects ?? []).map((p) => p.client_id as string),
+  });
+  return { items, projectId: r.project_id, team: people };
+}
+
+/** Dueños: "Sí, guardar". Guarda todo junto en su área, o nada. */
+export async function fileReport(id: string, projectId: string | null, raw: unknown): Promise<{ filed?: Filed[]; error?: string }> {
+  await requireOwner();
+  if (!isUuid(id) || (projectId && !isUuid(projectId))) return { error: "Registro no válido." };
+  const checked = checkItems(raw);
+  if ("error" in checked) return checked;
+  const supabase = await createSupabaseServerClient();
+  const lead = checked.items.find((i) => i.type === "prospecto");
+  const phone = lead && !lead.client_id ? normalizePhone(lead.whatsapp) : null;
+  if (phone) {
+    const { data: dup } = await supabase.from("clients").select("full_name").is("archived_at", null)
+      .or(`phone_normalized.eq.${phone},whatsapp_normalized.eq.${phone}`).limit(1).maybeSingle();
+    if (dup) return { error: `Ese WhatsApp ya es de ${dup.full_name}. Revisa el número.` };
+  }
+  const { data, error } = await supabase.rpc("file_report", { p_id: id, p_project: projectId, p_items: checked.items });
+  if (error) return { error: dbErrorMessage(error) };
+  refresh();
+  return { filed: data as Filed[] };
 }
