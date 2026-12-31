@@ -1,49 +1,27 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { MAX_AUDIO_SECONDS, reportIcons, reportKinds, type ReportKind } from "@/config/reports";
+import { useRef, useState } from "react";
+import { reportIcons, reportKinds, type ReportKind } from "@/config/reports";
 import { sendReport, setReportKind, type SavedReport, type SendInput } from "@/app/app/registros/actions";
+import { PlanCard } from "./PlanCard";
+import { clock, useRecorder } from "./useRecorder";
 import { compressPhoto } from "@/lib/photos";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
-type Phase = "listo" | "grabando" | "enviando" | "error";
+type Phase = "listo" | "enviando" | "error";
 type Upload = { bucket: "audios" | "fotos"; path: string; blob: Blob; type: string; done?: boolean };
 type Job = { uploads: Upload[]; input: SendInput };
 
 const big = "flex w-full items-center justify-center gap-3 rounded-2xl px-4 font-bold shadow-sm transition-colors disabled:opacity-50";
-const formats = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/webm"];
-const extension: Record<string, string> = { "audio/webm": "webm", "audio/mp4": "mp4", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/aac": "aac" };
-
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-
 /** Un botón para contar con la voz qué se hizo. También foto o texto. */
-export function VoiceReporter({ userId }: { userId: string }) {
+export function VoiceReporter({ userId, canFile = false }: { userId: string; canFile?: boolean }) {
   const [phase, setPhase] = useState<Phase>("listo");
-  const [seconds, setSeconds] = useState(0);
   const [report, setReport] = useState<SavedReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [filed, setFiled] = useState(false);
   const [writing, setWriting] = useState(false);
-  const recorder = useRef<MediaRecorder | null>(null);
-  const cancelled = useRef(false);
   const job = useRef<Job | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (phase !== "grabando") return;
-    const started = Date.now();
-    const id = setInterval(() => {
-      const s = Math.floor((Date.now() - started) / 1000);
-      setSeconds(s);
-      if (s >= MAX_AUDIO_SECONDS && recorder.current?.state === "recording") recorder.current.stop();
-    }, 250);
-    return () => clearInterval(id);
-  }, [phase]);
-
-  // Si sale de la pantalla, se apaga el micrófono.
-  useEffect(() => () => {
-    cancelled.current = true;
-    recorder.current?.stream.getTracks().forEach((t) => t.stop());
-  }, []);
 
   async function run(next: Job) {
     job.current = next;
@@ -61,6 +39,7 @@ export function VoiceReporter({ userId }: { userId: string }) {
       const res = await sendReport(next.input);
       if (!res.report) throw new Error(res.error);
       job.current = null;
+      if (res.report.id !== report?.id) setFiled(false);
       setReport(res.report);
       setWriting(false);
       setPhase("listo");
@@ -70,38 +49,10 @@ export function VoiceReporter({ userId }: { userId: string }) {
     }
   }
 
-  async function record() {
-    setError(null);
-    if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      setError("Este teléfono no deja grabar aquí. Manda una foto o escribe.");
-      return;
-    }
-    let stream: MediaStream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      setError("Falta el permiso del micrófono. Cuando el teléfono pregunte, toca “Permitir”. Si no pregunta, actívalo en los ajustes del teléfono.");
-      return;
-    }
-    const mimeType = formats.find((f) => MediaRecorder.isTypeSupported(f));
-    const rec = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32_000 });
-    const chunks: Blob[] = [];
-    cancelled.current = false;
-    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-    rec.onstop = () => {
-      stream.getTracks().forEach((t) => t.stop());
-      const type = (rec.mimeType || mimeType || "audio/webm").split(";")[0];
-      const blob = new Blob(chunks, { type });
-      if (cancelled.current) return;
-      if (blob.size < 1000) { setPhase("listo"); setError("No se escuchó nada. Inténtalo otra vez."); return; }
-      const path = `${userId}/${crypto.randomUUID()}.${extension[type] ?? "webm"}`;
-      void run({ uploads: [{ bucket: "audios", path, blob, type }], input: { reportId: report?.id, audioPath: path } });
-    };
-    recorder.current = rec;
-    rec.start(1000);
-    setSeconds(0);
-    setPhase("grabando");
-  }
+  const mic = useRecorder({
+    userId, onError: setError,
+    onRecorded: ({ blob, type, path }) => void run({ uploads: [{ bucket: "audios", path, blob, type }], input: { reportId: report?.id, audioPath: path } }),
+  });
 
   async function sendPhotos(files: FileList) {
     setPhase("enviando");
@@ -127,13 +78,13 @@ export function VoiceReporter({ userId }: { userId: string }) {
     if (res.error) { setReport(before); setError(res.error); }
   }
 
-  if (phase === "grabando") {
+  if (mic.recording) {
     return (
       <section className="space-y-4 rounded-[var(--radius-card)] border-2 border-danger bg-white p-5 text-center" aria-live="polite">
         <p className="text-lg font-bold text-danger"><span className="mr-2 inline-block h-3 w-3 animate-pulse rounded-full bg-danger" aria-hidden />Te escucho… habla normal</p>
-        <p className="font-heading text-4xl font-bold tabular-nums text-brand-deep">{clock(seconds)}</p>
-        <button type="button" onClick={() => recorder.current?.stop()} className={`${big} min-h-24 bg-success text-2xl text-white`}>✓ Terminar y mandar</button>
-        <button type="button" onClick={() => { cancelled.current = true; recorder.current?.stop(); setPhase("listo"); }} className="min-h-11 w-full text-base text-ink-muted">Borrar y no mandar</button>
+        <p className="font-heading text-4xl font-bold tabular-nums text-brand-deep">{clock(mic.seconds)}</p>
+        <button type="button" onClick={mic.stop} className={`${big} min-h-24 bg-success text-2xl text-white`}>✓ Terminar y mandar</button>
+        <button type="button" onClick={mic.cancel} className="min-h-11 w-full text-base text-ink-muted">Borrar y no mandar</button>
       </section>
     );
   }
@@ -153,6 +104,8 @@ export function VoiceReporter({ userId }: { userId: string }) {
         <div className="space-y-3 rounded-2xl bg-emerald-50 p-4" aria-live="polite">
           <p className="text-xl font-bold text-success">✓ Guardado</p>
           <p className="whitespace-pre-line text-base">{report.body ? `“${report.body}”` : report.audios ? "Tu audio quedó guardado." : "Tu foto quedó guardada."}</p>
+          {canFile && report.body ? <PlanCard key={`${report.id}:${report.body}`} reportId={report.id} auto onFiled={() => setFiled(true)} /> : null}
+          {filed ? null : <>
           <p className="text-sm font-semibold text-ink-muted">¿Qué es? Si está mal, toca el correcto.</p>
           <div className="grid grid-cols-2 gap-2">
             {reportKinds.list.map((k) => (
@@ -162,7 +115,8 @@ export function VoiceReporter({ userId }: { userId: string }) {
               </button>
             ))}
           </div>
-          <button type="button" onClick={() => { setReport(null); setError(null); }} className="min-h-12 w-full rounded-xl border border-brand-deep bg-white text-base font-bold text-brand-deep">Listo, contar otra cosa</button>
+          </>}
+          <button type="button" onClick={() => { setReport(null); setFiled(false); setError(null); }} className="min-h-12 w-full rounded-xl border border-brand-deep bg-white text-base font-bold text-brand-deep">Listo, contar otra cosa</button>
         </div>
       ) : (
         <h2 className="text-center text-xl font-bold">¿Qué hiciste? Cuéntame</h2>
@@ -177,7 +131,7 @@ export function VoiceReporter({ userId }: { userId: string }) {
         </>
       ) : (
         <>
-          <button type="button" onClick={record} className={`${big} ${report ? "min-h-16 text-lg" : "min-h-28 text-2xl"} bg-brand-blue text-white hover:bg-blue-600`}>
+          <button type="button" onClick={() => { setError(null); void mic.start(); }} className={`${big} ${report ? "min-h-16 text-lg" : "min-h-28 text-2xl"} bg-brand-blue text-white hover:bg-blue-600`}>
             <span aria-hidden className={report ? "text-2xl" : "text-4xl"}>🎤</span> {report ? "Agregar un audio" : "Toca y habla"}
           </button>
           <input ref={photoInput} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { if (e.target.files?.length) void sendPhotos(e.target.files); }} />

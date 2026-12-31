@@ -1,13 +1,15 @@
 import "server-only";
 
 import type { ReportKind } from "@/config/reports";
+import type { ProjectHint } from "./classify";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type ReportRow = {
   id: string; number: number; profile_id: string; kind: ReportKind; body: string | null; audio_paths: string[]; photo_paths: string[];
   project_id: string | null; status: "nuevo" | "revisado" | "descartado"; created_at: string;
+  filed: { label: string; href: string }[] | null;
 };
-const columns = "id, number, profile_id, kind, body, audio_paths, photo_paths, project_id, status, created_at";
+const columns = "id, number, profile_id, kind, body, audio_paths, photo_paths, project_id, status, created_at, filed";
 
 export async function getReports(filter: { reviewed: boolean }): Promise<ReportRow[]> {
   const supabase = await createSupabaseServerClient();
@@ -53,4 +55,13 @@ export async function getProjectReports(projectId: string): Promise<ReportRow[]>
   const { data } = await supabase.from("field_reports").select(columns).eq("project_id", projectId)
     .neq("status", "descartado").order("created_at", { ascending: false }).limit(30);
   return (data ?? []) as ReportRow[];
+}
+
+/** Proyectos en curso, para reconocer cuál se menciona. */
+export async function getProjectHints(): Promise<ProjectHint[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.from("projects").select("id, name, clients(full_name)")
+    .is("archived_at", null).not("status", "in", "(cerrado,cancelado)").limit(300);
+  return ((data ?? []) as unknown as { id: string; name: string; clients: { full_name: string } | null }[])
+    .map((p) => ({ id: p.id, name: p.name, client: p.clients?.full_name ?? null }));
 }

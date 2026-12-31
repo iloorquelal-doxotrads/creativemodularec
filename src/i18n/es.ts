@@ -29,6 +29,7 @@ export const es = {
   "nav.proyectos": "Proyectos",
   "nav.calendario": "Calendario",
   "nav.tareas": "Tareas",
+  "nav.asistente": "Mi asistente",
   "nav.registros": "Audios del equipo",
   "nav.ordenes": "Órdenes de trabajo",
   "nav.modularStudio": "Modular Studio",
