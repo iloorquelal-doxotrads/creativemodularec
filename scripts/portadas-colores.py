@@ -1,6 +1,7 @@
 """Dibuja las portadas de artículos sobre colores (muestras propias, con nombres genéricos y sin marcas).
 
 Uso: python3 scripts/portadas-colores.py   (requiere Pillow, numpy y la letra Inter)
+     python3 scripts/portadas-colores.py muestras   (solo las muestras sueltas de las visitas)
 Cada muestra: nombre del tono, tipo de acabado y tres tonos (oscuro, medio, claro).
 Son tonos aproximados y así se rotulan en el sitio.
 """
@@ -100,6 +101,17 @@ def build(name, cols, items):
     canvas.resize((700, 525), Image.LANCZOS).save(OUT / f"{name}-700.webp", quality=82)
 
 
+def samples(folder="muestras", side=360):
+    """Una muestra por color, para enseñarla en las visitas (src/lib/visits/ideas.ts)."""
+    (OUT / folder).mkdir(exist_ok=True)
+    rng = np.random.default_rng(7)
+    for label, kind, *tones in COVERS["colores-por-ambiente"][1]:
+        plain = label.lower().replace(" ", "-").replace("é", "e")
+        swatch(kind, tones, side, side, rng).save(OUT / folder / f"{plain}.webp", quality=80)
+
+
+if len(sys.argv) < 2 or "muestras" in sys.argv[1:]:
+    samples()
 for key, (cols, items) in COVERS.items():
     if len(sys.argv) < 2 or key in sys.argv[1:]:
         build(key, cols, items)

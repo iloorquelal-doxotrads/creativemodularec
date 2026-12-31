@@ -15,6 +15,9 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime, toDateTimeInput, nowMs } from "@/lib/dates";
 import { isUuid } from "@/lib/forms";
 import { whatsappLink } from "@/lib/phone";
+import { startVisit } from "../../visitas/actions";
+import { getVisits } from "../../visitas/load";
+import { VisitList } from "../../visitas/VisitList";
 import { addLeadActivity, convertLead, updateLeadDetails, updateLeadStage } from "../actions";
 
 export const metadata = { title: "Prospecto" };
@@ -49,11 +52,12 @@ async function Content({ params }: { params: PageProps<"/app/prospectos/[id]">["
   if (!data) notFound();
   const l = data as unknown as Lead;
 
-  const [{ data: activities }, { data: project }, team, { data: quotes }] = await Promise.all([
+  const [{ data: activities }, { data: project }, team, { data: quotes }, visits] = await Promise.all([
     supabase.from("lead_activities").select("id, kind, body, occurred_at, created_by").eq("lead_id", id).order("occurred_at", { ascending: false }),
     supabase.from("projects").select("id, code, name").eq("lead_id", id).maybeSingle(),
     getTeam(),
     supabase.from("quotations").select("id, number, title, status").eq("lead_id", id).order("number", { ascending: false }),
+    getVisits({ leadIds: [id] }),
   ]);
   const names = nameMap(team);
   const wa = whatsappLink(l.clients?.whatsapp ?? l.clients?.phone);
@@ -122,6 +126,15 @@ async function Content({ params }: { params: PageProps<"/app/prospectos/[id]">["
         </div>
 
         <div className="space-y-4 lg:col-span-2">
+          <Card>
+            <CardTitle>Visitas</CardTitle>
+            {visits.length ? <div className="mb-3"><VisitList visits={visits} /></div> : null}
+            {!l.closed_at && !visits.some((v) => v.status === "abierta") ? (
+              <ActionForm action={startVisit} submitLabel="📐 Empezar visita" pendingLabel="Abriendo…" variant="secondary">
+                <input type="hidden" name="lead_id" value={l.id} />
+              </ActionForm>
+            ) : null}
+          </Card>
           <Card>
             <CardTitle action={<Link href={`/app/cotizaciones/nueva?prospecto=${l.id}`} className="text-sm font-semibold text-brand-blue hover:underline">+ Nueva</Link>}>Cotizaciones</CardTitle>
             {quotes?.length ? (

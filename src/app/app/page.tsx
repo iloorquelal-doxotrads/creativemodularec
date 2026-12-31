@@ -109,7 +109,10 @@ async function OwnerDashboard({ user }: { user: CurrentUser }) {
         </>}
       />
 
-      <div className="mb-6 max-w-xl"><VoiceReporter userId={user.id} /></div>
+      <div className="mb-6 max-w-xl space-y-3">
+        <VoiceReporter userId={user.id} />
+        <ButtonLink href="/app/visitas" variant="secondary" className="min-h-14 w-full bg-white !text-base">📐 Visita a un cliente</ButtonLink>
+      </div>
 
       {newReports ? (
         <Link href="/app/registros" className="mb-6 flex items-center justify-between gap-3 rounded-[var(--radius-card)] border border-brand-blue bg-blue-50 p-4 font-semibold text-brand-deep hover:bg-blue-100">
@@ -245,6 +248,7 @@ async function OwnerQuickBlocks() {
       <div className="grid grid-cols-3 gap-3">
         {[
           { href: "/app/clientes", icon: "👥", label: "Clientes" },
+          { href: "/app/visitas", icon: "📐", label: "Visitas" },
           { href: "/app/proyectos", icon: "📁", label: "Proyectos" },
           { href: "/app/calendario", icon: "📅", label: "Calendario" },
           { href: "/app/finanzas/nuevo?tipo=cobro", icon: "💵", label: "Registrar cobro" },
