@@ -1,5 +1,6 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { GOLD_HEX, GOLD_TRIM_MM, hasGoldTrim, hasHorizontalTrim, isLogoPanel, isPvcPanel, pvcGrid } from "@/lib/studio/pvc";
+import { cornerRuns } from "@/lib/studio/corner";
 import { isCounter, isMade, templateOf } from "@/lib/studio/library";
 import { findImage } from "@/lib/studio/colorImages";
 import { COUNTER_BASE_MM, slattedWidth } from "@/lib/studio/counter";
@@ -259,6 +260,17 @@ function ModuleShape({ m, Y, fs, n, selected, error, interactive, onClick, onPoi
       <rect key="f" x={x} y={y} width={w} height={h} fill="none" stroke="#334155" strokeWidth={bar} />,
       <line key="m" x1={x} y1={y + h * 0.5} x2={x + w} y2={y + h * 0.5} stroke="#334155" strokeWidth={bar * 0.7} />,
     );
+  } else if (tpl.construction === "esquinero") {
+    // De frente: el tramo de la pared y, a un lado, el costado del tramo que sale
+    const { back, leg, side, low } = cornerRuns(m), right = side === "derecha", bx = right ? x : x + leg, bw = w - leg;
+    els.push(<rect key="body" x={x} y={y} width={w} height={h} fill={paint(m.color)} stroke="#334155" strokeWidth={fs * 0.08} />);
+    if (back.doors > 0) for (let i = 0; i < back.doors; i++) els.push(<rect key={`p${i}`} x={bx + (i * bw) / back.doors + gap} y={y + gap} width={bw / back.doors - 2 * gap} height={h - 2 * gap} fill={paint(m.frontColor)} stroke={frontStroke} strokeWidth={line} />);
+    else {
+      els.push(<rect key="in" x={bx + t} y={y + t} width={bw - 2 * t} height={h - 2 * t} fill={paint(m.frontColor)} />);
+      for (let s = 1; s <= m.shelves; s++) els.push(<rect key={`s${s}`} x={bx + t} y={y + (h * s) / (m.shelves + 1) - t / 2} width={bw - 2 * t} height={t} fill={paint(m.color)} stroke="#64748b" strokeWidth={line} />);
+    }
+    els.push(<rect key="arm" x={right ? x + bw : x} y={y} width={leg} height={h} fill={paint(m.color)} stroke="#334155" strokeWidth={fs * 0.08} />);
+    if (low) els.push(<rect key="top" x={x - 10} y={y - 30} width={w + 20} height={30} fill={paint(m.topColor ?? m.frontColor)} stroke="#334155" strokeWidth={line} />);
   } else if (tpl.construction === "decoracion") {
     const round = /redondo|espejo|planta|florero/.test(m.template);
     els.push(<rect key="deco" x={x} y={y} width={w} height={h} rx={round ? Math.min(w, h) * 0.35 : Math.min(w, h) * 0.08} fill={paint(m.frontColor)} fillOpacity={0.75} stroke="#334155" strokeWidth={fs * 0.06} strokeDasharray={`${fs * 0.3} ${fs * 0.2}`} />);
@@ -310,7 +322,7 @@ function ModuleShape({ m, Y, fs, n, selected, error, interactive, onClick, onPoi
       let drawerZone = 0;
       if (m.drawers > 0) drawerZone = m.doors > 0 ? Math.min(m.drawers * 180, h - 200) : h;
       if (m.doors === 0) {
-        els.push(<rect key="in" x={innerX} y={y + t} width={innerW} height={h - 2 * t} fill="#000" opacity={0.06} />);
+        els.push(<rect key="in" x={innerX} y={y + t} width={innerW} height={h - 2 * t} fill={tpl.backColor ? paint(m.frontColor) : "#000"} opacity={tpl.backColor ? 1 : 0.06} />);
         for (let d = 1; d <= m.divisions; d++) {
           const dx = innerX + d * compW + (d - 1) * t;
           els.push(<rect key={`d${d}`} x={dx} y={y + t + drawerZone} width={t} height={h - 2 * t - drawerZone} fill={paint(m.color)} stroke="#64748b" strokeWidth={line} />);

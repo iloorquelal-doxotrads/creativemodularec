@@ -1,3 +1,4 @@
+import { moduleSteps } from "@/lib/studio/assembly";
 import { describe, expect, it } from "vitest";
 import { clearBackup, readBackup, writeBackup } from "@/app/app/modular-studio/editor/backup";
 import { moduleLibrary, findTemplate, initialBoard } from "@/lib/studio/library";
@@ -326,6 +327,20 @@ describe("Modular Studio: paredes reales, colores con foto y muebles de salón",
       const { pieces } = modulePieces(mod({ template: code, ...t.defaults, board: 15, ...t.preset }), 1);
       expect(pieces.length).toBeGreaterThan(3);
       for (const p of pieces) expect(Math.min(p.length, p.width)).toBeGreaterThan(0);
+    }
+  });
+  it("un mueble en L deja libre el espacio de adentro y sale completo en las piezas", () => {
+    for (const code of ["esquina_bajo_der", "esquina_repisas_izq"]) {
+      const t = findTemplate(code)!;
+      const l = mod({ template: code, ...t.defaults, y: 0, width: 1500, depth: 1500, board: 15, ...t.preset });
+      const clash = (p: Partial<StudioModule>) => validateLayout(layout({ modules: [l, mod({ id: uid(101), y: 0, width: 500, depth: 500, ...p })] })).some((i) => i.message.includes("se cruza"));
+      expect(clash({ x: 500, offset: 500 })).toBe(false);
+      expect(clash({ x: 500, offset: 100 })).toBe(true);
+      expect(clash({ x: t.corner === "derecha" ? 1100 : 0, offset: 800 })).toBe(true);
+      const names = modulePieces(l, 1).pieces.map((p) => p.name).join("|");
+      expect(names).toContain("tramo de la pared");
+      expect(names).toContain("tramo que sale");
+      expect(moduleSteps(l).steps.length).toBeGreaterThan(5);
     }
   });
   it("lo que se guarda de las paredes vuelve igual y descarta datos inválidos", () => {

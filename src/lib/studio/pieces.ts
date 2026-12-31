@@ -1,6 +1,7 @@
 import { COUNTER_BASE_MM, COUNTER_DRAWERS_W_MM, COUNTER_LEDGE_MM, COUNTER_TOP_MM, counterLeg, DESK_HEIGHT_MM, slattedWidth } from "./counter";
 import { DEFAULT_BACK_MM, templateOf } from "./library";
 import { handleColorLabel } from "./describe";
+import { cornerRuns } from "./corner";
 import { goldTrimMeters, GOLD_TRIM_MM, hasGoldTrim, hasHorizontalTrim, isLogoPanel, isPvcPanel, pvcGrid } from "./pvc";
 import type { Layout, StudioModule } from "./types";
 import { moduleNumbers } from "./validate";
@@ -121,6 +122,21 @@ export function modulePieces(m: StudioModule, n = 1): { pieces: Piece[]; hardwar
     drawerUnit(COUNTER_DRAWERS_W_MM, DESK_HEIGHT_MM - t, leg - t);
     if (m.slats) addHw("Perfil decorativo del frente (metros)", Math.ceil((3 * h) / 100) / 10, `3 tiras, ${handleColorLabel(m.handleColor).toLowerCase()}`);
     if (m.led) addHw("Cinta LED (metros, aprox.)", Math.ceil((w + d) / 100) / 10, "bajo la cubierta, más fuente y cable");
+    return { pieces: out.filter(Boolean) as Piece[], hardware: hw };
+  }
+
+  if (tpl.construction === "esquinero") {
+    const { back, arm, leg, low } = cornerRuns(m);
+    for (const [run, name] of [[back, "tramo de la pared"], [arm, "tramo que sale"]] as const) {
+      const r = modulePieces(run, n);
+      out.push(...r.pieces.map((p) => ({ ...p, name: `${p.name} (${name})` })));
+      hw.push(...r.hardware);
+    }
+    if (low) {
+      out.push(piece(m, n, "Cubierta (tramo de la pared)", 1, w, leg + 20, t, mat));
+      out.push(piece(m, n, "Cubierta (tramo que sale)", 1, d - leg, leg + 20, t, mat));
+    }
+    addHw("Tornillos de unión entre muebles", 4, "para unir los dos tramos");
     return { pieces: out.filter(Boolean) as Piece[], hardware: hw };
   }
 

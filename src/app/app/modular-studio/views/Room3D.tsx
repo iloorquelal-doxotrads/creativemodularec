@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { cornerRuns } from "@/lib/studio/corner";
 import { templateOf } from "@/lib/studio/library";
 import { GOLD_HEX, GOLD_TRIM_MM, hasGoldTrim, hasHorizontalTrim, isLogoPanel, isPvcPanel, PVC_COLOR, PVC_SHEET_H, PVC_SHEET_W, pvcGrid } from "@/lib/studio/pvc";
 import { PLINTH_SETBACK_MM, SLAT_GAP_MM, SLAT_WIDTH_MM, slatCount } from "@/lib/studio/pieces";
@@ -108,6 +109,28 @@ function logoTexture(data: string | null | undefined, onReady: () => void): THRE
   return tex;
 }
 
+/** Mueble en L: dos cajas y, abajo, la esquina cerrada con su cubierta. */
+function buildCorner(m: StudioModule): THREE.Group {
+  const g = new THREE.Group();
+  const { back, arm, leg, side, low } = cornerRuns(m);
+  const right = side === "derecha", L = leg * MM, w = m.width * MM, d = m.depth * MM;
+  const a = buildModule(back);
+  a.position.x = right || !low ? 0 : L;
+  g.add(a);
+  const b = buildModule(arm);
+  b.rotation.y = right ? -Math.PI / 2 : Math.PI / 2;
+  b.position.set(right ? w : 0, 0, right ? L : d);
+  g.add(b);
+  if (low) {
+    const s: Surface = isWood(m) ? "madera" : "liso", x = right ? w - L : 0;
+    const post = box(L, m.height * MM, L, m.color, { surface: s, edges: false });
+    const top = box(L, 0.03, L + 0.03, m.topColor ?? m.frontColor, { surface: s, edges: false });
+    post.position.set(x, 0, 0); top.position.set(x, m.height * MM, 0);
+    g.add(post, top);
+  }
+  return g;
+}
+
 function buildModule(m: StudioModule, logo: THREE.Texture | null = null): THREE.Group {
   const g = new THREE.Group();
   const tpl = templateOf(m.template);
@@ -120,6 +143,7 @@ function buildModule(m: StudioModule, logo: THREE.Texture | null = null): THREE.
 
   if (tpl.construction === "counter_recto" || tpl.construction === "counter_l") return buildCounter(m, tpl.construction, logo);
   if (tpl.construction === "tocador") return buildVanity(m);
+  if (tpl.construction === "esquinero") return buildCorner(m);
   if (tpl.construction === "decoracion") return buildDecor(m);
   if (tpl.construction === "metal") {
     const b = 0.03;
@@ -202,7 +226,7 @@ function buildModule(m: StudioModule, logo: THREE.Texture | null = null): THREE.
   add(box(w - 2 * t, t, d, m.color, { surface: body }), t, 0, 0);
   add(box(w - 2 * t, t, d, m.color, { surface: body }), t, h - t, 0);
   // Fondo: si lleva LED se ve iluminado (efecto de nicho retroiluminado)
-  add(box(w - 2 * t, h - 2 * t, 0.006, m.color, { edges: false, surface: body, emissive: m.led ? "#ffe2a0" : undefined, glow: m.led ? 0.18 : 0 }), t, t, 0);
+  add(box(w - 2 * t, h - 2 * t, 0.006, tpl.backColor ? m.frontColor : m.color, { edges: false, surface: tpl.backColor ? front : body, emissive: m.led ? "#ffe2a0" : undefined, glow: m.led ? 0.18 : 0 }), t, t, 0);
   const comp = m.divisions + 1;
   const innerW = w - 2 * t;
   const compW = (innerW - m.divisions * t) / comp;

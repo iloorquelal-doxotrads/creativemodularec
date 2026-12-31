@@ -1,4 +1,5 @@
 import { obstacleKinds, type Layout, type Obstacle, type StudioModule, type Wall } from "./types";
+import { footprint } from "./corner";
 import { templateOf } from "./library";
 import { modulePlanRect, obstaclePlanRect, minAisle, planOverlap, planRectOnWall, roomOf } from "./plan";
 import { obstacleFace, solidParts } from "./surroundings";
@@ -116,8 +117,8 @@ export function validateLayout(layout: Layout): Issue[] {
       for (let j = i + 1; j < mods.length; j++) {
         const a = mods[i], b = mods[j];
         if (isFlat(a) || isFlat(b)) continue;
-        const depthOverlap = a.offset < b.offset + b.depth && b.offset < a.offset + a.depth;
-        if (overlaps(a, b) && depthOverlap) {
+        const crash = footprint(a).some((p) => footprint(b).some((q) => overlaps(p, q) && p.offset < q.offset + q.depth && q.offset < p.offset + p.depth));
+        if (crash) {
           const [first, second] = (nums.get(a.id) ?? 0) < (nums.get(b.id) ?? 0) ? [a, b] : [b, a];
           issues.push({ level: "error", moduleId: second.id, wallId: wall.id, message: `${name(second)}: se cruza con el módulo ${nums.get(first.id)}.` });
         }
@@ -145,7 +146,7 @@ export function validateLayout(layout: Layout): Issue[] {
   const wallById = new Map(layout.walls.map((w) => [w.id, w]));
   const placed = layout.modules
     .filter((m) => wallById.has(m.wallId) && !isFlat(m))
-    .map((m) => ({ m, r: modulePlanRect(m, wallById.get(m.wallId)!, room), wall: wallById.get(m.wallId)! }));
+    .flatMap((m) => footprint(m).map((f) => ({ m, r: modulePlanRect(f, wallById.get(m.wallId)!, room), wall: wallById.get(m.wallId)! })));
   for (let i = 0; i < placed.length; i++) {
     for (let j = i + 1; j < placed.length; j++) {
       const a = placed[i], b = placed[j];

@@ -24,6 +24,8 @@ export type Construction =
   | "counter_recto"
   /** Counter de recepción en L. */
   | "counter_l"
+  /** Mueble en L para una esquina (ver corner.ts). */
+  | "esquinero"
   /** Tocador de peluquería: respaldo con espejo, repisa y cajones. */
   | "tocador"
   /** Decoración o equipo que se compra: se ve en el diseño, no se fabrica. */
@@ -44,6 +46,10 @@ export type ModuleTemplate = {
   top?: boolean;
   /** Puertas de vidrio (se dibujan transparentes). */
   glass?: boolean;
+  /** En los muebles abiertos, el fondo se pinta con el color de frentes. */
+  backColor?: boolean;
+  /** Muebles en L: por qué lado sale el segundo tramo. */
+  corner?: "izquierda" | "derecha";
   /** Se camina por encima (alfombras): no choca con nada. */
   flat?: boolean;
   /** Dibujo para la biblioteca (decoración y equipos). */
@@ -133,6 +139,42 @@ export const moduleLibrary: readonly ModuleTemplate[] = [
     code: "exhibidor_esmaltes", label: "Exhibidor de esmaltes", group: "Peluquería y uñas", construction: "caja",
     hint: "Repisas poco profundas para colgar en la pared y mostrar los esmaltes.",
     defaults: { width: 900, height: 1000, depth: 100, y: 1100, doors: 0, drawers: 0, shelves: 7, divisions: 0 },
+  },
+  {
+    code: "repisas_salon", backColor: true, label: "Repisas altas con fondo de color", group: "Peluquería y uñas", construction: "caja",
+    hint: "Repisas abiertas para colgar: tintes, toallas y productos. El fondo va de otro color.",
+    defaults: { width: 1200, height: 900, depth: 300, y: 1350, doors: 0, drawers: 0, shelves: 3, divisions: 0 },
+    preset: { color: "#c8a27a", frontColor: "#1f1f21", material: "Melamina madera clara con fondo negro" },
+  },
+  {
+    code: "bajo_salon", top: true, label: "Mueble bajo angosto", group: "Peluquería y uñas", construction: "caja",
+    hint: "Para detrás del lavacabezas: puertas abajo y cubierta para los productos.",
+    defaults: { width: 1200, height: 900, depth: 300, y: 0, doors: 2, drawers: 0, shelves: 1, divisions: 0 },
+    preset: { color: "#c8a27a", frontColor: "#1f1f21", topColor: "#c8a27a", handleless: true, material: "Melamina madera clara con puertas negras" },
+  },
+  {
+    code: "esquina_repisas_der", backColor: true, corner: "derecha", label: "Repisas altas en L (derecha)", group: "Peluquería y uñas", construction: "esquinero",
+    hint: "En L: un tramo en la pared y otro que sale por la derecha. Cada tramo tiene 30 cm de fondo.",
+    defaults: { width: 900, height: 900, depth: 900, y: 1350, doors: 0, drawers: 0, shelves: 3, divisions: 0 },
+    preset: { color: "#c8a27a", frontColor: "#1f1f21", material: "Melamina madera clara con fondo negro" },
+  },
+  {
+    code: "esquina_repisas_izq", backColor: true, corner: "izquierda", label: "Repisas altas en L (izquierda)", group: "Peluquería y uñas", construction: "esquinero",
+    hint: "En L: un tramo en la pared y otro que sale por la izquierda. Cada tramo tiene 30 cm de fondo.",
+    defaults: { width: 900, height: 900, depth: 900, y: 1350, doors: 0, drawers: 0, shelves: 3, divisions: 0 },
+    preset: { color: "#c8a27a", frontColor: "#1f1f21", material: "Melamina madera clara con fondo negro" },
+  },
+  {
+    code: "esquina_bajo_der", top: true, corner: "derecha", label: "Mueble bajo en L (derecha)", group: "Peluquería y uñas", construction: "esquinero",
+    hint: "En L: un tramo en la pared y otro que sale por la derecha. Cada tramo tiene 30 cm de fondo.",
+    defaults: { width: 900, height: 900, depth: 900, y: 0, doors: 4, drawers: 0, shelves: 1, divisions: 0 },
+    preset: { color: "#c8a27a", frontColor: "#1f1f21", topColor: "#c8a27a", handleless: true, material: "Melamina madera clara con puertas negras" },
+  },
+  {
+    code: "esquina_bajo_izq", top: true, corner: "izquierda", label: "Mueble bajo en L (izquierda)", group: "Peluquería y uñas", construction: "esquinero",
+    hint: "En L: un tramo en la pared y otro que sale por la izquierda. Cada tramo tiene 30 cm de fondo.",
+    defaults: { width: 900, height: 900, depth: 900, y: 0, doors: 4, drawers: 0, shelves: 1, divisions: 0 },
+    preset: { color: "#c8a27a", frontColor: "#1f1f21", topColor: "#c8a27a", handleless: true, material: "Melamina madera clara con puertas negras" },
   },
   {
     code: "lavacabezas", label: "Lavacabezas con sillón", group: "Peluquería y uñas", construction: "decoracion", icon: "💺", needsWater: true,

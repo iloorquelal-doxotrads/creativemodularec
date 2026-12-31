@@ -87,7 +87,8 @@ export function ModulePanel({
   onAllHandles?: (c: HandleColor) => void;
 }) {
   const tpl = templateOf(m.template);
-  const box = tpl.construction === "caja" || tpl.construction === "caja_baja";
+  const corner = tpl.construction === "esquinero";
+  const box = tpl.construction === "caja" || tpl.construction === "caja_baja" || corner;
   const deco = tpl.construction === "decoracion";
   const counter = isCounter(tpl.construction);
   const withDrawers = counter || tpl.construction === "tocador";
@@ -132,7 +133,7 @@ export function ModulePanel({
       {box ? (
         <div className="grid grid-cols-2 gap-3">
           <Stepper label="Puertas" value={m.doors} onChange={(v) => onChange({ doors: v })} />
-          <Stepper label="Cajones" value={m.drawers} onChange={(v) => onChange({ drawers: v })} />
+          {corner ? null : <Stepper label="Cajones" value={m.drawers} onChange={(v) => onChange({ drawers: v })} />}
           <Stepper label="Repisas" value={m.shelves} max={20} onChange={(v) => onChange({ shelves: v })} />
           <Stepper label="Divisiones" value={m.divisions} onChange={(v) => onChange({ divisions: v })} />
         </div>
@@ -140,7 +141,7 @@ export function ModulePanel({
 
       <ColorPicker label={deco ? "Color de detalles" : "Color del mueble"} value={m.color} used={usedColors} onChange={(c) => onChange({ color: c })} />
       {tpl.construction !== "metal" ? (
-        <ColorPicker label={box || withDrawers ? "Color de puertas y frentes" : deco ? "Color principal" : "Color de la superficie"} value={m.frontColor} used={usedColors} onChange={(c) => onChange({ frontColor: c })} />
+        <ColorPicker label={tpl.backColor ? "Color del fondo" : box || withDrawers ? "Color de puertas y frentes" : deco ? "Color principal" : "Color de la superficie"} value={m.frontColor} used={usedColors} onChange={(c) => onChange({ frontColor: c })} />
       ) : null}
 
       {tpl.top || counter ? (
@@ -201,7 +202,7 @@ export function ModulePanel({
           </div>
         </fieldset>
       ) : null}
-      {box || (tpl.construction === "panel" && !isPvcPanel(m)) ? (
+      {(box && !corner) || (tpl.construction === "panel" && !isPvcPanel(m)) ? (
         <Toggle checked={m.slats} onChange={(v) => onChange({ slats: v })} label={box ? "Frente ranurado (listones)" : "Panel ranurado (listones)"} />
       ) : null}
       {box && (m.doors > 0 || m.drawers > 0) ? (

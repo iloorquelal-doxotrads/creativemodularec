@@ -1,4 +1,5 @@
 import { modulePlanRect, obstaclePlanRect, roomOf, planRectOnWall } from "@/lib/studio/plan";
+import { footprint } from "@/lib/studio/corner";
 import { isMade, templateOf } from "@/lib/studio/library";
 import { SOLID_MM } from "@/lib/studio/surroundings";
 import type { Layout } from "@/lib/studio/types";
@@ -66,19 +67,20 @@ export function PlanView({
       {mods.map((m) => {
         const w = walls.get(m.wallId);
         if (!w) return null;
-        const r = modulePlanRect(m, w, room);
+        const rects = footprint(m).map((f) => modulePlanRect(f, w, room));
+        const r = rects[0];
         const high = m.y >= 1000;
         const err = errorIds?.has(m.id);
         const sel = selectedId === m.id;
         const rad = Math.min(fs * 0.8, r.w / 2.5, r.d / 2.5);
         return (
           <g key={m.id} onClick={onSelect ? () => onSelect("module", m.id) : undefined} style={{ cursor: onSelect ? "pointer" : undefined }}>
-            <rect
-              x={r.x} y={r.z} width={r.w} height={r.d}
+            {rects.map((q, i) => <rect key={i}
+              x={q.x} y={q.z} width={q.w} height={q.d}
               fill={high ? "none" : isMade(m) ? m.color : m.frontColor} fillOpacity={0.95}
               stroke={err ? "#c62828" : sel ? "#006ebd" : "#0b1b33"} strokeWidth={err || sel ? fs * 0.2 : fs * 0.07}
               strokeDasharray={high ? `${fs * 0.4} ${fs * 0.25}` : undefined}
-            />
+            />)}
             <circle cx={r.x + r.w / 2} cy={r.z + r.d / 2} r={rad} fill={err ? "#c62828" : high ? "#64748b" : "#033d90"} />
             <text x={r.x + r.w / 2} y={r.z + r.d / 2 + rad * 0.38} fontSize={rad * 1.1} textAnchor="middle" fill="#fff" fontWeight={700}>
               {numbers.get(m.id)}

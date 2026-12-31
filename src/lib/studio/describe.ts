@@ -19,6 +19,11 @@ export function describeModule(m: StudioModule): string {
     if (tpl.rod) parts.push("barra de colgar");
     if (!m.doors && !m.drawers) parts.push("abierto");
   }
+  if (tpl.construction === "esquinero") {
+    parts.push("en L");
+    if (m.doors) parts.push(plural(m.doors, "puerta", "puertas"));
+    if (m.shelves) parts.push(plural(m.shelves, "repisa", "repisas") + " por tramo");
+  }
   if (tpl.construction === "decoracion") return "decoración o equipo de referencia";
   if (isCounter(tpl.construction) || tpl.construction === "tocador") {
     if (tpl.construction === "counter_recto") parts.push("repisa alta", "base dorada");

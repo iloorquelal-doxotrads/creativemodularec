@@ -185,7 +185,7 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
       x, y: d.y, width, height: height > 0 ? height : d.height, depth: d.depth, offset: d.offset ?? 0,
       ...{ color: last?.color ?? "#ffffff", frontColor: last?.frontColor ?? "#ffffff", topColor: t.top ? last?.topColor ?? null : null,
       board: initialBoard(t),
-      back: t.construction === "caja" || t.construction === "caja_baja" ? DEFAULT_BACK_MM : 0,
+      back: t.construction === "caja" || t.construction === "caja_baja" || t.construction === "esquinero" ? DEFAULT_BACK_MM : 0,
       doors: d.doors, drawers: d.drawers, shelves: d.shelves, divisions: d.divisions, led: false, slats: false, handleless: false, handleColor: last?.handleColor ?? DEFAULT_HANDLE_COLOR,
       material: last?.material ?? null, finish: last?.finish ?? null, hardwareNotes: null, notes: null },
       ...t.preset,

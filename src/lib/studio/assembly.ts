@@ -1,3 +1,4 @@
+import { cornerRuns } from "./corner";
 import { isCounter, isMade, templateOf } from "./library";
 import { slattedWidth } from "./counter";
 import { hingesPerDoor, modulePieces, slatCount, SLAT_GAP_MM, type HardwareItem, type Piece } from "./pieces";
@@ -58,6 +59,18 @@ export function moduleSteps(m: StudioModule): { steps: string[]; warnings: strin
     steps.push("Suelda primero el marco de abajo y el de arriba; luego los parantes. Revisa que las diagonales midan igual.");
     steps.push("Pule las soldaduras, limpia y aplica fondo anticorrosivo y pintura.");
     warnings.push("Definir perfiles y espesores con Luisao antes de comprar.");
+    return { steps, warnings };
+  }
+
+  if (tpl.construction === "esquinero") {
+    const { back, arm, low } = cornerRuns(m);
+    steps.push(`Este mueble son dos cajas: el tramo de la pared (${cm(back.width)} cm) y el tramo que sale (${cm(arm.width)} cm). Arma cada una por separado.`);
+    steps.push(...moduleSteps(back).steps.slice(1, -1));
+    steps.push(hanging
+      ? "Fija en las paredes los colgadores a la altura marcada (con nivel). Cuelga primero el tramo de la pared, luego el que sale, y únelos con tornillos por dentro."
+      : "En el local: coloca primero el tramo de la pared, luego el que sale, nivela y únelos con tornillos por dentro.");
+    if (low) steps.push("Pon las dos cubiertas al final. La esquina de adentro queda cerrada: ahí no se guarda nada.");
+    warnings.push("Mide las dos paredes y revisa que la esquina esté a escuadra antes de cortar.");
     return { steps, warnings };
   }
 
