@@ -63,7 +63,7 @@ export function costOf(m: MaterialRow, costIncludesVat: boolean): number | null 
 export function toCatalog(m: MaterialRow | undefined, costIncludesVat: boolean): CatalogMaterial | null {
   if (!m) return null;
   return {
-    id: m.id, name: m.name, unit: m.unit, thicknessMm: m.thickness_mm === null ? null : Number(m.thickness_mm),
+    id: m.id, name: m.name, color: m.color, unit: m.unit, thicknessMm: m.thickness_mm === null ? null : Number(m.thickness_mm),
     widthMm: m.width_mm, lengthMm: m.length_mm, priceId: m.price?.price_id ?? null, unitCost: costOf(m, costIncludesVat),
   };
 }

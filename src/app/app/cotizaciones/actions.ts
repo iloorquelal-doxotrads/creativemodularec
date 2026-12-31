@@ -62,6 +62,7 @@ async function addDesignCosts(quotationId: string, spaceId: string, title: strin
   const est = estimateFromLayout(space.layout, {
     board: toCatalog(byId.get(settings?.default_board_material_id ?? ""), withVat),
     edge: toCatalog(byId.get(settings?.default_edge_material_id ?? ""), withVat),
+    hardware: materials.filter((m) => m.category === "herraje").map((m) => toCatalog(m, withVat)!),
   });
   const { data: v } = await supabase.from("quotation_versions").select("id").eq("quotation_id", quotationId).eq("status", "borrador").single();
   if (!v) return;

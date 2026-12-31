@@ -20,6 +20,7 @@ export type CatalogMaterial = {
   widthMm: number | null;
   lengthMm: number | null;
   priceId: string | null;
+  color?: string | null;
   /** Costo por unidad que se usa (con o sin IVA según la configuración). */
   unitCost: number | null;
 };
@@ -51,9 +52,36 @@ export function edgeMeters(pieces: Piece[]): number {
 
 const hardwareUnit = (name: string) => (/metros/i.test(name) ? "metro" : /pares/i.test(name) ? "par" : "unidad");
 
+/**
+ * Busca en el catálogo el herraje del diseño. Solo si corresponde de verdad:
+ * el riel debe caber en el cajón y la jaladera ser del color elegido. Si hay
+ * varios, el riel más largo que cabe y luego el más barato.
+ */
+export function matchHardware(name: string, detail: string | undefined, catalog: CatalogMaterial[]): CatalogMaterial | null {
+  const of = (re: RegExp, unit: string) => catalog.filter((m) => re.test(m.name) && m.unit === unit && m.unitCost !== null);
+  const cheapest = (list: CatalogMaterial[]) => [...list].sort((a, b) => a.unitCost! - b.unitCost!)[0] ?? null;
+  if (name === "Bisagras") return cheapest(of(/^bisagra/i, "unidad").filter((m) => !/vidrio/i.test(m.name)));
+  if (name === "Tiradores / manijas") {
+    const color = HANDLE_WORDS[detail ?? ""];
+    return color ? cheapest(of(/^(jaladera|tirador|manija|agarradera)/i, "unidad").filter((m) => color.test(`${m.name} ${m.color ?? ""}`))) : null;
+  }
+  if (name === "Correderas (pares)") {
+    const max = parseFloat(detail ?? "") * 10;
+    const fits = of(/^(riel|corredera)/i, "par").filter((m) => m.lengthMm !== null && m.lengthMm <= max);
+    const longest = Math.max(...fits.map((m) => m.lengthMm!));
+    return cheapest(fits.filter((m) => m.lengthMm === longest));
+  }
+  return null;
+}
+const HANDLE_WORDS: Record<string, RegExp> = {
+  plateado: /plate|inox|crom|níquel|niquel|alumin/i, negro: /negr/i, dorado: /dorad/i, blanco: /blanc/i,
+};
+/** Herrajes que se compran según su medida o color: una línea por cada uno. */
+const BY_DETAIL = new Set(["Correderas (pares)", "Tiradores / manijas"]);
+
 export function estimateFromLayout(
   layout: Layout,
-  defaults: { board: CatalogMaterial | null; edge: CatalogMaterial | null },
+  defaults: { board: CatalogMaterial | null; edge: CatalogMaterial | null; hardware?: CatalogMaterial[] },
 ): { costs: EstimatedCost[]; description: string; measurements: string } {
   const cl = cutList(layout);
   const costs: EstimatedCost[] = [];
@@ -98,7 +126,16 @@ export function estimateFromLayout(
   }
 
   for (const h of cl.hardwareTotals) {
-    costs.push({ kind: "herraje", description: h.name, unit: hardwareUnit(h.name), qty: h.qty, unitCost: 0, materialId: null, materialPriceId: null });
+    const parts = new Map<string | undefined, number>();
+    if (BY_DETAIL.has(h.name)) for (const i of cl.hardware) { if (i.name === h.name) parts.set(i.detail, (parts.get(i.detail) ?? 0) + i.qty); }
+    else parts.set(undefined, h.qty);
+    for (const [detail, qty] of parts) {
+      const c = matchHardware(h.name, detail, defaults.hardware ?? []);
+      costs.push({
+        kind: "herraje", description: `${h.name}${detail ? `, ${detail}` : ""}${c ? ` — ${c.name}` : ""}`, unit: hardwareUnit(h.name), qty,
+        unitCost: c?.unitCost ?? 0, materialId: c?.id ?? null, materialPriceId: c?.priceId ?? null,
+      });
+    }
   }
   if (cl.metalModules.length) {
     costs.push({ kind: "servicio_externo", description: `Estructura metálica (módulos ${cl.metalModules.join(", ")})`, unit: "global", qty: 1, unitCost: 0, materialId: null, materialPriceId: null });
