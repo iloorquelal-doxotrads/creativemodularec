@@ -10,6 +10,7 @@ import { requireOwner } from "@/lib/auth";
 import { getOpenProjectOptions, getTeam, nameMap } from "@/lib/data";
 import { formatDateTime } from "@/lib/dates";
 import { getReports, signReportFiles, type ReportRow } from "@/lib/reports/load";
+import { FiledLinks, PlanCard } from "@/components/app/PlanCard";
 import { ReportMedia } from "./ReportMedia";
 import { saveReport, setReportStatus } from "./actions";
 
@@ -68,12 +69,16 @@ async function Content({ searchParams }: { searchParams: PageProps<"/app/registr
               {reviewed ? (
                 <>
                   <p className="whitespace-pre-line text-base">{r.body ?? "Sin texto."}</p>
-                  <form action={setReportStatus.bind(null, r.id, "nuevo")} className="mt-3">
-                    <button className={buttonClasses("ghost")}>Volver a “Por revisar”</button>
-                  </form>
+                  {r.filed?.length ? <div className="mt-3"><FiledLinks filed={r.filed} /></div> : null}
+                  {r.filed?.length ? null : (
+                    <form action={setReportStatus.bind(null, r.id, "nuevo")} className="mt-3">
+                      <button className={buttonClasses("ghost")}>Volver a “Por revisar”</button>
+                    </form>
+                  )}
                 </>
               ) : (
                 <>
+                  {r.body ? <div className="mb-4"><PlanCard key={r.body} reportId={r.id} /></div> : null}
                   <ActionForm action={saveReport.bind(null, r.id, "revisado")} submitLabel="✓ Ya está, marcar como listo">
                     <TextArea label="Lo que dijo" name="body" defaultValue={r.body ?? ""} maxLength={5000}
                       hint={r.audio_paths.length ? "El texto sale solo del audio. Escúchalo si algo no se entiende." : undefined} />

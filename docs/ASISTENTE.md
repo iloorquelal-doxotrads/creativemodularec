@@ -7,6 +7,7 @@ Pedido de Ivanna (30 dic 2026): que registrar sea lo más fácil posible, para e
 - El audio se guarda en la carpeta privada `audios` y se pasa a texto con Workers AI (Whisper), incluido en Cloudflare: 10 000 unidades gratis al día (~200 minutos). Si se acaban, el audio queda guardado sin texto; no se cobra.
 - El tipo (compra, terminado, falta material…) y el proyecto se adivinan del texto (`src/lib/reports/classify.ts`). Se corrigen con un toque.
 - Los dueños revisan en **Audios del equipo** (`/app/registros`): de ahí pasan al gasto o al pedido de material, con los datos ya puestos. Nada de dinero se registra solo.
+- **“Sí, guardar”** (dueños): la IA de Cloudflare (`understand.ts`, Llama 3.3, ~85 unidades por audio de la misma cuota gratis) entiende el texto y propone dónde va: cliente y prospecto nuevos, historial del cliente, tarea, calendario o pedido de material. Se puede corregir o desmarcar. Al confirmar, `file_report()` guarda todo junto o nada, y tocar dos veces no duplica. Los clientes que ya existen se reconocen por el nombre (`plan.ts`). Un gasto solo lleva a Finanzas; nunca se guarda solo.
 - Los registros con proyecto aparecen en la página del proyecto, en “Lo que contó el equipo”.
 - Tabla `field_reports`: autor, fecha, tipo, texto, proyecto, `audio_paths` y `photo_paths` (carpeta `fotos`, `registros/<persona>/`).
 
@@ -19,5 +20,6 @@ Lunes a sábado, hora de Ecuador: 7:00 tareas y clientes por atender · 17:30 �
 
 ## Publicar, en este orden
 1. Migraciones `20261230230000_registros_y_avisos.sql` y `20261230310000_avisos_guardar_claves.sql`.
+   Para “Sí, guardar”: `20270101000000_ubicar_registros.sql` (antes de publicar la app).
 2. Función `avisos` (sin verificación JWT).
 3. Unir el PR (Cloudflare publica la app).

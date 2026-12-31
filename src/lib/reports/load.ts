@@ -6,8 +6,9 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export type ReportRow = {
   id: string; number: number; profile_id: string; kind: ReportKind; body: string | null; audio_paths: string[]; photo_paths: string[];
   project_id: string | null; status: "nuevo" | "revisado" | "descartado"; created_at: string;
+  filed: { label: string; href: string }[] | null;
 };
-const columns = "id, number, profile_id, kind, body, audio_paths, photo_paths, project_id, status, created_at";
+const columns = "id, number, profile_id, kind, body, audio_paths, photo_paths, project_id, status, created_at, filed";
 
 export async function getReports(filter: { reviewed: boolean }): Promise<ReportRow[]> {
   const supabase = await createSupabaseServerClient();
