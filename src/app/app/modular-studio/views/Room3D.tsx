@@ -411,7 +411,12 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
     const content = new THREE.Group();
     scene.add(content);
 
-    const render = () => renderer.render(scene, camera);
+    const render = () => {
+      // Lo que sobresale de la pared de la entrada se oculta al mirar desde afuera
+      const D = stateRef.current?.room.D ?? Infinity;
+      for (const o of content.children) if (o.userData.front) o.visible = camera.position.z < D;
+      renderer.render(scene, camera);
+    };
     let frame = 0;
     const loop = () => {
       frame = requestAnimationFrame(loop);
@@ -529,6 +534,7 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
       const g = new THREE.Group();
       g.position.copy(f.origin);
       g.rotation.y = f.angle;
+      g.userData.front = true;
       g.add(inwardPlane(room.width * MM, usableHeight(wall) * MM, wall.color ?? style.wallColor));
       for (const p of (layout.parts ?? []).filter((x) => x.wallId === wall.id)) g.add(buildPart(p, wall.side));
       for (const o of layout.obstacles.filter((x) => x.wallId === wall.id)) {
