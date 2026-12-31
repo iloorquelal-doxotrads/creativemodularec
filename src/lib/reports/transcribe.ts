@@ -1,8 +1,6 @@
 import "server-only";
 
-import { getCloudflareContext } from "@opennextjs/cloudflare";
-
-type AiBinding = { run(model: string, input: Record<string, unknown>): Promise<{ text?: string }> };
+import { getAi } from "@/lib/ai";
 
 const VOCABULARY =
   "Taller de muebles en Manta, Ecuador: melamina, tablero, canto, bisagras, correderas, jaladeras, tornillos, silicón, " +
@@ -15,7 +13,7 @@ const VOCABULARY =
  */
 export async function transcribe(audio: ArrayBuffer): Promise<string | null> {
   try {
-    const ai = (getCloudflareContext().env as unknown as { AI?: AiBinding }).AI;
+    const ai = getAi();
     if (!ai) return null;
     const res = await ai.run("@cf/openai/whisper-large-v3-turbo", {
       audio: Buffer.from(audio).toString("base64"),
@@ -23,7 +21,7 @@ export async function transcribe(audio: ArrayBuffer): Promise<string | null> {
       vad_filter: true,
       initial_prompt: VOCABULARY,
     });
-    return res.text?.trim().slice(0, 4000) || null;
+    return (res.text as string | undefined)?.trim().slice(0, 4000) || null;
   } catch (e) {
     console.error("No se pudo pasar el audio a texto:", e instanceof Error ? e.message : e);
     return null;

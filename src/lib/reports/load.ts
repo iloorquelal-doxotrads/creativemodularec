@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { ReportKind } from "@/config/reports";
+import type { ProjectHint } from "./classify";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type ReportRow = {
@@ -54,4 +55,13 @@ export async function getProjectReports(projectId: string): Promise<ReportRow[]>
   const { data } = await supabase.from("field_reports").select(columns).eq("project_id", projectId)
     .neq("status", "descartado").order("created_at", { ascending: false }).limit(30);
   return (data ?? []) as ReportRow[];
+}
+
+/** Proyectos en curso, para reconocer cuál se menciona. */
+export async function getProjectHints(): Promise<ProjectHint[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.from("projects").select("id, name, clients(full_name)")
+    .is("archived_at", null).not("status", "in", "(cerrado,cancelado)").limit(300);
+  return ((data ?? []) as unknown as { id: string; name: string; clients: { full_name: string } | null }[])
+    .map((p) => ({ id: p.id, name: p.name, client: p.clients?.full_name ?? null }));
 }

@@ -11,6 +11,12 @@ Pedido de Ivanna (30 dic 2026): que registrar sea lo más fácil posible, para e
 - Los registros con proyecto aparecen en la página del proyecto, en “Lo que contó el equipo”.
 - Tabla `field_reports`: autor, fecha, tipo, texto, proyecto, `audio_paths` y `photo_paths` (carpeta `fotos`, `registros/<persona>/`).
 
+## Mi asistente (conversar)
+- `/app/asistente`, para los dueños: preguntar con la voz o escribiendo. Responde con las tareas, citas, clientes y proyectos reales (`src/lib/assistant`), sin montos de dinero, y no cambia nada por su cuenta.
+- Si la persona cuenta algo o pide anotarlo, se crea un registro y aparece la misma tarjeta de “Sí, guardar”.
+- Usa Llama 3.3 en Workers AI: ~150–250 unidades por pregunta de la cuota gratis (estimado). Si no responde, muestra la lista de hoy y mañana.
+- La conversación vive en el teléfono mientras la app esté abierta; no se guarda en la base de datos. Los audios sí quedan en la carpeta privada `audios`.
+
 ## Avisos al teléfono (Web Push)
 Lunes a sábado, hora de Ecuador: 7:00 tareas y clientes por atender · 17:30 “¿qué hiciste hoy?” · 19:00 recordatorio solo si no contó nada desde el mediodía · 19:30 resumen para la Dueña. Las horas están en `app_private.push_config`.
 
