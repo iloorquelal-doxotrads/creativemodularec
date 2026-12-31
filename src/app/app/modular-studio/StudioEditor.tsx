@@ -147,7 +147,7 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
     commit(() => backup.layout);
     setName(backup.name);
     setNotes(backup.notes);
-    setStyle((s) => ({ ...s, ...backup.style, logo: backup.style.logo === undefined ? s.logo : backup.style.logo }));
+    setStyle((s) => ({ ...s, ...backup.style, images: s.images, logo: backup.style.logo === undefined ? s.logo : backup.style.logo }));
     setBackup(null);
   };
 

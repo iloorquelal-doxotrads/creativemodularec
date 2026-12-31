@@ -58,7 +58,7 @@ export function minAisle(layout: Layout): number | null {
   const room = roomOf(layout);
   const walls = new Map(layout.walls.map((w) => [w.id, w]));
   const items = layout.modules
-    .filter((m) => !templateOf(m.template).flat && m.y <= 300 && walls.has(m.wallId)) // solo muebles que se apoyan en el piso
+    .filter((m) => !templateOf(m.template).flat && !/silla_peluqueria|otomano|mesa_centro/.test(m.template) && m.y <= 300 && walls.has(m.wallId)) // solo muebles que se apoyan en el piso
     .map((m) => ({ m, r: modulePlanRect(m, walls.get(m.wallId)!, room) }));
   if (items.length < 2) return null;
   let min: number | null = null;

@@ -105,6 +105,7 @@ export function modulePieces(m: StudioModule, n = 1): { pieces: Piece[]; hardwar
     out.push(piece(m, n, "Escritorio", 1, w - 2 * t, d - 2 * t, t, mat));
     drawerUnit(COUNTER_DRAWERS_W_MM, DESK_HEIGHT_MM - t, Math.min(500, d - 60));
     addHw("Perfil dorado para la base y la unión del frente (metros)", Math.ceil((w + 2 * d + bodyH) / 100) / 10, `base de ${COUNTER_BASE_MM / 10} cm de alto`);
+    if (isLogoPanel(m)) addHw("Logo del cliente para el frente", 1, "en letras corpóreas o vinil, según el archivo del logo");
     if (m.led) addHw("Cinta LED (metros, aprox.)", Math.ceil((2 * w) / 100) / 10, "bajo la repisa y en la base, más fuente y cable");
     return { pieces: out.filter(Boolean) as Piece[], hardware: hw };
   }

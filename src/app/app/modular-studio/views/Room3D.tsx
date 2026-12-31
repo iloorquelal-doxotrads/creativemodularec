@@ -8,7 +8,7 @@ import { templateOf } from "@/lib/studio/library";
 import { GOLD_HEX, GOLD_TRIM_MM, hasGoldTrim, hasHorizontalTrim, isLogoPanel, isPvcPanel, PVC_COLOR, PVC_SHEET_H, PVC_SHEET_W, pvcGrid } from "@/lib/studio/pvc";
 import { PLINTH_SETBACK_MM, SLAT_GAP_MM, SLAT_WIDTH_MM, slatCount } from "@/lib/studio/pieces";
 import { roomOf } from "@/lib/studio/plan";
-import { obstacleFace, SOLID_MM } from "@/lib/studio/surroundings";
+import { obstacleFace, solidParts, SOLID_MM } from "@/lib/studio/surroundings";
 import { handleColors, type Layout, type Obstacle, type SpaceStyle, type StudioModule, type Wall, type WallPart } from "@/lib/studio/types";
 import { usableHeight } from "@/lib/studio/units";
 import { buildCounter, buildDecor, buildVanity } from "./salon3d";
@@ -44,7 +44,7 @@ export const cameraViews = [
 ] as const;
 export type CameraView = (typeof cameraViews)[number]["id"];
 
-function placeCamera(view: CameraView, camera: THREE.PerspectiveCamera, controls: OrbitControls, W: number, D: number, H: number) {
+function placeCamera(view: CameraView, camera: THREE.PerspectiveCamera, controls: OrbitControls, { W, D, H, back }: { W: number; D: number; H: number; back: number }) {
   const dist = Math.max(W, D, H);
   const eye = Math.min(1.6, H * 0.62);
   const set = (fov: number, pos: [number, number, number], target: [number, number, number]) => {
@@ -57,7 +57,7 @@ function placeCamera(view: CameraView, camera: THREE.PerspectiveCamera, controls
     case "izquierda": set(50, [W * 0.72, eye, D + 0.15], [0, H * 0.4, D * 0.38]); break;
     case "derecha": set(50, [W * 0.28, eye, D + 0.15], [W, H * 0.4, D * 0.38]); break;
     case "fondo": set(60, [W * 0.55, eye + 0.1, D * 0.98], [W / 2, H * 0.4, 0]); break;
-    case "hacia_entrada": set(68, [W * 0.5, eye, Math.min(0.5, D * 0.12)], [W / 2, H * 0.45, D]); break;
+    case "hacia_entrada": set(68, [W * 0.5, eye, back > 0 ? Math.min(back + 0.2, D * 0.6) : Math.min(0.5, D * 0.12)], [W / 2, H * 0.45, D]); break;
     case "arriba": set(50, [W / 2, H + dist * 1.35, D / 2 + 0.01], [W / 2, 0, D / 2]); break;
     default: set(50, [W * 0.42, H * 1.55, D + dist * 0.95], [W / 2, H * 0.32, D * 0.45]);
   }
@@ -102,7 +102,7 @@ function logoTexture(data: string | null | undefined, onReady: () => void): THRE
   const tex = new THREE.Texture(img);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  img.onload = () => { tex.needsUpdate = true; onReady(); };
+  img.onload = () => { tex.needsUpdate = true; (tex.userData.fits as (() => void)[] | undefined)?.forEach((f) => f()); onReady(); };
   img.src = data;
   logoCache.set(data, tex);
   return tex;
@@ -118,7 +118,7 @@ function buildModule(m: StudioModule, logo: THREE.Texture | null = null): THREE.
   const front: Surface = isWood(m) && m.frontColor === m.color ? "madera" : "liso";
   const ledStrip = (len: number) => box(len, 0.006, 0.012, "#fff4c2", { edges: false, emissive: "#ffe8a3", glow: 2.2 });
 
-  if (tpl.construction === "counter_recto" || tpl.construction === "counter_l") return buildCounter(m, tpl.construction);
+  if (tpl.construction === "counter_recto" || tpl.construction === "counter_l") return buildCounter(m, tpl.construction, logo);
   if (tpl.construction === "tocador") return buildVanity(m);
   if (tpl.construction === "decoracion") return buildDecor(m);
   if (tpl.construction === "metal") {
@@ -139,7 +139,7 @@ function buildModule(m: StudioModule, logo: THREE.Texture | null = null): THREE.
       g.add(p);
     };
     if (m.led) {
-      const halo = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.08, h * 1.3), new THREE.MeshBasicMaterial({ map: logo, color: "#ffd98a", transparent: true, opacity: 0.55, depthWrite: false }));
+      const halo = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.04, h * 1.04), new THREE.MeshBasicMaterial({ map: logo, color: "#ffd98a", transparent: true, opacity: 0.55, depthWrite: false }));
       halo.position.set(w / 2, h / 2, 0.002);
       g.add(halo);
     }
@@ -350,7 +350,7 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
   const stateRef = useRef<{
     renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; controls: OrbitControls;
     content: THREE.Group; render: () => void; fittedKey: string; sun: THREE.DirectionalLight;
-    room: { W: number; D: number; H: number };
+    room: { W: number; D: number; H: number; back: number };
   } | null>(null);
   const onSelectRef = useRef(onSelect);
   const onPhotosRef = useRef(onSnapshotReady);
@@ -400,6 +400,12 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
     sun.shadow.normalBias = 0.02;
     sun.shadow.radius = 4;
     scene.add(sun);
+    // Relleno suave a los lados: las paredes blancas laterales se ven blancas
+    for (const x of [-6, 6]) {
+      const fill = new THREE.DirectionalLight(0xfffaf2, 0.75);
+      fill.position.set(x, 1.5, 2);
+      scene.add(fill);
+    }
     scene.add(sun.target);
 
     const content = new THREE.Group();
@@ -442,7 +448,7 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
     renderer.domElement.addEventListener("pointerdown", onDown);
     renderer.domElement.addEventListener("pointerup", onUp);
 
-    stateRef.current = { renderer, scene, camera, controls, content, render, fittedKey: "", sun, room: { W: 3, D: 3, H: 2.4 } };
+    stateRef.current = { renderer, scene, camera, controls, content, render, fittedKey: "", sun, room: { W: 3, D: 3, H: 2.4, back: 0 } };
     onSnapshotReady?.(() => { render(); return renderer.domElement.toDataURL("image/png"); });
 
     return () => {
@@ -563,10 +569,12 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
 
     // Encuadre inicial (y cuando cambian las medidas del cuarto)
     const key = `${Math.round(W * 100)}x${Math.round(D * 100)}x${Math.round(H * 100)}`;
-    st.room = { W, D, H };
+    // Hasta dónde llegan los muros del fondo: la cámara no puede quedar detrás de ellos
+    const back = Math.max(0, ...layout.walls.filter((w) => w.side === "fondo").flatMap((w) => solidParts(layout, w.id)).map((p) => (p.offset + p.depth) * MM));
+    st.room = { W, D, H, back };
     if (st.fittedKey !== key) {
       st.fittedKey = key;
-      placeCamera(view, camera, controls, W, D, H);
+      placeCamera(view, camera, controls, st.room);
     }
     render();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -576,7 +584,7 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
     setView(v);
     const st = stateRef.current;
     if (!st) return;
-    placeCamera(v, st.camera, st.controls, st.room.W, st.room.D, st.room.H);
+    placeCamera(v, st.camera, st.controls, st.room);
     st.render();
   };
 

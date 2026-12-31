@@ -43,6 +43,21 @@ material lo dice ("madera", "mármol").
 Se guarda solo (2,5 s después del último cambio) y con el botón **Guardar**.
 "Copiar como opción 2" crea una copia para probar otra idea.
 
+### Paredes reales, colores con foto y muebles de salón
+
+- **Colores con foto**: en cualquier selector de color, "Subir foto de plancha"
+  guarda la foto de la melamina con su medida real y sirve en todos los diseños.
+  Los muebles guardan solo un `#rrggbb` único que identifica a la foto
+  (`studio_color_images`). Al quitarla se archiva: los diseños viejos la conservan.
+- **Paredes reales** (pestaña Medidas): cada pared puede tener su acabado
+  (ladrillo visto…) y se pueden agregar paredes blancas, paredes que salen y
+  partes con ladrillo, además de las 4 del inicio. El techo se elige en Colores.
+  Se guarda en `studio_spaces.surroundings`.
+- **Peluquería y uñas**: counters rectos (sin curvas: el taller todavía no las
+  hace), tocador, mesa de manicure, exhibidor de esmaltes, lavacabezas, sillas.
+- **Decoración**: sofás, sillones, otomanos, plantas… Son solo para mostrar: no
+  salen en piezas, planchas, cotización ni manual de armado.
+
 ## Lo que NO es
 
 - No es un programa de diseño (CAD). Es un planificador por medidas.

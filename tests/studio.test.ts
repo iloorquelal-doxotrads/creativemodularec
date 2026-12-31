@@ -4,7 +4,9 @@ import { moduleLibrary, findTemplate, initialBoard } from "@/lib/studio/library"
 import { cutList, hingesPerDoor, modulePieces, slideLength } from "@/lib/studio/pieces";
 import { modulePlanRect, roomOf } from "@/lib/studio/plan";
 import { layoutToPayload, LayoutError, rowsToLayout } from "@/lib/studio/serialize";
-import type { Layout, Obstacle, StudioModule, Wall } from "@/lib/studio/types";
+import type { Layout, Obstacle, StudioModule, Wall, WallPart } from "@/lib/studio/types";
+import { cleanSurroundings, remapSurroundings, toSurroundings } from "@/lib/studio/surroundings";
+import { findImage, freeColor } from "@/lib/studio/colorImages";
 import { cm, parseCm } from "@/lib/studio/units";
 import { findFreeX, largestGap, usableWidth, validateLayout } from "@/lib/studio/validate";
 
@@ -300,5 +302,53 @@ describe("Modular Studio: guardar sin perder el trabajo", () => {
     expect(readBackup(store, "a")).toBeNull();
     data.set("modular-studio:respaldo:a", "{roto");
     expect(readBackup(store, "a")).toBeNull();
+  });
+});
+
+describe("Modular Studio: paredes reales, colores con foto y muebles de salón", () => {
+  const part = (p: Partial<WallPart> = {}): WallPart => ({ id: uid(300), wallId: uid(1), label: "Pared blanca", x: 1000, y: 0, width: 1500, height: 2400, depth: 100, offset: 1000, color: "#ffffff", ...p });
+
+  it("todos los muebles de la biblioteca se pueden guardar tal como se agregan", () => {
+    const modules = moduleLibrary.map((t, i): StudioModule => mod({
+      id: uid(1000 + i), template: t.code, label: t.label, ...t.defaults, x: 0, offset: t.defaults.offset ?? 0,
+      board: initialBoard(t), ...t.preset,
+    }));
+    expect(layoutToPayload(layout({ modules })).modules).toHaveLength(moduleLibrary.length);
+  });
+  it("la decoración y los equipos se ven, pero no salen en las piezas", () => {
+    for (const t of moduleLibrary.filter((x) => x.construction === "decoracion")) {
+      expect(modulePieces(mod({ template: t.code, ...t.defaults }), 1)).toEqual({ pieces: [], hardware: [] });
+    }
+  });
+  it("counters y tocador traen piezas que caben en el mueble", () => {
+    for (const code of ["counter_recto", "counter_l", "tocador_peluqueria"]) {
+      const t = findTemplate(code)!;
+      const { pieces } = modulePieces(mod({ template: code, ...t.defaults, board: 15, ...t.preset }), 1);
+      expect(pieces.length).toBeGreaterThan(3);
+      for (const p of pieces) expect(Math.min(p.length, p.width)).toBeGreaterThan(0);
+    }
+  });
+  it("lo que se guarda de las paredes vuelve igual y descarta datos inválidos", () => {
+    const l = layout({ walls: [wall({ color: "#986d5b" })], parts: [part()] });
+    const saved = JSON.parse(JSON.stringify(toSurroundings(l, "#1e1e1f")));
+    expect(saved).toEqual({ ceiling: "#1e1e1f", walls: { [uid(1)]: "#986d5b" }, parts: [part()] });
+    expect(cleanSurroundings({ ceiling: "rojo", walls: { [uid(9)]: "#ffffff" }, parts: [{ ...part(), wallId: uid(9) }, null] }, [uid(1)])).toEqual({ ceiling: null, walls: {}, parts: [] });
+    expect(cleanSurroundings(null, [uid(1)])).toEqual({ ceiling: null, walls: {}, parts: [] });
+  });
+  it("al copiar un diseño, los muros pasan a las paredes nuevas", () => {
+    const s = remapSurroundings(toSurroundings(layout({ walls: [wall({ color: "#986d5b" })], parts: [part()] }), null), new Map([[uid(1), uid(2)]]), () => uid(301));
+    expect(s.walls).toEqual({ [uid(2)]: "#986d5b" });
+    expect(s.parts[0]).toMatchObject({ id: uid(301), wallId: uid(2) });
+  });
+  it("avisa si un mueble atraviesa un muro, pero no si se apoya en él", () => {
+    const at = (offset: number) => validateLayout(layout({ parts: [part()], modules: [mod({ x: 1200, offset })] })).filter((i) => i.level === "error");
+    expect(at(800).some((i) => i.message.includes("atraviesa el muro"))).toBe(true);
+    expect(at(1100)).toHaveLength(0);
+  });
+  it("cada foto tiene un color propio", () => {
+    expect(findImage([], "#986D5B")?.name).toBe("Ladrillo visto");
+    const c = freeColor("#c8a27a", ["#c8a27a", "#c9a27a"]);
+    expect(["#c8a27a", "#c9a27a"]).not.toContain(c);
+    expect(c).toMatch(/^#[0-9a-f]{6}$/);
   });
 });

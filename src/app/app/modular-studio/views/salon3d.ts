@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { COUNTER_BASE_MM, COUNTER_DRAWERS_W_MM, COUNTER_LEDGE_MM, COUNTER_TOP_MM, counterLeg, DESK_HEIGHT_MM, slattedWidth } from "@/lib/studio/counter";
 import { SLAT_GAP_MM, SLAT_WIDTH_MM, slatCount } from "@/lib/studio/pieces";
-import { GOLD_HEX } from "@/lib/studio/pvc";
+import { GOLD_HEX, isLogoPanel } from "@/lib/studio/pvc";
 import { handleColors, type StudioModule } from "@/lib/studio/types";
 import { box, MM, shade, solidMaterial } from "./primitives";
 
@@ -10,7 +10,7 @@ import { box, MM, shade, solidMaterial } from "./primitives";
 const put = (g: THREE.Group, o: THREE.Object3D, x: number, y: number, z: number) => { o.position.set(x, y, z); g.add(o); return o; };
 function metalBox(w: number, h: number, d: number, color: string = GOLD_HEX) {
   const b = box(w, h, d, color, { edges: false, rough: 0.28 });
-  (b.material as THREE.MeshStandardMaterial).metalness = 0.85;
+  (b.material as THREE.MeshStandardMaterial).metalness = 0.55;
   return b;
 }
 const led = (w: number, h: number, d: number) => box(w, h, d, "#fff4c2", { edges: false, emissive: "#ffe8a3", glow: 2.2 });
@@ -43,7 +43,20 @@ function drawers(g: THREE.Group, m: StudioModule, x: number, y: number, w: numbe
   for (let i = 0; i < m.drawers; i++) put(g, box(w - 0.006, fh - 0.012, 0.016, m.frontColor), x + 0.003, y + i * fh + 0.006, 0.002);
 }
 
-export function buildCounter(m: StudioModule, kind: "counter_recto" | "counter_l"): THREE.Group {
+/** Logo del cliente dentro de un recuadro, sin deformarlo (la proporción se sabe cuando carga la imagen). */
+function logoOn(g: THREE.Group, logo: THREE.Texture, r: { x: number; y: number; w: number; h: number; z: number }) {
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: logo, transparent: true, alphaTest: 0.05, roughness: 0.45 }));
+  const fit = () => {
+    const img = logo.image as HTMLImageElement, k = (img.naturalWidth || 1) / (img.naturalHeight || 1);
+    const pw = Math.min(r.w, r.h * k);
+    p.scale.set(pw, pw / k, 1);
+  };
+  fit();
+  logo.userData.fits = [...((logo.userData.fits as (() => void)[] | undefined) ?? []).slice(-9), fit];
+  put(g, p, r.x + r.w / 2, r.y + r.h / 2, r.z);
+}
+
+export function buildCounter(m: StudioModule, kind: "counter_recto" | "counter_l", logo: THREE.Texture | null = null): THREE.Group {
   const g = new THREE.Group();
   const w = m.width * MM, h = m.height * MM, d = m.depth * MM, t = Math.max(m.board, 15) * MM;
   const top = m.topColor ?? m.frontColor, topT = COUNTER_TOP_MM * MM, desk = Math.min(DESK_HEIGHT_MM * MM, h - 0.1);
@@ -65,6 +78,10 @@ export function buildCounter(m: StudioModule, kind: "counter_recto" | "counter_l
       put(g, box(sw, bodyH, 0.002, shade(m.frontColor, 0.72), { edges: false }), 0, base, fz + t);
       for (let i = 0; i < n; i++) put(g, box(a, bodyH, 0.015, m.frontColor), i * (a + b), base, fz + t);
       put(g, metalBox(0.018, bodyH, 0.02, accent), sw, base, fz + t);
+    }
+    if (logo && isLogoPanel(m)) {
+      const x = m.slats ? slattedWidth(m) * MM + 0.018 : 0, lw = w - x;
+      logoOn(g, logo, { x: x + lw * 0.1, y: base + bodyH * 0.14, w: lw * 0.8, h: bodyH * 0.72, z: fz + t + 0.004 });
     }
     if (m.led) {
       put(g, led(w - 0.02, 0.008, 0.008), 0.01, h - topT - 0.009, d - 0.004);
@@ -98,7 +115,7 @@ export function buildCounter(m: StudioModule, kind: "counter_recto" | "counter_l
 }
 
 /** Espejo con reflejo suave (sin calcular reflejos reales). */
-const mirrorMaterial = () => new THREE.MeshStandardMaterial({ color: "#dfe8ee", metalness: 0.9, roughness: 0.08, envMapIntensity: 2.2 });
+const mirrorMaterial = () => new THREE.MeshStandardMaterial({ color: "#dfe8ee", emissive: "#a9bac6", emissiveIntensity: 0.45, metalness: 0.7, roughness: 0.08, envMapIntensity: 2.2 });
 
 export function buildVanity(m: StudioModule): THREE.Group {
   const g = new THREE.Group();

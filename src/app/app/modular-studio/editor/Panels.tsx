@@ -152,6 +152,7 @@ export function ModulePanel({
       {counter ? (
         <>
           <Toggle checked={m.slats} onChange={(v) => onChange({ slats: v })} label={tpl.construction === "counter_l" ? "Tres listones de color en la esquina" : "Frente ranurado (listones)"} />
+          {tpl.construction === "counter_recto" ? <Toggle checked={isLogoPanel(m)} onChange={(v) => onChange({ finish: v ? LOGO_FINISH : null })} label="Logo del cliente en la parte lisa" /> : null}
           <fieldset>
             <legend className="mb-1.5 text-sm font-medium">Color de los detalles</legend>
             <div className="flex flex-wrap gap-1.5">{handleColors.map((c) => <Choice key={c.value} on={m.handleColor === c.value} onClick={() => onChange({ handleColor: c.value })}>{c.label}</Choice>)}</div>

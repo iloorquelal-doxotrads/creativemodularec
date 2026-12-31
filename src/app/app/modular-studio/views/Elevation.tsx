@@ -278,6 +278,10 @@ function ModuleShape({ m, Y, fs, n, selected, error, interactive, onClick, onPoi
           els.push(<rect key="g" x={x + sw} y={y + 30} width={18} height={h - 30 - COUNTER_BASE_MM} fill={accent} />);
         }
         els.push(<rect key="b" x={x + 40} y={y + h - COUNTER_BASE_MM} width={w - 80} height={COUNTER_BASE_MM} fill={accent} />);
+        if (logo && isLogoPanel(m)) {
+          const lx = m.slats ? sw + 18 : 0, lw = w - lx, bh = h - 30 - COUNTER_BASE_MM;
+          els.push(<image key="logo" href={logo} x={x + lx + lw * 0.1} y={y + 30 + bh * 0.14} width={lw * 0.8} height={bh * 0.72} preserveAspectRatio="xMidYMid meet" />);
+        }
       } else if (m.slats) {
         for (let i = 0; i < 3; i++) els.push(<rect key={`g${i}`} x={x + 50 + i * 75} y={y + 30} width={40} height={h - 30} fill={accent} />);
       }

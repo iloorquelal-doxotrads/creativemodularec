@@ -68,6 +68,7 @@ export function moduleSteps(m: StudioModule): { steps: string[]; warnings: strin
       steps.push("Une el frente con los dos costados con escuadras y tornillos por dentro. Revisa que las diagonales midan igual.");
       steps.push("Pon el forro interior y la repisa alta (2 tableros pegados), dejando 2 cm de vuelo hacia afuera.");
       steps.push("Coloca el perfil dorado entre la parte ranurada y la lisa, y la base dorada metida hacia adentro.");
+      if (isLogoPanel(m)) steps.push("Coloca el logo centrado en la parte lisa del frente, con plantilla y nivel.");
     } else if (tpl.construction === "counter_l") {
       steps.push("Une el frente con el costado largo formando la L y cierra los extremos. Revisa escuadra.");
       steps.push("Refuerza por dentro con escuadras cada 40 cm y coloca las cubiertas, dejando 2 cm de vuelo hacia afuera.");
