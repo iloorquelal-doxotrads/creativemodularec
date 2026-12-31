@@ -55,6 +55,8 @@ Se guarda solo (2,5 s después del último cambio) y con el botón **Guardar**.
   Se guarda en `studio_spaces.surroundings`.
 - **Muebles en L** (`corner.ts`): repisas altas y muebles bajos de esquina, hacia
   la derecha o la izquierda. Se arman como dos cajas.
+- **Cuarto cerrado**: un baño o bodega se ve tapado, con su nombre. Si la nota de
+  una puerta dice "Baño", la puerta lleva el letrero.
 - **Peluquería y uñas**: counters rectos (sin curvas: el taller todavía no las
   hace), tocador, mesa de manicure, exhibidor de esmaltes, lavacabezas, sillas.
 - **Decoración**: sofás, sillones, otomanos, plantas… Son solo para mostrar: no

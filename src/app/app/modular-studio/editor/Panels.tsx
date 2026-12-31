@@ -410,6 +410,7 @@ export function WallPanel({
 export const partKinds = [
   { value: "paralela", label: "Pared blanca", hint: "Pared extra, en el mismo sentido que esta (por ejemplo, para cerrar un rincón)." },
   { value: "saliente", label: "Pared que sale", hint: "Pared extra que sale de esta hacia el centro del local." },
+  { value: "cuarto", label: "Cuarto cerrado", hint: "Un baño o una bodega: se ve tapado, con su nombre encima." },
   { value: "acabado", label: "Parte con ladrillo", hint: "Solo una parte de esta pared con ladrillo u otro acabado." },
 ] as const;
 export type PartKind = (typeof partKinds)[number]["value"];
@@ -419,6 +420,7 @@ export function newPart(kind: PartKind, wall: Wall, wallW: number, wallH: number
   const center = (w: number) => Math.max(0, Math.round((wallW - w) / 20) * 10);
   if (kind === "paralela") { const width = Math.min(1500, wallW); return { ...base, label: "Pared blanca", x: center(width), width, depth: 100, offset: 1000, color: "#ffffff" }; }
   if (kind === "saliente") return { ...base, label: "Pared que sale", x: center(100), width: 100, depth: 1200, offset: 0, color: "#ffffff" };
+  if (kind === "cuarto") { const width = Math.min(1500, wallW); return { ...base, label: "Baño", x: wallW - width, width, depth: 1200, offset: 0, color: "#ffffff" }; }
   const width = Math.min(1000, wallW);
   return { ...base, label: "Ladrillo visto", x: 0, width, depth: 10, offset: 0, color: builtInImages[0].color };
 }

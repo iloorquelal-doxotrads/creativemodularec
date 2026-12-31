@@ -9,7 +9,7 @@ import { templateOf } from "@/lib/studio/library";
 import { GOLD_HEX, GOLD_TRIM_MM, hasGoldTrim, hasHorizontalTrim, isLogoPanel, isPvcPanel, PVC_COLOR, PVC_SHEET_H, PVC_SHEET_W, pvcGrid } from "@/lib/studio/pvc";
 import { PLINTH_SETBACK_MM, SLAT_GAP_MM, SLAT_WIDTH_MM, slatCount } from "@/lib/studio/pieces";
 import { roomOf } from "@/lib/studio/plan";
-import { obstacleFace, solidParts, SOLID_MM } from "@/lib/studio/surroundings";
+import { isClosedRoom, obstacleFace, solidParts, SOLID_MM } from "@/lib/studio/surroundings";
 import { handleColors, type Layout, type Obstacle, type SpaceStyle, type StudioModule, type Wall, type WallPart } from "@/lib/studio/types";
 import { usableHeight } from "@/lib/studio/units";
 import { buildCounter, buildDecor, buildVanity } from "./salon3d";
@@ -331,7 +331,31 @@ function buildPart(p: WallPart, side: Wall["side"]): THREE.Object3D {
     ? inwardPlane(p.width * MM, p.height * MM, p.color)
     : box(p.width * MM, p.height * MM, p.depth * MM, p.color, { edges: !thin, rough: 0.9 });
   mesh.position.set(p.x * MM, p.y * MM, (p.offset + (side === "frente" && thin ? p.depth : 0)) * MM + 0.0005);
+  if (isClosedRoom(p)) {
+    const name = textPlane(p.label, p.width * MM * 0.8, p.depth * MM * 0.5);
+    name.rotation.x = -Math.PI / 2;
+    name.position.set((p.width * MM) / 2, p.height * MM + 0.006, (p.depth * MM) / 2);
+    mesh.add(name);
+  }
   return mesh;
+}
+
+/** Texto plano que cabe en un recuadro (nombre de un cuarto, letrero de una puerta). */
+function textPlane(text: string, maxW: number, maxH: number): THREE.Mesh {
+  const c = document.createElement("canvas"), font = "600 120px Inter, Arial, sans-serif";
+  let ctx = c.getContext("2d")!;
+  ctx.font = font;
+  c.width = Math.ceil(ctx.measureText(text).width) + 20;
+  c.height = 160;
+  ctx = c.getContext("2d")!;
+  ctx.font = font; ctx.fillStyle = "#3f3f46"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(text, c.width / 2, 84);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const h = Math.min(maxH, (maxW * c.height) / c.width);
+  const mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+  mat.addEventListener("dispose", () => map.dispose());
+  return new THREE.Mesh(new THREE.PlaneGeometry((h * c.width) / c.height, h), mat);
 }
 
 /** Puerta o ventana vista desde adentro, para la pared de la entrada. */
@@ -549,6 +573,11 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
       for (const o of layout.obstacles.filter((x) => x.wallId === wall.id)) {
         const ob = buildObstacle(o, obstacleFace(layout, o));
         if (ob) g.add(ob);
+        if (o.kind === "puerta" && /^ba[ñn]o$/i.test(o.notes?.trim() ?? "")) {
+          const sign = textPlane("Baño", o.width * MM * 0.6, 0.16);
+          sign.position.set((o.x + o.width / 2) * MM, (o.y + o.height * 0.72) * MM, obstacleFace(layout, o) * MM + 0.04);
+          g.add(sign);
+        }
       }
       content.add(g);
     }

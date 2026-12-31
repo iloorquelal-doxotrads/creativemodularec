@@ -8,6 +8,8 @@ import type { Layout, Obstacle, StudioModule, WallPart } from "./types";
 
 /** Desde este grueso, una parte es un muro de verdad y los muebles no lo pueden atravesar. */
 export const SOLID_MM = 30;
+/** Bloque grande: un cuarto cerrado (baño, bodega). Se dibuja tapado y con su nombre. */
+export const isClosedRoom = (p: Pick<WallPart, "width" | "depth">) => Math.min(p.width, p.depth) >= 600;
 export const MAX_PARTS = 40;
 
 type Row = Record<string, unknown>;

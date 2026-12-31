@@ -1,7 +1,7 @@
 import { modulePlanRect, obstaclePlanRect, roomOf, planRectOnWall } from "@/lib/studio/plan";
 import { footprint } from "@/lib/studio/corner";
 import { isMade, templateOf } from "@/lib/studio/library";
-import { SOLID_MM } from "@/lib/studio/surroundings";
+import { isClosedRoom, SOLID_MM } from "@/lib/studio/surroundings";
 import type { Layout } from "@/lib/studio/types";
 import { cm } from "@/lib/studio/units";
 
@@ -60,7 +60,10 @@ export function PlanView({
         const w = walls.get(p.wallId);
         if (!w) return null;
         const r = planRectOnWall(w, room, p.x, p.width, p.offset, p.depth);
-        return <rect key={p.id} x={r.x} y={r.z} width={r.w} height={r.d} fill="#475569" stroke={selectedId === p.id ? "#006ebd" : "#334155"} strokeWidth={fs * (selectedId === p.id ? 0.2 : 0.05)} onClick={onSelect ? () => onSelect("part", p.id) : undefined} />;
+        const closed = isClosedRoom(p);
+        return <g key={p.id}><rect x={r.x} y={r.z} width={r.w} height={r.d} fill={closed ? "#cbd5e1" : "#475569"} stroke={selectedId === p.id ? "#006ebd" : "#334155"} strokeWidth={fs * (selectedId === p.id ? 0.2 : 0.05)} onClick={onSelect ? () => onSelect("part", p.id) : undefined} />
+          {closed ? <text x={r.x + r.w / 2} y={r.z + r.d / 2 + fs * 0.35} fontSize={fs} textAnchor="middle" fontWeight={700} fill="#334155" pointerEvents="none">{p.label}</text> : null}
+        </g>;
       })}
 
       {/* Módulos */}
