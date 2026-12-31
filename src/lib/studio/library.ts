@@ -54,6 +54,8 @@ export type ModuleTemplate = {
   armDepth?: number;
   /** Lleva un fregadero pequeño en el tramo que sale. */
   sink?: boolean;
+  /** La luz LED va solo debajo del mueble, para alumbrar el mesón. */
+  ledUnder?: boolean;
   /** Se camina por encima (alfombras): no choca con nada. */
   flat?: boolean;
   /** Dibujo para la biblioteca (decoración y equipos). */
@@ -145,7 +147,7 @@ export const moduleLibrary: readonly ModuleTemplate[] = [
     defaults: { width: 900, height: 1000, depth: 100, y: 1100, doors: 0, drawers: 0, shelves: 7, divisions: 0 },
   },
   {
-    code: "repisas_salon", backColor: true, label: "Repisas altas con fondo de color", group: "Peluquería y uñas", construction: "caja",
+    code: "repisas_salon", backColor: true, ledUnder: true, label: "Repisas altas con fondo de color", group: "Peluquería y uñas", construction: "caja",
     hint: "Repisas abiertas para colgar: tintes, toallas y productos. El fondo va de otro color.",
     defaults: { width: 1200, height: 900, depth: 300, y: 1350, doors: 0, drawers: 0, shelves: 3, divisions: 0 },
     preset: { color: "#c8a27a", frontColor: "#1f1f21", material: "Melamina madera clara con fondo negro" },
@@ -157,13 +159,13 @@ export const moduleLibrary: readonly ModuleTemplate[] = [
     preset: { color: "#c8a27a", frontColor: "#1f1f21", topColor: "#c8a27a", handleless: true, material: "Melamina madera clara con puertas negras" },
   },
   {
-    code: "esquina_repisas_der", backColor: true, corner: "derecha", label: "Repisas altas en L (derecha)", group: "Peluquería y uñas", construction: "esquinero",
+    code: "esquina_repisas_der", backColor: true, ledUnder: true, corner: "derecha", label: "Repisas altas en L (derecha)", group: "Peluquería y uñas", construction: "esquinero",
     hint: "En L: un tramo en la pared y otro que sale por la derecha. Cada tramo tiene 30 cm de fondo.",
     defaults: { width: 900, height: 900, depth: 900, y: 1350, doors: 0, drawers: 0, shelves: 3, divisions: 0 },
     preset: { color: "#c8a27a", frontColor: "#1f1f21", material: "Melamina madera clara con fondo negro" },
   },
   {
-    code: "esquina_repisas_izq", backColor: true, corner: "izquierda", label: "Repisas altas en L (izquierda)", group: "Peluquería y uñas", construction: "esquinero",
+    code: "esquina_repisas_izq", backColor: true, ledUnder: true, corner: "izquierda", label: "Repisas altas en L (izquierda)", group: "Peluquería y uñas", construction: "esquinero",
     hint: "En L: un tramo en la pared y otro que sale por la izquierda. Cada tramo tiene 30 cm de fondo.",
     defaults: { width: 900, height: 900, depth: 900, y: 1350, doors: 0, drawers: 0, shelves: 3, divisions: 0 },
     preset: { color: "#c8a27a", frontColor: "#1f1f21", material: "Melamina madera clara con fondo negro" },

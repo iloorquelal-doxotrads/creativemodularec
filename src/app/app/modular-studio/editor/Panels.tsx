@@ -148,7 +148,7 @@ export function ModulePanel({
         <ColorPicker label="Color de la cubierta" value={m.topColor ?? m.frontColor} used={usedColors} onChange={(c) => onChange({ topColor: c })} />
       ) : null}
 
-      {box ? <Toggle checked={m.led} onChange={(v) => onChange({ led: v })} label="Luz LED en repisas" /> : null}
+      {box ? <Toggle checked={m.led} onChange={(v) => onChange({ led: v })} label={tpl.ledUnder ? "Luz LED debajo, para alumbrar el mesón" : "Luz LED en repisas"} /> : null}
       {withDrawers || /^deco_(espejo|lampara)$/.test(m.template) ? <Toggle checked={m.led} onChange={(v) => onChange({ led: v })} label="Luz LED" /> : null}
       {counter ? (
         <>
