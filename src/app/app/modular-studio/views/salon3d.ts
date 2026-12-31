@@ -217,6 +217,38 @@ export function buildDecor(m: StudioModule): THREE.Group {
       put(g, shadeMesh, w / 2, h - sh, d / 2);
       break;
     }
+    case "deco_inodoro": {
+      const tank = Math.min(0.18, d * 0.28), seatY = Math.min(0.4, h * 0.55), len = d - tank;
+      put(g, cushion(w, h - seatY + 0.04, tank, c, 0.025), 0, seatY - 0.04, 0);
+      put(g, metalBox(0.05, 0.008, 0.03, "#cfd4d8"), w / 2 - 0.025, h, tank / 2 - 0.015);
+      const oval = (rt: number, rb: number, oh: number, y: number, k: number, color = c) => {
+        const o = cylinder(rt, rb, oh, color, { rough: 0.15 });
+        o.scale.set((w * k) / 2, 1, (len * k) / 2);
+        put(g, o, w / 2, y, tank + len / 2);
+      };
+      oval(1, 0.62, seatY - 0.02, 0, 0.92);
+      put(g, box(w * 0.5, seatY - 0.02, tank + len * 0.4, c, { edges: false, rough: 0.15 }), w * 0.25, 0, 0);
+      oval(1, 1, 0.035, seatY - 0.02, 1, shade(c, 0.97));
+      break;
+    }
+    case "deco_lavamanos": {
+      const top = Math.min(0.85, h * 0.5), cy = top - 0.1;
+      put(g, box(w, cy - 0.1, d - 0.03, c), 0, 0.1, 0);
+      put(g, box(w - 0.04, 0.1, d - 0.08, shade(c, 0.7), { edges: false }), 0.02, 0, 0);
+      for (const i of [0, 1]) put(g, box(w / 2 - 0.004, cy - 0.106, 0.016, f), (i * w) / 2 + 0.002, 0.103, d - 0.03);
+      put(g, box(w + 0.01, 0.1, d, "#ffffff", { rough: 0.12 }), -0.005, cy, 0);
+      const bowl = cylinder(0.5, 0.4, 0.006, "#d5dade", { rough: 0.1 });
+      bowl.scale.set(w * 0.68, 1, d * 0.55);
+      put(g, bowl, w / 2, top - 0.003, d * 0.54);
+      put(g, cylinder(0.014, 0.016, 0.14, "#cfd4d8", { metal: true }), w / 2, top, 0.06);
+      put(g, metalBox(0.022, 0.018, 0.12, "#cfd4d8"), w / 2 - 0.011, top + 0.13, 0.05);
+      const mh = h - top - 0.25;
+      if (mh > 0.1) {
+        put(g, box(w, mh + 0.03, 0.02, c, { edges: false }), 0, top + 0.235, 0);
+        put(g, new THREE.Mesh(new THREE.PlaneGeometry(w - 0.03, mh), mirrorMaterial()), w / 2, top + 0.25 + mh / 2, 0.022);
+      }
+      break;
+    }
     case "lavacabezas": {
       // Tina hacia la pared, sillón hacia el local
       const bowlD = Math.min(0.5, d * 0.4), bowlR = Math.min(w * 0.42, bowlD / 2 + 0.03), by = h - 0.24;

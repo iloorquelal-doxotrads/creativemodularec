@@ -322,6 +322,18 @@ export const moduleLibrary: readonly ModuleTemplate[] = [
     defaults: { width: 1200, height: 750, depth: 600, y: 0, doors: 0, drawers: 0, shelves: 0, divisions: 0 },
   },
   {
+    code: "deco_inodoro", label: "Taza de baño (ya existe)", group: "Baño", construction: "decoracion", icon: "🚽",
+    hint: "Solo para que se vea en el diseño. No se fabrica ni se cotiza.",
+    defaults: { width: 380, height: 760, depth: 680, y: 0, doors: 0, drawers: 0, shelves: 0, divisions: 0 },
+    preset: { color: "#fbfbfa", frontColor: "#fbfbfa" },
+  },
+  {
+    code: "deco_lavamanos", label: "Lavamanos con espejo (ya existe)", group: "Baño", construction: "decoracion", icon: "🚰",
+    hint: "Mueble pequeño de baño que el cliente ya tiene. No se fabrica ni se cotiza.",
+    defaults: { width: 500, height: 1850, depth: 400, y: 0, doors: 0, drawers: 0, shelves: 0, divisions: 0 },
+    preset: { color: "#ffffff", frontColor: "#ffffff" },
+  },
+  {
     code: "bano_lavamanos", top: true, label: "Mueble de lavamanos", group: "Baño", construction: "caja", needsWater: true,
     hint: "Mueble de baño bajo el lavamanos (flotante o con patas).",
     defaults: { width: 800, height: 500, depth: 450, y: 350, doors: 2, drawers: 0, shelves: 0, divisions: 0 },
