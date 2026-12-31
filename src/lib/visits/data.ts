@@ -1,3 +1,4 @@
+import { isReference } from "@/config/reference-photos";
 import { obstacleKinds, roomTypes, wallSides, type Layout, type Obstacle, type ObstacleKind, type RoomType, type Wall, type WallSide } from "@/lib/studio/types";
 import { parseCm } from "@/lib/studio/units";
 import { allExtras, MAX_MIXES, mixText, readMix, sameMix, visitStyles, type Mix } from "./ideas";
@@ -34,7 +35,7 @@ export type VisitAudio = { path: string; seconds: number; text: string | null };
 export type VisitData = {
   roomType: RoomType | null;
   styles: string[];
-  /** Trabajos nuestros que le gustaron. */
+  /** Trabajos nuestros y fotos de referencia ("ref-…") que le gustaron. */
   favorites: { slug: string; title: string }[];
   mixes: Mix[];
   extras: string[];
@@ -230,7 +231,9 @@ export function visitSummary(d: VisitData, { forClient = false } = {}): string {
   }
   d.mixes.forEach((m, i) => lines.push(`Combinación${d.mixes.length > 1 ? ` ${i + 1}` : ""}: ${mixText(m)}`));
   if (d.extras.length) lines.push(`Le gustaría: ${d.extras.join(", ")}`);
-  if (d.favorites.length) lines.push(`De nuestros trabajos le gustó: ${d.favorites.map((f) => f.title).join(", ")}`);
+  const liked = (ref: boolean) => d.favorites.filter((f) => isReference(f.slug) === ref).map((f) => f.title).join(", ");
+  if (liked(false)) lines.push(`De nuestros trabajos le gustó: ${liked(false)}`);
+  if (liked(true)) lines.push(`Ideas de referencia que le gustaron: ${liked(true)}`);
   const walls = wallSides.flatMap((s) => d.walls.filter((w) => w.side === s.value));
   if (walls.length) {
     lines.push("", "Medidas (cm):");

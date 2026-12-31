@@ -11,6 +11,7 @@ Al terminar (`finish_visit`, todo o nada): crea el diseño en Modular Studio con
 
 ## Reglas
 - Nada de fotos de catálogo ni marcas. "Trabajos que hemos hecho" usa solo `works` y el portafolio publicado. Los estilos son dibujos (`MixScene`) y se rotulan como referencia; los colores, como aproximados.
+- "Ideas de referencia" (`src/config/reference-photos.ts`, archivos en `public/referencias/`) son fotos de Pexels con licencia libre para uso comercial (revisada el 30 dic 2026), con autor y enlace. Siempre rotuladas "Referencia", solo en Visitas, nunca en el sitio público ni como trabajo propio. Para sumar una: sin marcas, logos ni personas reconocibles.
 - La lista de accesorios (`src/lib/visits/ideas.ts`) es lo que el cliente podría pedir: se confirma en la cotización.
 
 ## Técnico

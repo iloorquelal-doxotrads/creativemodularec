@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { referenceImage, referencePhotos } from "@/config/reference-photos";
 import { paymentTerms, processSteps } from "@/config/site-content";
 import { roomTypes, type RoomType } from "@/lib/studio/types";
 import {
@@ -34,6 +35,10 @@ export function ShowCase({ room: visitRoom, likes, onLikes, content }: { room: R
   const isFavorite = (w: ShowWork) => likes.favorites.some((f) => f.slug === w.slug);
   const like = (w: ShowWork) => onLikes((l) => ({ ...l, favorites: toggle(l.favorites, { slug: w.slug, title: w.title }, (a, b) => a.slug === b.slug) }));
   const first = categoriesByRoom[room];
+  const references = referencePhotos.filter((r) => r.room === room).map((r): ShowWork & { credit: string; url: string } => ({
+    slug: r.slug, title: r.title, category: null, summary: `Estilo ${r.style.toLowerCase()}. Foto de referencia: no es un trabajo nuestro.`, details: [],
+    thumb: referenceImage(r.slug), image: referenceImage(r.slug), alt: `Foto de referencia: ${r.title}`, credit: `Foto: ${r.author} / ${r.source}`, url: r.url,
+  }));
   const works = [...content.works].sort((a, b) => Number(first.includes(b.category ?? "")) - Number(first.includes(a.category ?? "")));
 
   return (
@@ -60,6 +65,26 @@ export function ShowCase({ room: visitRoom, likes, onLikes, content }: { room: R
           ))}
         </ul>
       </section>
+
+      {references.length ? (
+        <section className={card}>
+          <div><h2 className="text-xl font-bold">Ideas de referencia</h2><p className="text-sm text-ink-muted">Fotos de otros espacios, para inspirarse. No son trabajos nuestros.</p></div>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {references.map((r) => (
+              <li key={r.slug} className="relative">
+                <button type="button" onClick={() => { setWork(r); dialog.current?.showModal(); }} className="block w-full text-left">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={r.thumb} alt={r.alt} loading="lazy" className="aspect-square w-full rounded-xl border border-line object-cover" />
+                  <span className="mt-1.5 block text-sm font-semibold leading-snug">{r.title}</span>
+                </button>
+                <a href={r.url} target="_blank" rel="noreferrer" className="block text-xs text-ink-muted">{r.credit}</a>
+                <span className="absolute left-1.5 top-1.5 rounded bg-white/95 px-1.5 py-0.5 text-xs font-bold text-brand-deep">Referencia</span>
+                <span className="absolute right-1.5 top-1.5"><Heart on={isFavorite(r)} onClick={() => like(r)} label={r.title} /></span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section className={card}>
         <div><h2 className="text-xl font-bold">Estilos</h2><p className="text-sm text-ink-muted">Dibujos de referencia, no son trabajos terminados.</p></div>

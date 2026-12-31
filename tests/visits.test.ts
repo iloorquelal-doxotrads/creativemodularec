@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { isReference, referenceImage, referencePhotos } from "@/config/reference-photos";
 import { works } from "@/config/site-photos";
 import { allExtras, categoriesByRoom, sampleColors, sampleImage, visitStyles } from "@/lib/visits/ideas";
 import { layoutToPayload } from "@/lib/studio/serialize";
@@ -21,6 +22,19 @@ describe("ideas para mostrar", () => {
 
   it("cada muestra de color tiene su imagen", () => {
     for (const c of sampleColors) expect(existsSync(new URL(`../public${sampleImage(c.key)}`, import.meta.url)), c.key).toBe(true);
+  });
+
+  it("las fotos de referencia tienen archivo, autor y origen, y no se mezclan con los trabajos", () => {
+    for (const r of referencePhotos) {
+      expect(existsSync(new URL(`../public${referenceImage(r.slug)}`, import.meta.url)), r.slug).toBe(true);
+      expect(r.author.trim()).not.toBe("");
+      expect(r.url).toMatch(/^https:\/\/(unsplash\.com\/photos|www\.pexels\.com\/photo)\//);
+      expect(visitStyles.map((s) => s.name)).toContain(r.style);
+    }
+    expect(new Set(referencePhotos.map((r) => r.slug)).size).toBe(referencePhotos.length);
+    expect(works.some((w) => isReference(w.slug))).toBe(false);
+    const d = data([], { favorites: [{ slug: "ref-a", title: "Isla clara" }, { slug: "cocina-a-medida", title: "Cocina a medida" }] });
+    expect(visitSummary(d)).toContain("De nuestros trabajos le gustó: Cocina a medida\nIdeas de referencia que le gustaron: Isla clara");
   });
 
   it("los trabajos del sitio aparecen en algún tipo de espacio", () => {
