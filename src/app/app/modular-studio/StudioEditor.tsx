@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type PointerEvent as ReactPointerEvent } from "react";
 import dynamic from "next/dynamic";
-import { DEFAULT_BACK_MM, DEFAULT_BOARD_MM, isMade, type ModuleTemplate } from "@/lib/studio/library";
+import { DEFAULT_BACK_MM, initialBoard, isMade, type ModuleTemplate } from "@/lib/studio/library";
 import { DEFAULT_HANDLE_COLOR, roomTypes, wallSides, type Layout, type Obstacle, type ObstacleKind, type SpaceStyle, type StudioModule, type Wall, type WallPart } from "@/lib/studio/types";
 import type { ColorImage } from "@/lib/studio/types";
 import { findImage } from "@/lib/studio/colorImages";
@@ -11,6 +11,7 @@ import { cm, usableHeight, usableWidth } from "@/lib/studio/units";
 import { findFreeX, largestGap, moduleNumbers, validateLayout } from "@/lib/studio/validate";
 import { archiveColorImage, duplicateSpace, saveSpace, setSpaceArchived } from "./actions";
 import type { SpaceData, StudioNote } from "./load";
+import { clearBackup, readBackup, writeBackup, type Backup } from "./editor/backup";
 import { StudioNotes } from "./editor/StudioNotes";
 import { ColorPhotosContext } from "./editor/Inputs";
 import { Elevation } from "./views/Elevation";
@@ -56,6 +57,7 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
   const viewRef = useRef<HTMLDivElement>(null);
   const version = useRef(0);
   const savedVersion = useRef(0);
+  const [backup, setBackup] = useState<Backup | null>(null);
 
   const numbers = useMemo(() => moduleNumbers(layout), [layout]);
   const issues = useMemo(() => validateLayout(layout), [layout]);
@@ -100,10 +102,12 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
     if (!canEdit || offline) { savedVersion.current = version.current; setSaveState("guardado"); return true; }
     const v = version.current;
     setSaveState("guardando");
-    const res = await saveSpace(space.id, { name, layout, style, notes });
+    const res = await saveSpace(space.id, { name, layout, style, notes })
+      .catch(() => ({ ok: false, error: "No hay conexión con el sistema. Revisa el internet." }));
     if (res.ok) {
       savedVersion.current = Math.max(savedVersion.current, v);
       setSaveError(null);
+      if (version.current === v) clearBackup(window.localStorage, space.id);
       setSaveState(version.current === v ? "guardado" : "sin_guardar");
       return true;
     }
@@ -114,10 +118,38 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
 
   // Guardado automático 2,5 s después del último cambio
   useEffect(() => {
-    if (saveState !== "sin_guardar") return;
-    const t = window.setTimeout(() => { startTransition(() => { void doSave(); }); }, 2500);
+    if (saveState !== "sin_guardar" && saveState !== "error") return;
+    // Si falló, se vuelve a intentar solo cada 15 segundos
+    const t = window.setTimeout(() => { startTransition(() => { void doSave(); }); }, saveState === "error" ? 15000 : 2500);
     return () => window.clearTimeout(t);
   }, [saveState, doSave]);
+
+  // Copia de respaldo en este equipo con cada cambio, hasta que el sistema confirme que guardó
+  useEffect(() => {
+    if (!canEdit || offline || version.current === savedVersion.current) return;
+    const t = window.setTimeout(() => {
+      if (version.current !== savedVersion.current) writeBackup(window.localStorage, space.id, { name, notes, layout, style });
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [canEdit, offline, space.id, name, notes, layout, style]);
+
+  // Al abrir: ¿quedó algo sin guardar la última vez?
+  useEffect(() => {
+    if (!canEdit || offline) return;
+    const found = readBackup(window.localStorage, space.id);
+    if (!found) return;
+    const t = window.setTimeout(() => setBackup(found), 0);
+    return () => window.clearTimeout(t);
+  }, [canEdit, offline, space.id]);
+
+  const restoreBackup = () => {
+    if (!backup) return;
+    commit(() => backup.layout);
+    setName(backup.name);
+    setNotes(backup.notes);
+    setStyle((s) => ({ ...s, ...backup.style, logo: backup.style.logo === undefined ? s.logo : backup.style.logo }));
+    setBackup(null);
+  };
 
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
@@ -152,7 +184,7 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
       id: crypto.randomUUID(), wallId: wall.id, template: t.code, label: t.label,
       x, y: d.y, width, height: height > 0 ? height : d.height, depth: d.depth, offset: d.offset ?? 0,
       ...{ color: last?.color ?? "#ffffff", frontColor: last?.frontColor ?? "#ffffff", topColor: t.top ? last?.topColor ?? null : null,
-      board: t.construction === "panel" || t.construction === "repisa" ? Math.max(DEFAULT_BOARD_MM, d.height) : DEFAULT_BOARD_MM,
+      board: initialBoard(t),
       back: t.construction === "caja" || t.construction === "caja_baja" ? DEFAULT_BACK_MM : 0,
       doors: d.doors, drawers: d.drawers, shelves: d.shelves, divisions: d.divisions, led: false, slats: false, handleless: false, handleColor: last?.handleColor ?? DEFAULT_HANDLE_COLOR,
       material: last?.material ?? null, finish: last?.finish ?? null, hardwareNotes: null, notes: null },
@@ -361,7 +393,8 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
     <div className="mx-auto max-w-[1500px]">
       {/* Encabezado */}
       <header className="mb-3 flex flex-wrap items-center gap-3">
-        <Link href="/app/modular-studio" className="text-sm text-brand-blue hover:underline">← Diseños</Link>
+        <Link href="/app/modular-studio" className="text-sm text-brand-blue hover:underline"
+          onClick={(e) => { if (canEdit && version.current !== savedVersion.current) { e.preventDefault(); void goTo("/app/modular-studio"); } }}>← Diseños</Link>
         <div className="min-w-0 flex-1">
           {canEdit ? (
             <input
@@ -391,7 +424,21 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
           <button type="button" className={btnSecondary} onClick={() => void goTo(links?.assembly ?? `/app/modular-studio/${space.id}/armado`)}>Manual de armado</button>
         </div>
       </header>
-      {saveError ? <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-danger">No se guardó: {saveError}</p> : null}
+      {saveError ? (
+        <div role="alert" className="sticky top-2 z-30 mb-3 flex flex-wrap items-center gap-3 rounded-xl border-2 border-danger bg-red-50 px-4 py-3 text-sm text-danger shadow-lg">
+          <p className="min-w-0 flex-1"><strong>Tu diseño NO se está guardando.</strong> {saveError} Hay una copia en este equipo y se intentará otra vez solo. No borres los datos del navegador.</p>
+          <button type="button" className={btnPrimary} onClick={() => void doSave()} disabled={saveState === "guardando"}>Intentar ahora</button>
+        </div>
+      ) : null}
+      {backup ? (
+        <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border-2 border-brand-blue bg-blue-50 px-4 py-3 text-sm">
+          <p className="min-w-0 flex-1">
+            <strong className="text-brand-deep">Encontré cambios tuyos que no se habían guardado</strong> ({new Date(backup.at).toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" })}, {backup.layout.modules.length} {backup.layout.modules.length === 1 ? "mueble" : "muebles"}). ¿Los recuperamos?
+          </p>
+          <button type="button" className={btnPrimary} onClick={restoreBackup}>Sí, recuperar</button>
+          <button type="button" className={btnSecondary} onClick={() => { clearBackup(window.localStorage, space.id); setBackup(null); }}>No, borrar esa copia</button>
+        </div>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
         {/* Vistas */}

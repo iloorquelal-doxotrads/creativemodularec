@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { moduleLibrary, findTemplate } from "@/lib/studio/library";
+import { clearBackup, readBackup, writeBackup } from "@/app/app/modular-studio/editor/backup";
+import { moduleLibrary, findTemplate, initialBoard } from "@/lib/studio/library";
 import { cutList, hingesPerDoor, modulePieces, slideLength } from "@/lib/studio/pieces";
 import { modulePlanRect, roomOf } from "@/lib/studio/plan";
 import { layoutToPayload, LayoutError, rowsToLayout } from "@/lib/studio/serialize";
@@ -273,5 +274,31 @@ describe("Modular Studio: apliques dorados solo en uniones verticales", () => {
     expect(hasHorizontalTrim({ finish: GOLD_TRIM_VERTICAL_FINISH })).toBe(false);
     const m = mod({ template: "panel_decorativo", width: 2625, height: 2550, depth: 15, doors: 0, shelves: 0, material: PVC_MATERIAL, finish: GOLD_TRIM_VERTICAL_FINISH });
     expect(modulePieces(m).hardware.find((h) => h.name.startsWith("Aplique dorado"))?.qty).toBe(5.1);
+  });
+});
+
+describe("Modular Studio: guardar sin perder el trabajo", () => {
+  it("todo lo que se agrega de la biblioteca se puede guardar tal como viene", () => {
+    for (const t of moduleLibrary) {
+      const m = mod({ template: t.code, label: t.label, ...t.defaults, board: initialBoard(t), back: 0 });
+      const saved = layoutToPayload(layout({ modules: [m] })).modules[0];
+      expect(saved.board_mm, t.label).toBe(initialBoard(t));
+    }
+  });
+  it("un espesor imposible no bloquea el diseño (paneles con 120 cm de espesor)", () => {
+    expect(layoutToPayload(layout({ modules: [mod({ board: 1200 })] })).modules[0].board_mm).toBe(15);
+  });
+  it("deja una copia en el equipo y la recupera completa", () => {
+    const data = new Map<string, string>();
+    const store = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) };
+    const l = layout({ modules: [mod()] });
+    expect(readBackup(store, "a")).toBeNull();
+    expect(writeBackup(store, "a", { name: "Salón", notes: null, layout: l, style: { wallColor: "#ffffff", floorColor: "#ffffff" } })).toBe(true);
+    expect(readBackup(store, "a")?.layout).toEqual(l);
+    expect(readBackup(store, "b")).toBeNull();
+    clearBackup(store, "a");
+    expect(readBackup(store, "a")).toBeNull();
+    data.set("modular-studio:respaldo:a", "{roto");
+    expect(readBackup(store, "a")).toBeNull();
   });
 });

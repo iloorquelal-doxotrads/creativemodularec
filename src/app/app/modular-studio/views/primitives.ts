@@ -70,7 +70,7 @@ function surfaceTexture(kind: Exclude<Surface, "liso">, color: string): THREE.Te
 
 /** Fotos disponibles en el diseño que se está dibujando. */
 const photo: { images: readonly ColorImage[]; onReady: () => void } = { images: [], onReady: () => {} };
-export function usePhotoColors(images: readonly ColorImage[] | undefined, onReady: () => void) {
+export function setPhotoColors(images: readonly ColorImage[] | undefined, onReady: () => void) {
   photo.images = images ?? [];
   photo.onReady = onReady;
 }

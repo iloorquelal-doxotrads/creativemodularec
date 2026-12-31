@@ -63,6 +63,14 @@ export type ModuleTemplate = {
 /** Espesor de melamina que usa el taller (confirmado por Ivanna, 10 dic 2026). */
 export const DEFAULT_BOARD_MM = 15;
 export const DEFAULT_BACK_MM = 4;
+/** Límites que acepta la base de datos para el espesor del tablero. */
+export const MIN_BOARD_MM = 3;
+export const MAX_BOARD_MM = 60;
+
+/** Espesor con que se agrega un mueble: el del taller, o el grueso de la repisa si es mayor. */
+export function initialBoard(t: Pick<ModuleTemplate, "construction" | "defaults">): number {
+  return t.construction === "repisa" ? Math.max(DEFAULT_BOARD_MM, t.defaults.height) : DEFAULT_BOARD_MM;
+}
 
 export const libraryGroups = ["Comercial", "Peluquería y uñas", "Decoración", "Cocina", "Closet", "Almacenaje", "Oficina", "Baño", "Metal"] as const;
 

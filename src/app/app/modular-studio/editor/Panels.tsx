@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { isCounter, libraryGroups, moduleLibrary, templateOf, type ModuleTemplate } from "@/lib/studio/library";
+import { isCounter, libraryGroups, MAX_BOARD_MM, MIN_BOARD_MM, moduleLibrary, templateOf, type ModuleTemplate } from "@/lib/studio/library";
 import { handleColors, obstacleKinds, wallSides, type HandleColor, type Obstacle, type ObstacleKind, type SpaceStyle, type StudioModule, type Wall, type WallPart } from "@/lib/studio/types";
 import { GOLD_TRIM_FINISH, GOLD_TRIM_VERTICAL_FINISH, hasGoldTrim, hasHorizontalTrim, isLogoPanel, isPvcPanel, LOGO_FINISH, PVC_COLOR, PVC_MATERIAL, pvcGrid } from "@/lib/studio/pvc";
 import { builtInImages } from "@/lib/studio/colorImages";
@@ -234,7 +234,7 @@ export function ModulePanel({
         <summary className="cursor-pointer font-semibold text-brand-deep">Más detalles (taller)</summary>
         <div className="mt-3 space-y-3">
           <div className="grid grid-cols-2 gap-2">
-            <CmField label="Espesor tablero" value={m.board} min={3} onChange={(v) => v !== null && onChange({ board: v })} hint="Kitim: confirmar" />
+            <CmField label="Espesor tablero" value={m.board} min={MIN_BOARD_MM} onChange={(v) => v !== null && onChange({ board: Math.min(v, MAX_BOARD_MM) })} hint="Kitim: confirmar" />
             <CmField label="Espesor fondo" value={m.back} onChange={(v) => onChange({ back: v ?? 0 })} hint="0 = sin fondo" />
           </div>
           <TextInput label="Herrajes" value={m.hardwareNotes} placeholder="Ej.: bisagras cierre suave" onChange={(v) => onChange({ hardwareNotes: v })} maxLength={500} />

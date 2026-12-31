@@ -12,7 +12,7 @@ import { obstacleFace, SOLID_MM } from "@/lib/studio/surroundings";
 import { handleColors, type Layout, type Obstacle, type SpaceStyle, type StudioModule, type Wall, type WallPart } from "@/lib/studio/types";
 import { usableHeight } from "@/lib/studio/units";
 import { buildCounter, buildDecor, buildVanity } from "./salon3d";
-import { box, MM, photoOf, scaleUv, shade, usePhotoColors, type Surface } from "./primitives";
+import { box, MM, photoOf, scaleUv, shade, setPhotoColors, type Surface } from "./primitives";
 
 /**
  * Vista 3D sencilla del espacio (cajas con colores reales y medidas reales).
@@ -471,7 +471,7 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
     });
     content.clear();
     // Al llegar una foto de plancha se vuelve a dibujar y se actualiza la imagen de la propuesta
-    usePhotoColors(style.images, () => {
+    setPhotoColors(style.images, () => {
       const cur = stateRef.current;
       if (!cur) return;
       cur.render();
