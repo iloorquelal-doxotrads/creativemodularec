@@ -48,6 +48,14 @@ async function Content({ searchParams }: { searchParams: PageProps<"/app">["sear
   );
 }
 
+function AssistantLink() {
+  return (
+    <Link href="/app/asistente" className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-brand-blue bg-blue-50 px-4 text-lg font-bold text-brand-deep hover:bg-blue-100">
+      <span><span aria-hidden>💬</span> Pregúntale a tu asistente</span><span aria-hidden>→</span>
+    </Link>
+  );
+}
+
 type ProjectRow = { id: string; code: string; name: string; status: string; planned_delivery: string | null; delivery_confirmed: boolean; clients: { full_name: string } | null };
 type TaskRow = TaskLike & { id: string; number: number; title: string; kind: string; starts_at: string | null; project_id: string | null; blocked_reason: string | null; task_assignees: { profile_id: string }[] };
 type LeadRow = { id: string; number: number; title: string; stage: string; next_action: string | null; next_action_at: string | null; clients: { full_name: string } | null };
@@ -109,7 +117,7 @@ async function OwnerDashboard({ user }: { user: CurrentUser }) {
         </>}
       />
 
-      <div className="mb-6 max-w-xl"><VoiceReporter userId={user.id} canFile={user.isOwner} /></div>
+      <div className="mb-6 max-w-xl space-y-3"><VoiceReporter userId={user.id} canFile={user.isOwner} /><AssistantLink /></div>
 
       {newReports ? (
         <Link href="/app/registros" className="mb-6 flex items-center justify-between gap-3 rounded-[var(--radius-card)] border border-brand-blue bg-blue-50 p-4 font-semibold text-brand-deep hover:bg-blue-100">
@@ -344,6 +352,7 @@ async function MyDay({ user, extra }: { user: CurrentUser; extra?: ReactNode }) 
       <PageHeader title={`Hola, ${user.fullName}`} subtitle={`Hoy es ${formatDate(today)}. Toca el botón azul y cuéntame qué hiciste.`} />
       <div className="space-y-4">
         <VoiceReporter userId={user.id} canFile={user.isOwner} />
+        {user.isOwner ? <AssistantLink /> : null}
         {sent.length ? (
           <Card>
             <CardTitle>Lo que contaste hoy ({sent.length})</CardTitle>

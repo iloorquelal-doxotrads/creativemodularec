@@ -25,6 +25,8 @@ export const appNavigation: readonly NavItem[] = [
   { slug: "proyectos", roles: everyone, labelKey: "nav.proyectos", phase: 1 },
   { slug: "calendario", roles: everyone, labelKey: "nav.calendario", phase: 1 },
   { slug: "tareas", roles: everyone, labelKey: "nav.tareas", phase: 1 },
+  // Pedido de Ivanna (31 dic 2026): un asistente por persona que conversa.
+  { slug: "asistente", labelKey: "nav.asistente", phase: 3, ready: true },
   // Pedido de Ivanna (30 dic 2026): lo que el equipo cuenta por audio, foto o texto.
   { slug: "registros", labelKey: "nav.registros", phase: 3, ready: true },
   { slug: "ordenes-de-trabajo", roles: everyone, labelKey: "nav.ordenes", phase: 3, ready: true },

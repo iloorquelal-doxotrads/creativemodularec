@@ -6,7 +6,8 @@ import { requireOwner, requireStaff } from "@/lib/auth";
 import { dbErrorMessage, FormError, isUuid, oneOf, text, toFormState, uuidOrNull, type FormState } from "@/lib/forms";
 import { todayInEcuador } from "@/lib/dates";
 import { normalizePhone } from "@/lib/phone";
-import { classifyReport, guessProject, type ProjectHint } from "@/lib/reports/classify";
+import { classifyReport, guessProject } from "@/lib/reports/classify";
+import { getProjectHints } from "@/lib/reports/load";
 import { checkItems, parseDraft, resolvePlan, type PlanItem } from "@/lib/reports/plan";
 import { transcribe } from "@/lib/reports/transcribe";
 import { understand } from "@/lib/reports/understand";
@@ -52,10 +53,7 @@ export async function sendReport(input: SendInput): Promise<SendResult> {
   }
   const added = [typed, spoken].filter(Boolean).join("\n") || null;
 
-  const { data: open } = await supabase.from("projects").select("id, name, clients(full_name)")
-    .is("archived_at", null).not("status", "in", "(cerrado,cancelado)").limit(300);
-  const hints: ProjectHint[] = ((open ?? []) as unknown as { id: string; name: string; clients: { full_name: string } | null }[])
-    .map((p) => ({ id: p.id, name: p.name, client: p.clients?.full_name ?? null }));
+  const hints = await getProjectHints();
 
   if (input.reportId) {
     // Se agrega al registro que acaba de mandar (por ejemplo, un audio a la foto de la factura).
