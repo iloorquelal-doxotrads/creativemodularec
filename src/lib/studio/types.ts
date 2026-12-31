@@ -175,7 +175,7 @@ export type Layout = {
 /** Colores de jaladeras que ofrece el taller. */
 export const handleColors = [
   { value: "negro", label: "Negro", hex: "#1f2326", metal: 0.2, rough: 0.45 },
-  { value: "plateado", label: "Plateado", hex: "#c8ccd1", metal: 0.9, rough: 0.28 },
+  { value: "plateado", label: "Plateado", hex: "#d3d7db", metal: 0.35, rough: 0.28 },
   { value: "dorado", label: "Dorado", hex: "#c9a24a", metal: 0.9, rough: 0.3 },
   { value: "blanco", label: "Blanco", hex: "#f4f4f2", metal: 0.05, rough: 0.4 },
 ] as const;

@@ -132,7 +132,7 @@ function buildCorner(m: StudioModule): THREE.Group {
     // Fregadero en la mitad del tramo que sale, con la llave hacia la pared
     const y = m.height * MM + 0.03, sw = Math.min(0.4, arm.width * MM * 0.6), sd = Math.min(0.34, S * 0.7), x0 = (arm.width * MM - sw) / 2, z0 = S - sd - 0.04;
     const put = (o: THREE.Object3D, px: number, py: number, pz: number) => { o.position.set(px, py, pz); b.add(o); };
-    const steel = (bw: number, bh: number, bd: number, c = "#c3c9ce") => { const s = box(bw, bh, bd, c, { edges: false, rough: 0.3 }); (s.material as THREE.MeshStandardMaterial).metalness = 0.6; return s; };
+    const steel = (bw: number, bh: number, bd: number, c = "#c3c9ce") => { const s = box(bw, bh, bd, c, { edges: false, rough: 0.3 }); (s.material as THREE.MeshStandardMaterial).metalness = 0.35; return s; };
     put(steel(sw, 0.008, sd), x0, y, z0);
     put(steel(sw - 0.04, 0.002, sd - 0.04, "#7d858c"), x0 + 0.02, y + 0.008, z0 + 0.02);
     put(steel(0.04, 0.002, 0.04, "#3f464c"), x0 + sw / 2 - 0.02, y + 0.0105, z0 + sd / 2 - 0.02);
