@@ -46,12 +46,12 @@ describe("los valores de la interfaz coinciden con la base de datos", () => {
 });
 
 describe("menú por rol", () => {
-  it("la dueña ve los 24 módulos", () => {
-    expect(navigationFor("owner")).toHaveLength(24);
+  it("la dueña ve los 25 módulos", () => {
+    expect(navigationFor("owner")).toHaveLength(25);
   });
   it("Kitim (co-dueño) ve los módulos que ya funcionan, sin los de 'Próximamente'", () => {
     const slugs = navigationFor("kitim").map((i) => i.slug);
-    expect(slugs).toEqual(["", "clientes", "prospectos", "cotizaciones", "proyectos", "calendario", "tareas", "asistente", "registros", "ordenes-de-trabajo", "modular-studio", "materiales", "inventario", "compras", "proveedores", "transporte", "finanzas", "instalaciones", "control-de-calidad", "sitio-web", "posventa", "marketing", "reportes", "configuracion"]);
+    expect(slugs).toEqual(["", "clientes", "prospectos", "visitas", "cotizaciones", "proyectos", "calendario", "tareas", "asistente", "registros", "ordenes-de-trabajo", "modular-studio", "materiales", "inventario", "compras", "proveedores", "transporte", "finanzas", "instalaciones", "control-de-calidad", "sitio-web", "posventa", "marketing", "reportes", "configuracion"]);
   });
   it("Luisao no ve clientes, prospectos ni finanzas", () => {
     const slugs = navigationFor("luisao").map((i) => i.slug);

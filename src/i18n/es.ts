@@ -24,6 +24,7 @@ export const es = {
   "nav.dashboard": "Dashboard",
   "nav.clientes": "Clientes",
   "nav.prospectos": "Prospectos",
+  "nav.visitas": "Visitas",
   "nav.cotizaciones": "Cotizaciones",
   "nav.proyectos": "Proyectos",
   "nav.calendario": "Calendario",

@@ -21,6 +21,8 @@ export const appNavigation: readonly NavItem[] = [
   { slug: "", roles: everyone, labelKey: "nav.dashboard", phase: 1 },
   { slug: "clientes", labelKey: "nav.clientes", phase: 1 },
   { slug: "prospectos", labelKey: "nav.prospectos", phase: 1 },
+  // Pedido de Ivanna (30 dic 2026): para usar en el celular donde el cliente.
+  { slug: "visitas", labelKey: "nav.visitas", phase: 2, ready: true },
   { slug: "cotizaciones", labelKey: "nav.cotizaciones", phase: 2, ready: true },
   { slug: "proyectos", roles: everyone, labelKey: "nav.proyectos", phase: 1 },
   { slug: "calendario", roles: everyone, labelKey: "nav.calendario", phase: 1 },

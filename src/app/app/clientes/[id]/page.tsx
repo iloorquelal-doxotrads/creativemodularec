@@ -11,6 +11,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { isUuid } from "@/lib/forms";
 import { whatsappLink } from "@/lib/phone";
+import { getVisits } from "../../visitas/load";
+import { VisitList } from "../../visitas/VisitList";
 import { setClientArchived, updateClient } from "../actions";
 import { ClientFields } from "../ClientFields";
 
@@ -48,6 +50,7 @@ async function Content({ params }: { params: PageProps<"/app/clientes/[id]">["pa
       ? supabase.from("leads").select("id, number, title, stage, next_action, next_action_at").eq("client_id", id).order("created_at", { ascending: false })
       : Promise.resolve({ data: [] }),
   ]);
+  const visits = user.isOwner ? await getVisits({ leadIds: (leads ?? []).map((l) => l.id as string) }) : [];
   const wa = whatsappLink(c.whatsapp ?? c.phone);
 
   return (
@@ -116,6 +119,8 @@ async function Content({ params }: { params: PageProps<"/app/clientes/[id]">["pa
               ) : <p className="text-sm text-ink-muted">Sin prospectos.</p>}
             </Card>
           ) : null}
+
+          {visits.length ? <Card><CardTitle>Visitas, medidas y fotos</CardTitle><VisitList visits={visits} /></Card> : null}
 
           {user.isOwner ? (
             <Card>
