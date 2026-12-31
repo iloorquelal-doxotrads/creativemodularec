@@ -1,4 +1,4 @@
-import { DEFAULT_BOARD_MM } from "./library";
+import { DEFAULT_BOARD_MM, MAX_BOARD_MM, MIN_BOARD_MM } from "./library";
 import { isLogoData } from "./pvc";
 import { DEFAULT_HANDLE_COLOR, isHandleColor, obstacleKinds, wallSides, type Layout, type Obstacle, type SpaceStyle, type StudioModule, type Wall } from "./types";
 
@@ -83,6 +83,9 @@ const int = (v: unknown, label: string, min: number, max: number): number => {
 };
 const optInt = (v: unknown, label: string, min: number, max: number): number | null =>
   v === null || v === undefined ? null : int(v, label, min, max);
+/** Un espesor imposible no debe bloquear el guardado de todo el diseño: se usa el del taller. */
+const boardMm = (v: unknown): number =>
+  typeof v === "number" && v >= MIN_BOARD_MM && v <= MAX_BOARD_MM ? Math.round(v) : DEFAULT_BOARD_MM;
 const text = (v: unknown, max: number): string | null => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
 const id = (v: unknown): string => {
   if (typeof v !== "string" || !UUID.test(v)) throw new LayoutError("Identificador no válido.");
@@ -152,7 +155,7 @@ export function layoutToPayload(input: unknown) {
       color: color(m.color, "#ffffff"),
       front_color: color(m.frontColor, "#ffffff"),
       top_color: typeof m.topColor === "string" && HEX.test(m.topColor) ? m.topColor.toLowerCase() : null,
-      board_mm: int(m.board, `${label}, espesor del tablero`, 3, 60),
+      board_mm: boardMm(m.board),
       back_mm: int(m.back, `${label}, espesor del fondo`, 0, 40),
       doors: int(m.doors, `${label}, puertas`, 0, 12),
       drawers: int(m.drawers, `${label}, cajones`, 0, 12),
