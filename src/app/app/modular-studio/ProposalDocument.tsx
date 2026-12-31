@@ -3,6 +3,10 @@ import { Logo } from "@/components/brand/Logo";
 import { site } from "@/config/site";
 import { formatDate, todayInEcuador } from "@/lib/dates";
 import { describeModule, moduleSize } from "@/lib/studio/describe";
+import { findImage } from "@/lib/studio/colorImages";
+import { isMade } from "@/lib/studio/library";
+import { isAgainstWall } from "@/lib/studio/surroundings";
+import type { ColorImage } from "@/lib/studio/types";
 import { roomOf } from "@/lib/studio/plan";
 import { cm } from "@/lib/studio/units";
 import { moduleNumbers } from "@/lib/studio/validate";
@@ -17,12 +21,15 @@ export function ProposalDocument({ s, backHref }: { s: SpaceData; backHref?: str
   const nums = moduleNumbers(layout);
   const room = roomOf(layout);
   const height = Math.max(...layout.walls.map((w) => Math.min(w.height, w.heightRight ?? Infinity)));
-  const modules = [...layout.modules].sort((a, b) => (nums.get(a.id) ?? 0) - (nums.get(b.id) ?? 0));
+  const modules = layout.modules.filter(isMade).sort((a, b) => (nums.get(a.id) ?? 0) - (nums.get(b.id) ?? 0));
   const wallById = new Map(layout.walls.map((w) => [w.id, w]));
-  const wallsWithModules = layout.walls.filter((w) => layout.modules.some((m) => m.wallId === w.id && m.offset === 0));
+  const wallsWithModules = layout.walls.filter((w) => layout.modules.some((m) => m.wallId === w.id && isMade(m) && isAgainstWall(layout, m)));
+  const decor = [...new Set(layout.modules.filter((m) => !isMade(m)).map((m) => m.label))];
+  // Muebles apoyados en un muro interior: no son islas
+  const shown = (m: (typeof modules)[number]) => (isAgainstWall(layout, m) ? { ...m, offset: 0 } : m);
   // Muebles iguales en una sola fila (cantidad y números)
   const groups: { m: (typeof modules)[number]; nums: number[]; walls: string[] }[] = [];
-  for (const m of modules) {
+  for (const m of modules.map(shown)) {
     const key = (x: typeof m) => [x.label, x.width, x.height, x.depth, describeModule(x).replace(/separado .*/, ""), x.color, x.frontColor, x.topColor, x.material, x.finish].join("|");
     const g = groups.find((gr) => key(gr.m) === key(m) && m.offset === 0 && gr.m.offset === 0);
     const wallLabel = wallById.get(m.wallId)?.label ?? "";
@@ -87,7 +94,7 @@ export function ProposalDocument({ s, backHref }: { s: SpaceData; backHref?: str
             <div className="mt-3 space-y-6">
               {wallsWithModules.map((w) => (
                 <div key={w.id} className="print:break-inside-avoid">
-                  <Elevation wall={w} layout={layout} numbers={nums} wallColor={s.style.wallColor} logo={s.style.logo} onlyOnWall className="mx-auto print:h-[115mm] print:w-auto" />
+                  <Elevation wall={w} layout={layout} numbers={nums} wallColor={s.style.wallColor} logo={s.style.logo} images={s.style.images} onlyOnWall className="mx-auto print:h-[115mm] print:w-auto" />
                 </div>
               ))}
             </div>
@@ -118,9 +125,9 @@ export function ProposalDocument({ s, backHref }: { s: SpaceData; backHref?: str
                       </td>
                       <td className="py-2">
                         <span className="inline-flex gap-1">
-                          <Swatch c={m.color} />
-                          {m.frontColor !== m.color ? <Swatch c={m.frontColor} /> : null}
-                          {m.topColor && m.topColor !== m.frontColor ? <Swatch c={m.topColor} /> : null}
+                          <Swatch c={m.color} images={s.style.images} />
+                          {m.frontColor !== m.color ? <Swatch c={m.frontColor} images={s.style.images} /> : null}
+                          {m.topColor && m.topColor !== m.frontColor ? <Swatch c={m.topColor} images={s.style.images} /> : null}
                         </span>
                       </td>
                     </tr>
@@ -129,6 +136,10 @@ export function ProposalDocument({ s, backHref }: { s: SpaceData; backHref?: str
               </table>
             </div>
           </section>
+        ) : null}
+
+        {decor.length ? (
+          <p className="text-sm text-ink-muted"><strong className="text-ink">Se muestra solo como referencia, no está incluido:</strong> {decor.join(", ")}.</p>
         ) : null}
 
         <footer className="border-t border-line pt-4 text-xs leading-relaxed text-ink-muted">
@@ -149,6 +160,7 @@ function Measure({ label, value }: { label: string; value: number }) {
   );
 }
 
-function Swatch({ c }: { c: string }) {
-  return <span className="inline-block h-6 w-6 rounded-md border border-line" style={{ background: c, printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }} title={c} />;
+function Swatch({ c, images }: { c: string; images?: ColorImage[] }) {
+  const img = findImage(images, c);
+  return <span className="inline-block h-6 w-6 rounded-md border border-line" style={{ backgroundColor: c, backgroundImage: img ? `url(${img.url})` : undefined, backgroundSize: "cover", printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }} title={img?.name ?? c} />;
 }

@@ -3,23 +3,27 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type PointerEvent as ReactPointerEvent } from "react";
 import dynamic from "next/dynamic";
-import { DEFAULT_BACK_MM, DEFAULT_BOARD_MM, type ModuleTemplate } from "@/lib/studio/library";
-import { DEFAULT_HANDLE_COLOR, roomTypes, wallSides, type Layout, type Obstacle, type ObstacleKind, type SpaceStyle, type StudioModule, type Wall } from "@/lib/studio/types";
+import { DEFAULT_BACK_MM, DEFAULT_BOARD_MM, isMade, type ModuleTemplate } from "@/lib/studio/library";
+import { DEFAULT_HANDLE_COLOR, roomTypes, wallSides, type Layout, type Obstacle, type ObstacleKind, type SpaceStyle, type StudioModule, type Wall, type WallPart } from "@/lib/studio/types";
+import type { ColorImage } from "@/lib/studio/types";
+import { findImage } from "@/lib/studio/colorImages";
 import { cm, usableHeight, usableWidth } from "@/lib/studio/units";
 import { findFreeX, largestGap, moduleNumbers, validateLayout } from "@/lib/studio/validate";
-import { duplicateSpace, saveSpace, setSpaceArchived } from "./actions";
+import { archiveColorImage, duplicateSpace, saveSpace, setSpaceArchived } from "./actions";
 import type { SpaceData, StudioNote } from "./load";
 import { StudioNotes } from "./editor/StudioNotes";
+import { ColorPhotosContext } from "./editor/Inputs";
 import { Elevation } from "./views/Elevation";
 import { PlanView } from "./views/PlanView";
-import { LibraryPanel, ModulePanel, StylePanel, WallPanel, btnPrimary, btnSecondary, newObstacle } from "./editor/Panels";
+import { LibraryPanel, ModulePanel, StylePanel, WallPanel, btnPrimary, btnSecondary, newObstacle, newPart, type PartKind } from "./editor/Panels";
 
 const Room3D = dynamic(() => import("./views/Room3D").then((m) => m.Room3D), {
   ssr: false,
   loading: () => <div className="flex h-full items-center justify-center text-sm text-ink-muted">Cargando vista 3D…</div>,
 });
 
-type Selection = { kind: "module" | "obstacle"; id: string } | null;
+type ItemKind = "module" | "obstacle" | "part";
+type Selection = { kind: ItemKind; id: string } | null;
 type View = "3d" | "planta" | string; // string = id de pared
 type Panel = "agregar" | "mueble" | "pared" | "estilo";
 type SaveState = "guardado" | "sin_guardar" | "guardando" | "error";
@@ -61,6 +65,9 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
   const panelWall = currentWall ?? layout.walls.find((w) => w.id === targetWallId) ?? layout.walls[0];
   const selModule = sel?.kind === "module" ? layout.modules.find((m) => m.id === sel.id) ?? null : null;
   const selObstacle = sel?.kind === "obstacle" ? layout.obstacles.find((o) => o.id === sel.id) ?? null : null;
+
+  const selPart = sel?.kind === "part" ? layout.parts?.find((p) => p.id === sel.id) ?? null : null;
+  const wallColors = useMemo(() => [...new Set(["#ffffff", ...layout.walls.flatMap((w) => (w.color ? [w.color] : [])), ...(layout.parts ?? []).map((p) => p.color)])], [layout.walls, layout.parts]);
 
   const flash = (msg: string) => { setToast(msg); window.setTimeout(() => setToast((t) => (t === msg ? null : t)), 4000); };
 
@@ -127,7 +134,7 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
     const wall = layout.walls.find((w) => w.id === targetWallId) ?? layout.walls[0];
     if (!wall) return;
     const d = t.defaults;
-    const last = layout.modules[layout.modules.length - 1];
+    const last = layout.modules.filter(isMade).at(-1);
     const band = { y: d.y, height: d.height };
     let width = d.width;
     const gap = largestGap(wall, layout, band);
@@ -144,11 +151,12 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
     const m: StudioModule = {
       id: crypto.randomUUID(), wallId: wall.id, template: t.code, label: t.label,
       x, y: d.y, width, height: height > 0 ? height : d.height, depth: d.depth, offset: d.offset ?? 0,
-      color: last?.color ?? "#ffffff", frontColor: last?.frontColor ?? "#ffffff", topColor: t.top ? last?.topColor ?? null : null,
+      ...{ color: last?.color ?? "#ffffff", frontColor: last?.frontColor ?? "#ffffff", topColor: t.top ? last?.topColor ?? null : null,
       board: t.construction === "panel" || t.construction === "repisa" ? Math.max(DEFAULT_BOARD_MM, d.height) : DEFAULT_BOARD_MM,
       back: t.construction === "caja" || t.construction === "caja_baja" ? DEFAULT_BACK_MM : 0,
       doors: d.doors, drawers: d.drawers, shelves: d.shelves, divisions: d.divisions, led: false, slats: false, handleless: false, handleColor: last?.handleColor ?? DEFAULT_HANDLE_COLOR,
-      material: last?.material ?? null, finish: last?.finish ?? null, hardwareNotes: null, notes: null,
+      material: last?.material ?? null, finish: last?.finish ?? null, hardwareNotes: null, notes: null },
+      ...t.preset,
     };
     commit((l) => ({ ...l, modules: [...l.modules, m] }));
     setSel({ kind: "module", id: m.id });
@@ -156,8 +164,14 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
     if (view !== "3d" && view !== "planta" && view !== wall.id) setView(wall.id);
   };
 
-  const patchModule = (id: string, patch: Partial<StudioModule>, opts?: { history?: boolean }) =>
+  const patchModule = (id: string, change: Partial<StudioModule>, opts?: { history?: boolean }) => {
+    let patch = change;
+    // Al elegir la foto de una plancha, el material toma su nombre (así se cuenta aparte en "Planchas y cortes")
+    const photo = change.color ? findImage(style.images, change.color) : undefined;
+    const m = layout.modules.find((x) => x.id === id);
+    if (photo?.id && m && (!m.material || /^melamina( blanca)?$/i.test(m.material) || style.images?.some((i) => i.name === m.material))) patch = { ...change, material: photo.name };
     commit((l) => ({ ...l, modules: l.modules.map((m) => (m.id === id ? { ...m, ...patch } : m)) }), opts);
+  };
 
   const duplicateModule = (m: StudioModule) => {
     const wall = layout.walls.find((w) => w.id === m.wallId)!;
@@ -211,6 +225,7 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
       walls: l.walls.filter((w) => w.id !== id),
       obstacles: l.obstacles.filter((o) => o.wallId !== id),
       modules: l.modules.filter((m) => m.wallId !== id),
+      parts: l.parts?.filter((p) => p.wallId !== id),
     }));
     setView("3d");
     setTargetWallId(layout.walls.find((w) => w.id !== id)!.id);
@@ -226,10 +241,31 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
   const patchObstacle = (id: string, patch: Partial<Obstacle>, opts?: { history?: boolean }) =>
     commit((l) => ({ ...l, obstacles: l.obstacles.map((o) => (o.id === id ? { ...o, ...patch } : o)) }), opts);
 
+  const addPart = (kind: PartKind) => {
+    if (!panelWall) return;
+    const p = newPart(kind, panelWall, usableWidth(panelWall), usableHeight(panelWall));
+    commit((l) => ({ ...l, parts: [...(l.parts ?? []), p] }));
+    setSel({ kind: "part", id: p.id });
+  };
+  const patchPart = (id: string, patch: Partial<WallPart>, opts?: { history?: boolean }) =>
+    commit((l) => ({ ...l, parts: l.parts?.map((p) => (p.id === id ? { ...p, ...patch } : p)) }), opts);
+
+  const colorPhotos = {
+    images: style.images ?? [],
+    onAdd: (i: ColorImage) => setStyle((s) => ({ ...s, images: [i, ...(s.images ?? [])] })),
+    onArchive: (i: ColorImage) => {
+      if (!i.id) return;
+      void archiveColorImage(i.id).then((r) => {
+        if (r.ok) setStyle((s) => ({ ...s, images: s.images?.map((x) => (x.id === i.id ? { ...x, archived: true } : x)) }));
+        else flash(r.error);
+      });
+    },
+  };
+
   // ---------------------------------------------------------------
   // Selección y arrastre en la vista de frente
   // ---------------------------------------------------------------
-  const select = (kind: "module" | "obstacle", id: string) => {
+  const select = (kind: "module" | "obstacle" | "part", id: string) => {
     setSel({ kind, id });
     if (kind === "module") {
       setPanel("mueble");
@@ -240,7 +276,7 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
     }
   };
 
-  const onPointerDownItem = (e: ReactPointerEvent<SVGGElement>, kind: "module" | "obstacle", id: string, svg: SVGSVGElement) => {
+  const onPointerDownItem = (e: ReactPointerEvent<SVGGElement>, kind: "module" | "obstacle" | "part", id: string, svg: SVGSVGElement) => {
     if (!canEdit) { if (kind === "module") select(kind, id); return; }
     e.preventDefault();
     const ctm = svg.getScreenCTM();
@@ -248,7 +284,7 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
     const inv = ctm.inverse();
     const toSvg = (cx: number, cy: number) => { const p = new DOMPoint(cx, cy).matrixTransform(inv); return { x: p.x, y: p.y }; };
     const start = toSvg(e.clientX, e.clientY);
-    const item = kind === "module" ? layout.modules.find((m) => m.id === id) : layout.obstacles.find((o) => o.id === id);
+    const item = kind === "module" ? layout.modules.find((m) => m.id === id) : kind === "part" ? layout.parts?.find((p) => p.id === id) : layout.obstacles.find((o) => o.id === id);
     if (!item) return;
     const wall = layout.walls.find((w) => w.id === item.wallId)!;
     const W = usableWidth(wall), H = usableHeight(wall);
@@ -270,6 +306,7 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
       const x = snap(item.x + dx, item.width, edgesX);
       const y = Math.max(0, snap(item.y + dy, item.height, edgesY));
       if (kind === "module") patchModule(id, { x, y }, { history: false });
+      else if (kind === "part") patchPart(id, { x, y }, { history: false });
       else patchObstacle(id, { x, y }, { history: false });
     };
     const up = () => {
@@ -379,7 +416,7 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
               <PlanView layout={layout} numbers={numbers} floorColor={style.floorColor} selectedId={sel?.id} errorIds={errorIds} onSelect={select} className="max-h-[62vh]" />
             ) : currentWall ? (
               <Elevation
-                wall={currentWall} layout={layout} numbers={numbers} wallColor={style.wallColor} logo={style.logo}
+                wall={currentWall} layout={layout} numbers={numbers} wallColor={style.wallColor} logo={style.logo} images={style.images}
                 selectedId={sel?.id} errorIds={errorIds} onSelect={canEdit ? undefined : select} onPointerDownItem={onPointerDownItem}
                 className="max-h-[62vh]"
               />
@@ -423,6 +460,7 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
 
         {/* Panel lateral */}
         {canEdit ? (
+          <ColorPhotosContext value={colorPhotos}>
           <aside className="rounded-[var(--radius-card)] border border-line bg-white p-3 shadow-[var(--shadow-card)] lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
             <div className="mb-3 grid grid-cols-4 gap-1 rounded-xl bg-blue-50 p-1 text-sm font-semibold">
               {([["agregar", "Agregar"], ["mueble", "Mueble"], ["pared", "Medidas"], ["estilo", "Colores"]] as const).map(([k, label]) => (
@@ -437,7 +475,7 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
             ) : panel === "mueble" ? (
               selModule ? (
                 <ModulePanel
-                  key={selModule.id} m={selModule} n={numbers.get(selModule.id) ?? 0} walls={layout.walls} usedColors={usedColors}
+                  key={selModule.id} m={selModule} n={numbers.get(selModule.id) ?? 0} walls={layout.walls} parts={layout.parts} usedColors={usedColors}
                   onChange={(p) => patchModule(selModule.id, p)}
                   onDuplicate={() => duplicateModule(selModule)}
                   onDelete={() => { commit((l) => ({ ...l, modules: l.modules.filter((m) => m.id !== selModule.id) })); setSel(null); setPanel("agregar"); }}
@@ -459,7 +497,13 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
                   </div>
                   <WallPanel
                     key={panelWall.id}
-                    wall={panelWall}
+                    wall={panelWall} wallColor={style.wallColor} usedColors={wallColors}
+                    parts={(layout.parts ?? []).filter((p) => p.wallId === panelWall.id)}
+                    selectedPart={selPart && selPart.wallId === panelWall.id ? selPart : null}
+                    onAddPart={addPart}
+                    onSelectPart={(id) => select("part", id)}
+                    onChangePart={(id, p) => patchPart(id, p)}
+                    onDeletePart={(id) => { commit((l) => ({ ...l, parts: l.parts?.filter((p) => p.id !== id) })); setSel(null); }}
                     obstacles={layout.obstacles.filter((o) => o.wallId === panelWall.id)}
                     selectedObstacle={selObstacle && selObstacle.wallId === panelWall.id ? selObstacle : null}
                     usedSides={layout.walls.map((w) => w.side)}
@@ -484,6 +528,7 @@ export function StudioEditor({ space, canEdit, offline = false, links, notes: re
               <button type="button" className="px-2 text-ink-muted hover:text-danger" onClick={() => void setSpaceArchived(space.id, true)}>Archivar diseño</button>
             </div>
           </aside>
+          </ColorPhotosContext>
         ) : (
           <aside className="rounded-[var(--radius-card)] border border-line bg-white p-4 text-sm text-ink-muted">
             Solo los dueños pueden cambiar este diseño. Puedes verlo y revisar la lista de piezas.

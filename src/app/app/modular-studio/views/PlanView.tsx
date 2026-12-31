@@ -1,4 +1,6 @@
 import { modulePlanRect, obstaclePlanRect, roomOf, planRectOnWall } from "@/lib/studio/plan";
+import { isMade, templateOf } from "@/lib/studio/library";
+import { SOLID_MM } from "@/lib/studio/surroundings";
 import type { Layout } from "@/lib/studio/types";
 import { cm } from "@/lib/studio/units";
 
@@ -11,7 +13,7 @@ export function PlanView({
   floorColor?: string;
   selectedId?: string | null;
   errorIds?: Set<string>;
-  onSelect?: (kind: "module" | "obstacle", id: string) => void;
+  onSelect?: (kind: "module" | "obstacle" | "part", id: string) => void;
   className?: string;
 }) {
   const room = roomOf(layout);
@@ -22,7 +24,7 @@ export function PlanView({
   const walls = new Map(layout.walls.map((w) => [w.id, w]));
   const has = (side: string) => layout.walls.some((w) => w.side === side);
   // Los altos (colgados) se dibujan con línea punteada encima
-  const mods = [...layout.modules].sort((a, b) => a.y - b.y);
+  const mods = [...layout.modules].sort((a, b) => Number(Boolean(templateOf(b.template).flat)) - Number(Boolean(templateOf(a.template).flat)) || a.y - b.y);
 
   return (
     <svg viewBox={`${-pad} ${-pad} ${W + pad * 2} ${D + pad * 2}`} className={`h-auto w-full select-none ${className}`} role="img" aria-label={`Planta del espacio: ${cm(W)} por ${cm(D)} cm`}>
@@ -52,6 +54,14 @@ export function PlanView({
           : <rect key={o.id} x={w.side === "izquierda" ? -wallT : W} y={line.z} width={wallT} height={line.d} fill={color} stroke="#334155" strokeWidth={fs * 0.05} />;
       })}
 
+      {/* Muros interiores */}
+      {(layout.parts ?? []).filter((p) => p.depth >= SOLID_MM && p.height >= 1000).map((p) => {
+        const w = walls.get(p.wallId);
+        if (!w) return null;
+        const r = planRectOnWall(w, room, p.x, p.width, p.offset, p.depth);
+        return <rect key={p.id} x={r.x} y={r.z} width={r.w} height={r.d} fill="#475569" stroke={selectedId === p.id ? "#006ebd" : "#334155"} strokeWidth={fs * (selectedId === p.id ? 0.2 : 0.05)} onClick={onSelect ? () => onSelect("part", p.id) : undefined} />;
+      })}
+
       {/* Módulos */}
       {mods.map((m) => {
         const w = walls.get(m.wallId);
@@ -65,7 +75,7 @@ export function PlanView({
           <g key={m.id} onClick={onSelect ? () => onSelect("module", m.id) : undefined} style={{ cursor: onSelect ? "pointer" : undefined }}>
             <rect
               x={r.x} y={r.z} width={r.w} height={r.d}
-              fill={high ? "none" : m.color} fillOpacity={0.95}
+              fill={high ? "none" : isMade(m) ? m.color : m.frontColor} fillOpacity={0.95}
               stroke={err ? "#c62828" : sel ? "#006ebd" : "#0b1b33"} strokeWidth={err || sel ? fs * 0.2 : fs * 0.07}
               strokeDasharray={high ? `${fs * 0.4} ${fs * 0.25}` : undefined}
             />

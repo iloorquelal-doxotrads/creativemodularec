@@ -1,4 +1,4 @@
-import { templateOf } from "./library";
+import { isCounter, templateOf } from "./library";
 import { handleColors, type HandleColor, type StudioModule } from "./types";
 
 export const handleColorLabel = (c: HandleColor) => handleColors.find((h) => h.value === c)?.label ?? c;
@@ -19,10 +19,18 @@ export function describeModule(m: StudioModule): string {
     if (tpl.rod) parts.push("barra de colgar");
     if (!m.doors && !m.drawers) parts.push("abierto");
   }
+  if (tpl.construction === "decoracion") return "decoración o equipo de referencia";
+  if (isCounter(tpl.construction) || tpl.construction === "tocador") {
+    if (tpl.construction === "counter_recto") parts.push("repisa alta", "base dorada");
+    if (tpl.construction === "counter_l") parts.push("en L" + (m.slats ? ` con listones de color ${handleColorLabel(m.handleColor).toLowerCase()}` : ""));
+    if (tpl.construction === "tocador") parts.push("espejo");
+    if (isCounter(tpl.construction)) parts.push("escritorio interior");
+    if (m.drawers) parts.push(plural(m.drawers, "cajón", "cajones"));
+  }
   if (m.led) parts.push("luz LED");
   if (isLogoPanel(m)) parts.push("logo del cliente en letras corpóreas");
   else if (isPvcPanel(m)) parts.push("lámina PVC efecto mármol" + (hasGoldTrim(m) ? (hasHorizontalTrim(m) ? " con apliques dorados en las uniones" : " con apliques dorados en las uniones verticales") : ""));
-  else if (m.slats) parts.push("frente ranurado");
+  else if (m.slats && tpl.construction !== "counter_l") parts.push("frente ranurado");
   if (m.handleless) parts.push("sin jaladeras (push)");
   else if ((tpl.construction === "caja" || tpl.construction === "caja_baja") && m.doors + m.drawers > 0 && !m.slats) {
     parts.push(`jaladeras ${handleColorLabel(m.handleColor).toLowerCase()}`);

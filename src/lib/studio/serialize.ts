@@ -1,5 +1,6 @@
 import { DEFAULT_BOARD_MM } from "./library";
 import { isLogoData } from "./pvc";
+import { cleanSurroundings } from "./surroundings";
 import { DEFAULT_HANDLE_COLOR, isHandleColor, obstacleKinds, wallSides, type Layout, type Obstacle, type SpaceStyle, type StudioModule, type Wall } from "./types";
 
 /** Conversión entre filas de la base de datos y el diseño en pantalla. */
@@ -13,7 +14,8 @@ const color = (v: unknown, fallback: string) => (typeof v === "string" && HEX.te
 
 export const defaultStyle: SpaceStyle = { wallColor: "#f1f5f9", floorColor: "#d9dee5" };
 
-export function rowsToLayout(walls: Row[], obstacles: Row[], modules: Row[]): Layout {
+export function rowsToLayout(walls: Row[], obstacles: Row[], modules: Row[], surroundings?: unknown): Layout {
+  const sur = cleanSurroundings(surroundings, walls.map((w) => String(w.id)));
   return {
     walls: [...walls]
       .sort((a, b) => (num(a.sort) ?? 0) - (num(b.sort) ?? 0))
@@ -29,6 +31,7 @@ export function rowsToLayout(walls: Row[], obstacles: Row[], modules: Row[]): La
         depth: num(w.depth_mm),
         floorUnevenness: num(w.floor_unevenness_mm),
         notes: str(w.notes),
+        color: sur.walls[String(w.id)] ?? null,
       })),
     obstacles: obstacles.map((o): Obstacle => ({
       id: String(o.id),
@@ -70,6 +73,7 @@ export function rowsToLayout(walls: Row[], obstacles: Row[], modules: Row[]): La
       hardwareNotes: str(m.hardware_notes),
       notes: str(m.notes),
     })),
+    parts: sur.parts,
   };
 }
 

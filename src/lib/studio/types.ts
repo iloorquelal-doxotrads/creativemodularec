@@ -62,6 +62,26 @@ export type Wall = {
   /** Desnivel del piso a lo largo de la pared (null = no medido). */
   floorUnevenness: number | null;
   notes: string | null;
+  /** Color o acabado propio (ladrillo…). Vacío = igual al resto de las paredes. */
+  color?: string | null;
+};
+
+/**
+ * Parte de una pared con otro acabado (delgada) o muro interior (gruesa).
+ * x, y, ancho y alto se miden sobre la pared; `offset` es lo que la separa de ella.
+ */
+export type WallPart = {
+  id: string;
+  wallId: string;
+  label: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Grueso: 1 cm o menos es solo un acabado; más es un muro. */
+  depth: number;
+  offset: number;
+  color: string;
 };
 
 export type Obstacle = {
@@ -124,12 +144,32 @@ export type SpaceStyle = {
   floorColor: string;
   /** Logo del cliente (PNG en base64, pequeño). Se muestra en los paneles marcados con "logo del cliente". */
   logo?: string | null;
+  /** Color o acabado del techo. Vacío = sin techo (como siempre). */
+  ceilingColor?: string | null;
+  /** Fotos de planchas que se pueden usar como color. */
+  images?: ColorImage[];
+};
+
+/** Foto usada como color: se identifica por un color #RRGGBB único. */
+export type ColorImage = {
+  id?: string;
+  color: string;
+  name: string;
+  url: string;
+  /** Tamaño real de lo que se ve en la foto (mm). */
+  width: number;
+  height: number;
+  /** "local" = acabado de paredes, piso o techo. */
+  use?: "local";
+  archived?: boolean;
 };
 
 export type Layout = {
   walls: Wall[];
   obstacles: Obstacle[];
   modules: StudioModule[];
+  /** Muros interiores y partes de pared con otro acabado. */
+  parts?: WallPart[];
 };
 
 /** Colores de jaladeras que ofrece el taller. */

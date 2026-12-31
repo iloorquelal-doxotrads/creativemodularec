@@ -1,3 +1,4 @@
+import { COUNTER_BASE_MM, COUNTER_DRAWERS_W_MM, COUNTER_LEDGE_MM, COUNTER_TOP_MM, counterLeg, DESK_HEIGHT_MM, slattedWidth } from "./counter";
 import { DEFAULT_BACK_MM, templateOf } from "./library";
 import { handleColorLabel } from "./describe";
 import { goldTrimMeters, GOLD_TRIM_MM, hasGoldTrim, hasHorizontalTrim, isLogoPanel, isPvcPanel, pvcGrid } from "./pvc";
@@ -84,7 +85,53 @@ export function modulePieces(m: StudioModule, n = 1): { pieces: Piece[]; hardwar
   };
   const { width: w, height: h, depth: d } = m;
 
-  if (tpl.construction === "metal") return { pieces: [], hardware: [] };
+  if (tpl.construction === "metal" || tpl.construction === "decoracion") return { pieces: [], hardware: [] };
+
+  /** Cajonera que va dentro de un counter o tocador. */
+  const drawerUnit = (width: number, height: number, depth: number) => {
+    if (m.drawers <= 0) return;
+    const r = modulePieces({ ...m, template: "closet_cajonera", width, height, depth, y: 0, doors: 0, shelves: 0, divisions: 0, slats: false, led: false, back: DEFAULT_BACK_MM }, n);
+    out.push(...r.pieces);
+    hw.push(...r.hardware);
+  };
+
+  if (tpl.construction === "counter_recto") {
+    const bodyH = h - COUNTER_BASE_MM - COUNTER_TOP_MM;
+    out.push(piece(m, n, "Frente", 1, w, bodyH, t, mat));
+    if (m.slats) out.push(piece(m, n, "Listón de frente (ranurado)", slatCount(slattedWidth(m)), bodyH, SLAT_WIDTH_MM, t, mat));
+    out.push(piece(m, n, "Costado", 2, h - COUNTER_TOP_MM, d - 2 * t, t, mat));
+    out.push(piece(m, n, "Cubierta de la repisa alta", 2, w + 40, COUNTER_LEDGE_MM + 20, t, mat));
+    out.push(piece(m, n, "Forro interior sobre el escritorio", 1, w - 2 * t, h - COUNTER_TOP_MM - DESK_HEIGHT_MM, t, mat));
+    out.push(piece(m, n, "Escritorio", 1, w - 2 * t, d - 2 * t, t, mat));
+    drawerUnit(COUNTER_DRAWERS_W_MM, DESK_HEIGHT_MM - t, Math.min(500, d - 60));
+    addHw("Perfil dorado para la base y la unión del frente (metros)", Math.ceil((w + 2 * d + bodyH) / 100) / 10, `base de ${COUNTER_BASE_MM / 10} cm de alto`);
+    if (m.led) addHw("Cinta LED (metros, aprox.)", Math.ceil((2 * w) / 100) / 10, "bajo la repisa y en la base, más fuente y cable");
+    return { pieces: out.filter(Boolean) as Piece[], hardware: hw };
+  }
+
+  if (tpl.construction === "counter_l") {
+    const leg = counterLeg(m), side = d - leg;
+    out.push(piece(m, n, "Frente", 1, w, h - 30, t, mat));
+    out.push(piece(m, n, "Costado largo", 1, d - t, h - 30, t, mat));
+    out.push(piece(m, n, "Cierre de los extremos", 2, leg - t, h - 30, t, mat));
+    out.push(piece(m, n, "Cubierta del frente", 2, w + 40, leg + 20, t, mat));
+    out.push(piece(m, n, "Cubierta del costado", 2, side, leg + 20, t, mat));
+    out.push(piece(m, n, "Escritorio", 1, w - leg, leg - t, t, mat));
+    drawerUnit(COUNTER_DRAWERS_W_MM, DESK_HEIGHT_MM - t, leg - t);
+    if (m.slats) addHw("Perfil decorativo del frente (metros)", Math.ceil((3 * h) / 100) / 10, `3 tiras, ${handleColorLabel(m.handleColor).toLowerCase()}`);
+    if (m.led) addHw("Cinta LED (metros, aprox.)", Math.ceil((w + d) / 100) / 10, "bajo la cubierta, más fuente y cable");
+    return { pieces: out.filter(Boolean) as Piece[], hardware: hw };
+  }
+
+  if (tpl.construction === "tocador") {
+    out.push(piece(m, n, "Panel de respaldo", 1, w, h, t, mat));
+    if (m.drawers > 0) drawerUnit(w, 180 * m.drawers > 360 ? 360 : 200, d - t);
+    else out.push(piece(m, n, "Repisa", 1, w, d - t, t, mat));
+    addHw("Espejo a medida", 1, `${Math.round(w * 0.07)} × ${Math.round((h - 1000) / 10)} cm aprox.`);
+    if (m.led) addHw("Cinta LED (metros, aprox.)", Math.ceil((2 * (w * 0.7 + h - 1000)) / 100) / 10, "contorno del espejo, más fuente y cable");
+    addHw("Escuadras ocultas a la pared", 4);
+    return { pieces: out.filter(Boolean) as Piece[], hardware: hw };
+  }
 
   if (tpl.construction === "repisa") {
     out.push(piece(m, n, "Repisa", 1, w, d, t, mat));

@@ -16,10 +16,12 @@ const Room3D = dynamic(() => import("./Room3D").then((m) => m.Room3D), {
 export function Proposal3D({ layout, style }: { layout: Layout; style: SpaceStyle }) {
   const snap = useRef<(() => string) | null>(null);
   const [img, setImg] = useState<string | null>(null);
+  const chosen = useRef(false);
   const [taken, setTaken] = useState(false);
 
   const take = () => {
     if (!snap.current) return;
+    chosen.current = true;
     setImg(snap.current());
     setTaken(true);
     window.setTimeout(() => setTaken(false), 2500);
@@ -30,7 +32,7 @@ export function Proposal3D({ layout, style }: { layout: Layout; style: SpaceStyl
       <div className="print:hidden">
         <Room3D
           layout={layout} style={style} className="h-[52vh] min-h-[320px] w-full"
-          onSnapshotReady={(fn) => { snap.current = fn; window.setTimeout(() => setImg(fn()), 700); }}
+          onSnapshotReady={(fn) => { snap.current = fn; window.setTimeout(() => { if (!chosen.current) setImg(fn()); }, 700); }}
         />
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <button type="button" onClick={take} className="min-h-11 rounded-xl border border-brand-deep bg-white px-4 py-2 text-sm font-semibold text-brand-deep hover:bg-blue-50">

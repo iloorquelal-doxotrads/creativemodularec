@@ -6,7 +6,9 @@ import { requireOwner } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dbErrorMessage, FormError, isUuid, oneOf, requiredText, text, toFormState, uuidOrNull, type FormState } from "@/lib/forms";
 import { layoutToPayload, LayoutError, sanitizeStyle } from "@/lib/studio/serialize";
-import { roomTypes, wallSides, type Layout, type SpaceStyle, type WallSide } from "@/lib/studio/types";
+import { remapSurroundings, toSurroundings } from "@/lib/studio/surroundings";
+import { basePalette, builtInImages, COLOR_IMAGE_MAX_CHARS, freeColor } from "@/lib/studio/colorImages";
+import { roomTypes, wallSides, type ColorImage, type Layout, type SpaceStyle, type WallSide } from "@/lib/studio/types";
 import { parseCm } from "@/lib/studio/units";
 
 function cmField(form: FormData, name: string, label: string, required: boolean, min = 10, max = 3000): number | null {
@@ -92,7 +94,9 @@ export async function saveSpace(id: string, input: { name: string; layout: Layou
     const { error } = await supabase.rpc("save_studio_layout", { p_space: id, p_layout: payload });
     if (error) return { ok: false, error: dbErrorMessage(error) };
     const notes = typeof input.notes === "string" ? input.notes.trim().slice(0, 5000) || null : null;
-    const { error: e2 } = await supabase.from("studio_spaces").update({ name, notes, ...sanitizeStyle(input.style) }).eq("id", id);
+    const { error: e2 } = await supabase.from("studio_spaces").update({
+      name, notes, ...sanitizeStyle(input.style), surroundings: toSurroundings(input.layout, input.style?.ceilingColor),
+    }).eq("id", id);
     if (e2) return { ok: false, error: dbErrorMessage(e2) };
     return { ok: true, savedAt: new Date().toISOString() };
   } catch (e) {
@@ -129,6 +133,8 @@ export async function duplicateSpace(id: string) {
     modules: (modules ?? []).map((m) => ({ ...m, id: crypto.randomUUID(), wall_id: wallMap.get(m.wall_id) })),
   };
   await supabase.rpc("save_studio_layout", { p_space: copy.id, p_layout });
+  const surroundings = remapSurroundings(s.surroundings, wallMap, () => crypto.randomUUID());
+  await supabase.from("studio_spaces").update({ surroundings }).eq("id", copy.id);
   redirect(`/app/modular-studio/${copy.id}`);
 }
 
@@ -176,5 +182,47 @@ export async function deleteStudioNote(id: string) {
   if (!isUuid(id)) return { ok: false as const, error: "Pedido no válido." };
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("studio_notes").delete().eq("id", id);
+  return error ? { ok: false as const, error: dbErrorMessage(error) } : { ok: true as const };
+}
+
+const COLOR_IMAGE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+
+/** Guarda la foto de una plancha para usarla como color en cualquier diseño. */
+export async function addColorImage(input: { name: string; image: string; color: string; width: number; height: number }) {
+  await requireOwner();
+  const name = typeof input.name === "string" ? input.name.trim().slice(0, 100) : "";
+  if (name.length < 2) return { ok: false as const, error: "Escribe el nombre del color." };
+  if (typeof input.image !== "string" || input.image.length > COLOR_IMAGE_MAX_CHARS || !COLOR_IMAGE.test(input.image)) {
+    return { ok: false as const, error: "La imagen no es válida o es muy pesada." };
+  }
+  const width = Math.round(Number(input.width)), height = Math.round(Number(input.height));
+  if (![width, height].every((v) => v >= 50 && v <= 10000)) return { ok: false as const, error: "Revisa la medida: debe estar entre 5 cm y 10 m." };
+  if (typeof input.color !== "string" || !/^#[0-9a-f]{6}$/i.test(input.color)) return { ok: false as const, error: "No se pudo leer el color de la foto." };
+  const supabase = await createSupabaseServerClient();
+  // El color identifica a la foto: no puede ser igual al de otra foto ni a un color ya usado en un mueble.
+  const [{ data: imgs }, { data: mods }] = await Promise.all([
+    supabase.from("studio_color_images").select("color"),
+    supabase.from("studio_modules").select("color, front_color, top_color").limit(5000),
+  ]);
+  const color = freeColor(input.color, [
+    ...basePalette, ...builtInImages.map((i) => i.color), ...(imgs ?? []).map((i) => i.color as string),
+    ...(mods ?? []).flatMap((m) => [m.color, m.front_color, m.top_color].filter((c): c is string => Boolean(c))),
+  ]);
+  const { data, error } = await supabase
+    .from("studio_color_images")
+    .insert({ name, color, image_data: input.image, width_mm: width, height_mm: height })
+    .select("id")
+    .single();
+  if (error || !data) return { ok: false as const, error: error ? dbErrorMessage(error) : "No se pudo guardar." };
+  const image: ColorImage = { id: data.id as string, color, name, url: `/app/modular-studio/colores/${data.id}`, width, height };
+  return { ok: true as const, image };
+}
+
+/** Quita la foto de la lista (los diseños que ya la usan la siguen mostrando). */
+export async function archiveColorImage(id: string) {
+  await requireOwner();
+  if (!isUuid(id)) return { ok: false as const, error: "Color no válido." };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("studio_color_images").update({ archived_at: new Date().toISOString() }).eq("id", id);
   return error ? { ok: false as const, error: dbErrorMessage(error) } : { ok: true as const };
 }

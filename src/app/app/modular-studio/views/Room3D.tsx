@@ -8,8 +8,11 @@ import { templateOf } from "@/lib/studio/library";
 import { GOLD_HEX, GOLD_TRIM_MM, hasGoldTrim, hasHorizontalTrim, isLogoPanel, isPvcPanel, PVC_COLOR, PVC_SHEET_H, PVC_SHEET_W, pvcGrid } from "@/lib/studio/pvc";
 import { PLINTH_SETBACK_MM, SLAT_GAP_MM, SLAT_WIDTH_MM, slatCount } from "@/lib/studio/pieces";
 import { roomOf } from "@/lib/studio/plan";
-import { handleColors, type Layout, type Obstacle, type SpaceStyle, type StudioModule, type Wall } from "@/lib/studio/types";
+import { obstacleFace, SOLID_MM } from "@/lib/studio/surroundings";
+import { handleColors, type Layout, type Obstacle, type SpaceStyle, type StudioModule, type Wall, type WallPart } from "@/lib/studio/types";
 import { usableHeight } from "@/lib/studio/units";
+import { buildCounter, buildDecor, buildVanity } from "./salon3d";
+import { box, MM, photoOf, scaleUv, shade, usePhotoColors, type Surface } from "./primitives";
 
 /**
  * Vista 3D sencilla del espacio (cajas con colores reales y medidas reales).
@@ -36,6 +39,7 @@ export const cameraViews = [
   { id: "izquierda", label: "Lado izquierdo" },
   { id: "derecha", label: "Lado derecho" },
   { id: "fondo", label: "Fondo" },
+  { id: "hacia_entrada", label: "Hacia la entrada" },
   { id: "arriba", label: "Desde arriba" },
 ] as const;
 export type CameraView = (typeof cameraViews)[number]["id"];
@@ -53,14 +57,13 @@ function placeCamera(view: CameraView, camera: THREE.PerspectiveCamera, controls
     case "izquierda": set(50, [W * 0.72, eye, D + 0.15], [0, H * 0.4, D * 0.38]); break;
     case "derecha": set(50, [W * 0.28, eye, D + 0.15], [W, H * 0.4, D * 0.38]); break;
     case "fondo": set(60, [W * 0.55, eye + 0.1, D * 0.98], [W / 2, H * 0.4, 0]); break;
+    case "hacia_entrada": set(68, [W * 0.5, eye, Math.min(0.5, D * 0.12)], [W / 2, H * 0.45, D]); break;
     case "arriba": set(50, [W / 2, H + dist * 1.35, D / 2 + 0.01], [W / 2, 0, D / 2]); break;
     default: set(50, [W * 0.42, H * 1.55, D + dist * 0.95], [W / 2, H * 0.32, D * 0.45]);
   }
   camera.updateProjectionMatrix();
   controls.update();
 }
-
-const MM = 0.001; // mm → metros
 
 /** Marco de cada pared: dónde empieza y hacia dónde crece x. */
 function wallFrame(wall: Wall, room: { width: number; depth: number }) {
@@ -71,88 +74,6 @@ function wallFrame(wall: Wall, room: { width: number; depth: number }) {
     case "derecha": return { origin: new THREE.Vector3(W, 0, 0), angle: -Math.PI / 2 };
     case "frente": return { origin: new THREE.Vector3(W, 0, D), angle: Math.PI };
   }
-}
-
-type Surface = "liso" | "madera" | "marmol" | "piso";
-type BoxOpts = { opacity?: number; edges?: boolean; surface?: Surface; emissive?: string; glow?: number; rough?: number };
-
-/** Texturas dibujadas en el navegador (sin archivos): veta de madera, mármol y porcelanato. */
-const textureCache = new Map<string, THREE.Texture>();
-function shade(hex: string, f: number): string {
-  const c = new THREE.Color(hex);
-  c.multiplyScalar(f);
-  return `#${c.getHexString()}`;
-}
-function surfaceTexture(kind: Exclude<Surface, "liso">, color: string): THREE.Texture | null {
-  if (typeof document === "undefined") return null;
-  const key = `${kind}|${color}`;
-  const hit = textureCache.get(key);
-  if (hit) return hit;
-  const size = 512;
-  const cv = document.createElement("canvas");
-  cv.width = cv.height = size;
-  const g = cv.getContext("2d");
-  if (!g) return null;
-  g.fillStyle = color;
-  g.fillRect(0, 0, size, size);
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  if (kind === "madera") {
-    for (let i = 0; i < 70; i++) {
-      const y = rnd() * size;
-      g.strokeStyle = shade(color, 0.78 + rnd() * 0.12);
-      g.globalAlpha = 0.35 + rnd() * 0.4;
-      g.lineWidth = 0.6 + rnd() * 2.2;
-      g.beginPath();
-      g.moveTo(0, y);
-      for (let x = 0; x <= size; x += 32) g.lineTo(x, y + Math.sin(x / 90 + i) * (2 + rnd() * 3));
-      g.stroke();
-    }
-  } else if (kind === "marmol") {
-    for (let i = 0; i < 14; i++) {
-      g.strokeStyle = i % 3 ? "#b9b4ad" : "#9e9890";
-      g.globalAlpha = 0.18 + rnd() * 0.3;
-      g.lineWidth = 0.5 + rnd() * 1.8;
-      g.beginPath();
-      let x = rnd() * size, y = 0;
-      g.moveTo(x, y);
-      while (y < size) { x += (rnd() - 0.5) * 60; y += 20 + rnd() * 30; g.lineTo(x, y); }
-      g.stroke();
-    }
-  } else {
-    // Porcelanato 60 × 60 con juntas finas (una baldosa por textura)
-    g.strokeStyle = shade(color, 0.82);
-    g.globalAlpha = 0.9;
-    g.lineWidth = 3;
-    g.strokeRect(0, 0, size, size);
-  }
-  g.globalAlpha = 1;
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 4;
-  textureCache.set(key, tex);
-  return tex;
-}
-
-function box(w: number, h: number, d: number, color: string, opts: BoxOpts = {}) {
-  const geo = new THREE.BoxGeometry(Math.max(w, 0.001), Math.max(h, 0.001), Math.max(d, 0.001));
-  geo.translate(w / 2, h / 2, d / 2); // origen en la esquina
-  const map = opts.surface && opts.surface !== "liso" ? surfaceTexture(opts.surface, color) : null;
-  const mat = new THREE.MeshStandardMaterial({
-    color: map ? "#ffffff" : color, map,
-    roughness: opts.rough ?? (opts.surface === "marmol" ? 0.25 : 0.55), metalness: 0,
-    transparent: opts.opacity !== undefined, opacity: opts.opacity ?? 1,
-    emissive: opts.emissive ?? "#000000", emissiveIntensity: opts.glow ?? 0,
-  });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.castShadow = opts.opacity === undefined;
-  mesh.receiveShadow = true;
-  if (opts.edges !== false) {
-    const lines = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x1f2937, transparent: true, opacity: 0.14 }));
-    mesh.add(lines);
-  }
-  return mesh;
 }
 
 const isWood = (m: StudioModule) => /madera|roble|nogal|encino|cedro/i.test(m.material ?? "");
@@ -197,6 +118,9 @@ function buildModule(m: StudioModule, logo: THREE.Texture | null = null): THREE.
   const front: Surface = isWood(m) && m.frontColor === m.color ? "madera" : "liso";
   const ledStrip = (len: number) => box(len, 0.006, 0.012, "#fff4c2", { edges: false, emissive: "#ffe8a3", glow: 2.2 });
 
+  if (tpl.construction === "counter_recto" || tpl.construction === "counter_l") return buildCounter(m, tpl.construction);
+  if (tpl.construction === "tocador") return buildVanity(m);
+  if (tpl.construction === "decoracion") return buildDecor(m);
   if (tpl.construction === "metal") {
     const b = 0.03;
     for (const [x, z] of [[0, 0], [w - b, 0], [0, d - b], [w - b, d - b]]) add(box(b, h, b, "#334155"), x, 0, z);
@@ -365,7 +289,40 @@ function buildModule(m: StudioModule, logo: THREE.Texture | null = null): THREE.
   return g;
 }
 
-function buildObstacle(o: Obstacle): THREE.Object3D | null {
+/** Plano visible solo desde adentro del local (desde afuera no tapa la vista). */
+function inwardPlane(w: number, h: number, color: string) {
+  const geo = new THREE.PlaneGeometry(w, h);
+  geo.translate(w / 2, h / 2, 0);
+  const p = photoOf(color);
+  if (p) scaleUv(geo, 0, 4, w / p.w, h / p.h);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: p ? "#ffffff" : color, map: p?.map ?? null, roughness: 0.9 }));
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/** Muro interior o parte de la pared con otro acabado. */
+function buildPart(p: WallPart, side: Wall["side"]): THREE.Object3D {
+  const thin = p.depth < SOLID_MM;
+  const mesh = side === "frente" && thin
+    ? inwardPlane(p.width * MM, p.height * MM, p.color)
+    : box(p.width * MM, p.height * MM, p.depth * MM, p.color, { edges: !thin, rough: 0.9 });
+  mesh.position.set(p.x * MM, p.y * MM, (p.offset + (side === "frente" && thin ? p.depth : 0)) * MM + 0.0005);
+  return mesh;
+}
+
+/** Puerta o ventana vista desde adentro, para la pared de la entrada. */
+function buildFrontOpening(o: Obstacle, face: number): THREE.Object3D {
+  const g = new THREE.Group();
+  const w = o.width * MM, h = o.height * MM;
+  g.add(inwardPlane(w, h, "#e5e7eb"));
+  const glass = inwardPlane(w - 0.1, h - 0.1, o.kind === "ventana" ? "#bae6fd" : "#64748b");
+  glass.position.set(0.05, 0.05, 0.002);
+  g.add(glass);
+  g.position.set(o.x * MM, o.y * MM, face * MM + 0.004);
+  return g;
+}
+
+function buildObstacle(o: Obstacle, face = 0): THREE.Object3D | null {
   const w = o.width * MM, h = o.height * MM;
   const g = new THREE.Group();
   if (o.kind === "columna" || o.kind === "viga") {
@@ -383,7 +340,7 @@ function buildObstacle(o: Obstacle): THREE.Object3D | null {
     b.position.set((w - s) / 2, (h - s) / 2, 0);
     g.add(b);
   }
-  g.position.set(o.x * MM, o.y * MM, 0.001);
+  g.position.set(o.x * MM, o.y * MM, face * MM + 0.002);
   return g;
 }
 
@@ -396,7 +353,8 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
     room: { W: number; D: number; H: number };
   } | null>(null);
   const onSelectRef = useRef(onSelect);
-  useEffect(() => { onSelectRef.current = onSelect; }, [onSelect]);
+  const onPhotosRef = useRef(onSnapshotReady);
+  useEffect(() => { onSelectRef.current = onSelect; onPhotosRef.current = onSnapshotReady; }, [onSelect, onSnapshotReady]);
 
   // Crear la escena una sola vez
   useEffect(() => {
@@ -512,6 +470,13 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
       }
     });
     content.clear();
+    // Al llegar una foto de plancha se vuelve a dibujar y se actualiza la imagen de la propuesta
+    usePhotoColors(style.images, () => {
+      const cur = stateRef.current;
+      if (!cur) return;
+      cur.render();
+      onPhotosRef.current?.(() => { cur.render(); return cur.renderer.domElement.toDataURL("image/png"); });
+    });
 
     const room = roomOf(layout);
     const W = room.width * MM, D = room.depth * MM;
@@ -519,7 +484,7 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
 
     const floor = box(W, 0.02, D, style.floorColor, { edges: false, surface: "piso", rough: 0.35 });
     const fm = floor.material as THREE.MeshStandardMaterial;
-    if (fm.map) { fm.map = fm.map.clone(); fm.map.repeat.set(W / 0.6, D / 0.6); fm.map.needsUpdate = true; }
+    if (fm.map && !photoOf(style.floorColor)) { fm.map = fm.map.clone(); fm.map.repeat.set(W / 0.6, D / 0.6); fm.map.needsUpdate = true; }
     floor.position.set(0, -0.02, 0);
     content.add(floor);
     // Sombras: la luz principal cubre todo el cuarto
@@ -538,30 +503,42 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
       g.rotation.y = f.angle;
       const len = (wall.side === "fondo" ? room.width : room.depth) * MM;
       const wh = usableHeight(wall) * MM;
-      const wm = box(len, wh, 0.05, style.wallColor, { edges: false, rough: 0.9 });
+      const wm = box(len, wh, 0.05, wall.color ?? style.wallColor, { edges: false, rough: 0.9 });
       wm.castShadow = false;
       wm.position.set(0, 0, -0.05);
       g.add(wm);
       // Zócalo / línea de piso
       const base = box(len, 0.01, 0.002, "#94a3b8", { edges: false });
       g.add(base);
+      for (const p of (layout.parts ?? []).filter((x) => x.wallId === wall.id)) g.add(buildPart(p, wall.side));
       for (const o of layout.obstacles.filter((x) => x.wallId === wall.id)) {
-        const ob = buildObstacle(o);
+        const ob = buildObstacle(o, obstacleFace(layout, o));
         if (ob) g.add(ob);
       }
       content.add(g);
     }
-    // Obstáculos de la pared de entrada (columnas) sí se dibujan
+    // Pared de la entrada: se ve solo desde adentro, para no tapar las otras vistas
     for (const wall of layout.walls.filter((w) => w.side === "frente")) {
       const f = wallFrame(wall, room);
       const g = new THREE.Group();
       g.position.copy(f.origin);
       g.rotation.y = f.angle;
-      for (const o of layout.obstacles.filter((x) => x.wallId === wall.id && (x.kind === "columna" || x.kind === "viga"))) {
-        const ob = buildObstacle(o);
+      g.add(inwardPlane(room.width * MM, usableHeight(wall) * MM, wall.color ?? style.wallColor));
+      for (const p of (layout.parts ?? []).filter((x) => x.wallId === wall.id)) g.add(buildPart(p, wall.side));
+      for (const o of layout.obstacles.filter((x) => x.wallId === wall.id)) {
+        const face = obstacleFace(layout, o);
+        const ob = o.kind === "puerta" || o.kind === "ventana" ? buildFrontOpening(o, face) : buildObstacle(o, face);
         if (ob) g.add(ob);
       }
       content.add(g);
+    }
+
+    // Techo: mira hacia abajo, así desde arriba se sigue viendo el local
+    if (style.ceilingColor) {
+      const ceil = inwardPlane(W, D, style.ceilingColor);
+      ceil.rotation.x = Math.PI / 2;
+      ceil.position.set(0, H, 0);
+      content.add(ceil);
     }
 
     const logoTex = logoTexture(style.logo, () => stateRef.current?.render());
@@ -608,7 +585,7 @@ export function Room3D({ layout, style, selectedId, onSelect, className = "", on
       <div ref={mountRef} className="absolute inset-0 overflow-hidden rounded-xl bg-[#eef3f9]" />
       {showViews ? (
         <div className="absolute bottom-2 left-2 right-2 flex flex-wrap gap-1.5 print:hidden" role="group" aria-label="Vistas">
-          {cameraViews.map((v) => (
+          {cameraViews.filter((v) => v.id !== "hacia_entrada" || layout.walls.some((w) => w.side === "frente")).map((v) => (
             <button key={v.id} type="button" onClick={() => goTo(v.id)} aria-pressed={view === v.id}
               className={`min-h-9 rounded-lg px-3 text-xs font-semibold shadow-sm ${view === v.id ? "bg-brand-blue text-white" : "bg-white/90 text-ink hover:bg-white"}`}>
               {v.label}

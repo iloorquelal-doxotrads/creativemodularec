@@ -1,4 +1,5 @@
 import type { Layout, Obstacle, StudioModule, Wall } from "./types";
+import { templateOf } from "./library";
 import { usableWidth } from "./units";
 
 /**
@@ -57,7 +58,7 @@ export function minAisle(layout: Layout): number | null {
   const room = roomOf(layout);
   const walls = new Map(layout.walls.map((w) => [w.id, w]));
   const items = layout.modules
-    .filter((m) => m.y <= 300 && walls.has(m.wallId)) // solo muebles que se apoyan en el piso
+    .filter((m) => !templateOf(m.template).flat && m.y <= 300 && walls.has(m.wallId)) // solo muebles que se apoyan en el piso
     .map((m) => ({ m, r: modulePlanRect(m, walls.get(m.wallId)!, room) }));
   if (items.length < 2) return null;
   let min: number | null = null;
