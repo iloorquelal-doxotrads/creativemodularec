@@ -178,7 +178,7 @@ async function load(period: Period) {
     supabase.from("quotations").select("approved_version_id").eq("status", "aprobada").gte("approved_at", fromTs).lte("approved_at", toTs),
     supabase.from("projects").select("status").is("archived_at", null).not("status", "in", `(${closedStatuses.join(",")})`),
     supabase.from("projects").select("planned_delivery, actual_delivery").gte("actual_delivery", period.from).lte("actual_delivery", period.to),
-    supabase.from("tasks").select("id, task_assignees(profiles(full_name))").eq("status", "completada").gte("completed_at", fromTs).lte("completed_at", toTs).limit(1000),
+    supabase.from("tasks").select("id, task_assignees(profiles!task_assignees_profile_id_fkey(full_name))").eq("status", "completada").gte("completed_at", fromTs).lte("completed_at", toTs).limit(1000),
     supabase.from("after_sales_cases").select("id", { count: "exact", head: true }).in("status", ["abierto", "en_proceso"]),
     supabase.from("after_sales_cases").select("id", { count: "exact", head: true }).gte("reported_on", period.from).lte("reported_on", period.to),
     supabase.from("marketing_posts").select("id", { count: "exact", head: true }).eq("status", "publicada").gte("published_on", period.from).lte("published_on", period.to),

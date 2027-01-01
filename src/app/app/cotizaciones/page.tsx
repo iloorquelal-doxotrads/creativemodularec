@@ -50,7 +50,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/app/cotizacion
   const supabase = await createSupabaseServerClient();
   let query = supabase
     .from("quotations")
-    .select("id, number, title, status, created_at, clients(full_name), quotation_versions(id, version, status, quote_date)")
+    .select("id, number, title, status, created_at, clients(full_name), quotation_versions!quotation_versions_quotation_id_fkey(id, version, status, quote_date)")
     .is("archived_at", null)
     .order("number", { ascending: false })
     .limit(300);
