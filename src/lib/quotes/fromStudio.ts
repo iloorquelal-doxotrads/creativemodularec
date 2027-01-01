@@ -144,7 +144,7 @@ export function estimateFromLayout(
     costs.push({ kind, description, unit: "global", qty: 1, unitCost: 0, materialId: null, materialPriceId: null });
   }
 
-  // Descripción para el cliente: muebles iguales agrupados.
+  // Lista de muebles para las notas internas (iguales agrupados): el cliente ve un solo precio final.
   const nums = moduleNumbers(layout);
   const groups = new Map<string, { label: string; size: string; count: number; first: number }>();
   for (const m of layout.modules.filter(isMade)) {
