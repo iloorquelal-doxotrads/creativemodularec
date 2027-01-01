@@ -237,7 +237,7 @@ function buildModule(m: StudioModule, logo: THREE.Texture | null = null): THREE.
   add(box(w - 2 * t, t, d, m.color, { surface: body }), t, 0, 0);
   add(box(w - 2 * t, t, d, m.color, { surface: body }), t, h - t, 0);
   // Fondo: si lleva LED se ve iluminado (efecto de nicho retroiluminado)
-  add(box(w - 2 * t, h - 2 * t, 0.006, tpl.backColor ? m.frontColor : m.color, { edges: false, surface: tpl.backColor ? front : body, emissive: m.led ? "#ffe2a0" : undefined, glow: m.led ? 0.18 : 0 }), t, t, 0);
+  add(box(w - 2 * t, h - 2 * t, 0.006, tpl.backColor ? m.frontColor : m.color, { edges: false, surface: tpl.backColor ? front : body, emissive: m.led && !tpl.ledUnder ? "#ffe2a0" : undefined, glow: m.led && !tpl.ledUnder ? 0.18 : 0 }), t, t, 0);
   const comp = m.divisions + 1;
   const innerW = w - 2 * t;
   const compW = (innerW - m.divisions * t) / comp;
@@ -273,7 +273,13 @@ function buildModule(m: StudioModule, logo: THREE.Texture | null = null): THREE.
       g.add(pool);
     }
   }
-  if (m.led && openH > 0.15) {
+  if (m.led && tpl.ledUnder) {
+    add(ledStrip(w - 0.04), 0.02, -0.007, d - 0.05);
+    // Solo hacia abajo: alumbra el mesón y la pared, no las repisas
+    const glow = new THREE.SpotLight("#ffe2a0", 1.1, 1.2, 1.35, 0.6, 1.4);
+    add(glow, w / 2, -0.01, d - 0.05);
+    add(glow.target, w / 2, -0.5, d * 0.35);
+  } else if (m.led && openH > 0.15) {
     // Cinta LED bajo el techo y bajo cada repisa (una luz suave por espacio)
     const strip = (y: number) => {
       for (let c = 0; c < comp; c++) add(ledStrip(compW - 0.02), t + c * (compW + t) + 0.01, y, d - 0.03);

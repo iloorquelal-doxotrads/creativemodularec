@@ -246,7 +246,9 @@ export function modulePieces(m: StudioModule, n = 1): { pieces: Piece[]; hardwar
   if (m.handleless) addHw("Expulsores push (sin jaladeras)", m.doors + m.drawers);
   else addHw("Tiradores / manijas", m.doors + m.drawers, handleColorLabel(m.handleColor).toLowerCase());
   if (tpl.rod) addHw("Tubo de colgar", compartments, `${Math.round(compW) / 10} cm c/u`);
-  if (m.led) {
+  if (m.led && tpl.ledUnder) {
+    addHw("Cinta LED (metros, aprox.)", Math.ceil(w / 100) / 10, "debajo del mueble, para alumbrar el mesón, más fuente y cable");
+  } else if (m.led) {
     // Una cinta por repisa y una bajo el techo, a lo ancho de cada espacio
     const runs = (m.shelves + 1) * compartments;
     addHw("Cinta LED (metros, aprox.)", Math.ceil((runs * compW) / 100) / 10, "más fuente y cable");

@@ -82,6 +82,25 @@ describe("Cotizaciones: desde un diseño de Modular Studio", () => {
     expect(b.materialPriceId).toBe(uid(501));
   });
 
+  it("herrajes: toma el precio del catálogo solo si corresponde", () => {
+    const hw = (n: number, name: string, unit: string, unitCost: number | null, lengthMm: number | null = null): CatalogMaterial =>
+      ({ id: uid(n), name, unit, thicknessMm: null, widthMm: null, lengthMm, priceId: uid(n + 100), unitCost });
+    const hardware = [hw(600, "Bisagra recta", "unidad", 0.7), hw(601, "Jaladera inox 96 mm", "unidad", 0.4),
+      hw(602, "Riel de extensión 40 cm", "par", 2.5, 400), hw(603, "Riel de extensión 55 cm", "par", 3.3, 550), hw(604, "Bisagra sin precio", "unidad", null)];
+    const l: Layout = { ...layout, modules: [
+      mod({ handleColor: "plateado" }),
+      mod({ id: uid(101), x: 600, doors: 0, drawers: 2, depth: 500 }),
+      mod({ id: uid(102), x: 1200, doors: 0, drawers: 2, depth: 350 }),
+    ] };
+    const { costs } = estimateFromLayout(l, { board: null, edge: null, hardware });
+    const of = (re: RegExp) => costs.filter((c) => re.test(c.description)).map((c) => [c.qty, c.unitCost, c.materialId]);
+    expect(of(/^Bisagras/)).toEqual([[4, 0.7, uid(600)]]);
+    expect(of(/^Tiradores.*plateado/)).toEqual([[2, 0.4, uid(601)]]);
+    expect(of(/^Tiradores.*negro/)).toEqual([[4, 0, null]]);
+    // Cajón de 45 cm: entra el riel de 40, no el de 55. Cajón de 30 cm: ninguno.
+    expect(of(/^Correderas/)).toEqual([[2, 2.5, uid(602)], [2, 0, null]]);
+  });
+
   it("canto: contorno en frentes, un borde en lo demás, nada en fondos", () => {
     expect(edgeMeters([
       { moduleId: "a", moduleNumber: 1, name: "Puerta", qty: 1, length: 700, width: 300, thickness: 15, material: "x" },

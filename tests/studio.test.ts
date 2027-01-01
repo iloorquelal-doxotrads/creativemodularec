@@ -330,6 +330,8 @@ describe("Modular Studio: paredes reales, colores con foto y muebles de salón",
     }
   });
   it("un mueble en L deja libre el espacio de adentro y sale completo en las piezas", () => {
+    const under = cutList({ walls: [], obstacles: [], modules: [mod({ template: "esquina_repisas_der", width: 910, height: 900, depth: 1130, y: 1350, doors: 0, shelves: 3, led: true })] });
+    expect(under.hardwareTotals.find((h) => /^Cinta LED/.test(h.name))?.qty).toBe(1.9);
     for (const code of ["esquina_bajo_der", "esquina_repisas_izq", "esquina_fregadero_der"]) {
       const t = findTemplate(code)!;
       const l = mod({ template: code, ...t.defaults, y: 0, width: 1500, depth: 1500, board: 15, ...t.preset });

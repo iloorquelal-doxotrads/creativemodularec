@@ -62,13 +62,18 @@ async function addDesignCosts(quotationId: string, spaceId: string, title: strin
   const est = estimateFromLayout(space.layout, {
     board: toCatalog(byId.get(settings?.default_board_material_id ?? ""), withVat),
     edge: toCatalog(byId.get(settings?.default_edge_material_id ?? ""), withVat),
+    hardware: materials.filter((m) => m.category === "herraje").map((m) => toCatalog(m, withVat)!),
   });
   const { data: v } = await supabase.from("quotation_versions").select("id").eq("quotation_id", quotationId).eq("status", "borrador").single();
   if (!v) return;
-  await supabase.from("quotation_versions").update({ measurements: est.measurements }).eq("id", v.id);
+  await supabase.from("quotation_versions").update({
+    measurements: est.measurements,
+    // El cliente ve un solo precio final por proyecto; la lista de muebles queda solo para el equipo.
+    internal_notes: `Muebles del diseño:\n${est.description}`.slice(0, 4000),
+  }).eq("id", v.id);
   const { data: item, error } = await supabase
     .from("quotation_items")
-    .insert({ version_id: v.id, sort: 0, name: title, description: est.description.slice(0, 3000), qty: 1 })
+    .insert({ version_id: v.id, sort: 0, name: (/^proyecto\b/i.test(title) ? title : `Proyecto ${title}`).slice(0, 200), qty: 1 })
     .select("id")
     .single();
   if (error || !item) throw new FormError(dbErrorMessage(error));

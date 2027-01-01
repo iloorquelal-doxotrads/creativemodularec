@@ -166,9 +166,10 @@ export function moduleSteps(m: StudioModule): { steps: string[]; warnings: strin
   steps.push("Revisa escuadra: mide las dos diagonales de la caja; deben medir igual. Si no, empuja la esquina larga hasta igualarlas.");
   if (m.divisions > 0) steps.push(`Coloca ${plural(m.divisions, "la división", "las divisiones")} con tornillos desde el piso y el techo.`);
   if (m.back > 0) steps.push("Clava o grapa el fondo atrás, empezando por una esquina. El fondo mantiene la caja a escuadra.");
-  if (m.led) steps.push("Antes de poner las repisas, pasa el cable del LED por una perforación de 8 mm en el fondo. Usa perfil de aluminio con difusor para que la luz se vea pareja.");
+  if (m.led && !tpl.ledUnder) steps.push("Antes de poner las repisas, pasa el cable del LED por una perforación de 8 mm en el fondo. Usa perfil de aluminio con difusor para que la luz se vea pareja.");
   if (m.shelves > 0) steps.push(`Pon los soportes y ${plural(m.shelves * (m.divisions + 1), "la repisa", "las repisas")}.`);
-  if (m.led) steps.push("Pega la cinta LED bajo el techo y bajo cada repisa, cerca del borde de adelante. Prueba que encienda antes de instalar.");
+  if (m.led && tpl.ledUnder) steps.push("Pega la cinta LED debajo del piso del mueble, cerca del borde de adelante, en perfil con difusor. Prueba que encienda antes de colgarlo.");
+  else if (m.led) steps.push("Pega la cinta LED bajo el techo y bajo cada repisa, cerca del borde de adelante. Prueba que encienda antes de instalar.");
   if (onFloor) steps.push(`Atornilla las patas regulables debajo de la caja${m.led ? " y pega la cinta LED en la parte de abajo del zócalo, mirando al piso" : ""}. El zócalo se pone al final con clips, metido 5 cm hacia atrás.`);
   if (m.drawers > 0) {
     steps.push(`Arma ${plural(m.drawers, "el cajón", "los cajones")} (laterales, frente y trasera interior, fondo) y revisa escuadra.`);

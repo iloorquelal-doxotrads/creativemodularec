@@ -33,7 +33,7 @@ export function describeModule(m: StudioModule): string {
     if (isCounter(tpl.construction)) parts.push("escritorio interior");
     if (m.drawers) parts.push(plural(m.drawers, "cajón", "cajones"));
   }
-  if (m.led) parts.push("luz LED");
+  if (m.led) parts.push(tpl.ledUnder ? "luz LED debajo" : "luz LED");
   if (isLogoPanel(m)) parts.push("logo del cliente en letras corpóreas");
   else if (isPvcPanel(m)) parts.push("lámina PVC efecto mármol" + (hasGoldTrim(m) ? (hasHorizontalTrim(m) ? " con apliques dorados en las uniones" : " con apliques dorados en las uniones verticales") : ""));
   else if (m.slats && tpl.construction !== "counter_l") parts.push("frente ranurado");
