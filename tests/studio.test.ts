@@ -345,6 +345,20 @@ describe("Modular Studio: paredes reales, colores con foto y muebles de salón",
       expect(moduleSteps(l).steps.length).toBeGreaterThan(5);
     }
   });
+  it("un mueble en U cierra el frente, deja libre el medio y suma el tercer tramo", () => {
+    const u = mod({ template: "u_fregadero", ...findTemplate("u_fregadero")!.defaults, width: 910, depth: 1130, board: 15 });
+    const clash = (p: Partial<StudioModule>) => validateLayout(layout({ modules: [u, mod({ id: uid(101), y: 0, width: 300, depth: 300, ...p })] })).some((i) => i.message.includes("se cruza"));
+    expect(clash({ x: 50, offset: 400 })).toBe(false);
+    expect(clash({ x: 50, offset: 850 })).toBe(true);
+    expect(clash({ x: 600, offset: 400 })).toBe(true);
+    const { pieces } = modulePieces(u, 1);
+    for (const p of pieces) expect(Math.min(p.length, p.width)).toBeGreaterThan(0);
+    expect(pieces.filter((p) => /^Puerta/.test(p.name)).reduce((a, p) => a + p.qty, 0)).toBe(4);
+    expect(pieces.filter((p) => /^Cubierta/.test(p.name)).map((p) => p.length)).toEqual([910, 530, 910]);
+    const high = cutList({ walls: [], obstacles: [], modules: [mod({ template: "u_repisas", width: 910, height: 900, depth: 1130, y: 1350, doors: 0, shelves: 3, led: true })] });
+    expect(high.pieces.filter((p) => /^Fondo/.test(p.name)).length).toBe(3);
+    expect(moduleSteps(u).steps.join(" ")).toContain("tres cajas");
+  });
   it("lo que se guarda de las paredes vuelve igual y descarta datos inválidos", () => {
     const l = layout({ walls: [wall({ color: "#986d5b" })], parts: [part()] });
     const saved = JSON.parse(JSON.stringify(toSurroundings(l, "#1e1e1f")));

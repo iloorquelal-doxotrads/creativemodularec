@@ -50,6 +50,8 @@ export type ModuleTemplate = {
   backColor?: boolean;
   /** Muebles en L: por qué lado sale el segundo tramo. */
   corner?: "izquierda" | "derecha";
+  /** En U: lleva un tercer tramo frente al de la pared. */
+  uShape?: boolean;
   /** Muebles en L: fondo del tramo que sale, si es distinto. */
   armDepth?: number;
   /** Lleva un fregadero pequeño en el tramo que sale. */
@@ -193,6 +195,18 @@ export const moduleLibrary: readonly ModuleTemplate[] = [
     hint: "En L, con un fregadero pequeño en el tramo que sale (50 cm de fondo) para lavarse las manos y los utensilios.",
     defaults: { width: 1000, height: 900, depth: 1100, y: 0, doors: 4, drawers: 0, shelves: 1, divisions: 0 },
     preset: { color: "#ffffff", frontColor: "#ffffff", topColor: "#ffffff", handleless: true, material: "Melamina blanca" },
+  },
+  {
+    code: "u_fregadero", top: true, sink: true, needsWater: true, armDepth: 500, uShape: true, corner: "derecha", label: "Mueble bajo en U con fregadero", group: "Peluquería y uñas", construction: "esquinero",
+    hint: "En U, para un rincón entre tres paredes. Se entra por la izquierda y el fregadero va al fondo de la U.",
+    defaults: { width: 900, height: 900, depth: 1150, y: 0, doors: 4, drawers: 0, shelves: 1, divisions: 0 },
+    preset: { color: "#ffffff", frontColor: "#ffffff", topColor: "#ffffff", handleless: true, material: "Melamina blanca" },
+  },
+  {
+    code: "u_repisas", backColor: true, ledUnder: true, uShape: true, corner: "derecha", label: "Repisas altas en U", group: "Peluquería y uñas", construction: "esquinero",
+    hint: "En U, para colgar en un rincón entre tres paredes. Se entra por la izquierda. Cada tramo tiene 30 cm de fondo.",
+    defaults: { width: 900, height: 900, depth: 1150, y: 1350, doors: 0, drawers: 0, shelves: 3, divisions: 0 },
+    preset: { color: "#ffffff", frontColor: "#ffffff", material: "Melamina blanca" },
   },
   {
     code: "lavacabezas", label: "Lavacabezas con sillón", group: "Peluquería y uñas", construction: "decoracion", icon: "💺", needsWater: true,
