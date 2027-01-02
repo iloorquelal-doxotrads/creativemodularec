@@ -126,21 +126,23 @@ export function modulePieces(m: StudioModule, n = 1): { pieces: Piece[]; hardwar
   }
 
   if (tpl.construction === "esquinero") {
-    const { back, arm, leg, armD, low } = cornerRuns(m);
-    for (const [run, name] of [[back, "tramo de la pared"], [arm, "tramo que sale"]] as const) {
+    const { back, arm, front, leg, armD, low } = cornerRuns(m);
+    for (const [run, name] of [[back, "tramo de la pared"], [arm, "tramo que sale"], [front, "tramo de enfrente"]] as const) {
+      if (!run) continue;
       const r = modulePieces(run, n);
       out.push(...r.pieces.map((p) => ({ ...p, name: `${p.name} (${name})` })));
       hw.push(...r.hardware);
     }
     if (low) {
       out.push(piece(m, n, "Cubierta (tramo de la pared)", 1, w, leg + 20, t, mat));
-      out.push(piece(m, n, "Cubierta (tramo que sale)", 1, d - leg, armD + 20, t, mat));
+      out.push(piece(m, n, "Cubierta (tramo que sale)", 1, arm.width, armD + 20, t, mat));
+      if (front) out.push(piece(m, n, "Cubierta (tramo de enfrente)", 1, w, leg + 20, t, mat));
     }
     if (tpl.sink) {
       addHw("Fregadero pequeño (comprar)", 1, "máx. 40 cm de fondo; confirmar modelo antes de cortar la cubierta");
       addHw("Grifería y sifón (comprar)", 1);
     }
-    addHw("Tornillos de unión entre muebles", 4, "para unir los dos tramos");
+    addHw("Tornillos de unión entre muebles", front ? 8 : 4, front ? "para unir los tres tramos" : "para unir los dos tramos");
     return { pieces: out.filter(Boolean) as Piece[], hardware: hw };
   }
 

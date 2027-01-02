@@ -20,7 +20,7 @@ export function describeModule(m: StudioModule): string {
     if (!m.doors && !m.drawers) parts.push("abierto");
   }
   if (tpl.construction === "esquinero") {
-    parts.push("en L");
+    parts.push(tpl.uShape ? "en U" : "en L");
     if (tpl.sink) parts.push("fregadero pequeño");
     if (m.doors) parts.push(plural(m.doors, "puerta", "puertas"));
     if (m.shelves) parts.push(plural(m.shelves, "repisa", "repisas") + " por tramo");

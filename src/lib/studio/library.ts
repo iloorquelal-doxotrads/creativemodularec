@@ -50,6 +50,8 @@ export type ModuleTemplate = {
   backColor?: boolean;
   /** Muebles en L: por qué lado sale el segundo tramo. */
   corner?: "izquierda" | "derecha";
+  /** En U: lleva un tercer tramo frente al de la pared. */
+  uShape?: boolean;
   /** Muebles en L: fondo del tramo que sale, si es distinto. */
   armDepth?: number;
   /** Lleva un fregadero pequeño en el tramo que sale. */
@@ -195,6 +197,18 @@ export const moduleLibrary: readonly ModuleTemplate[] = [
     preset: { color: "#ffffff", frontColor: "#ffffff", topColor: "#ffffff", handleless: true, material: "Melamina blanca" },
   },
   {
+    code: "u_fregadero", top: true, sink: true, needsWater: true, armDepth: 500, uShape: true, corner: "derecha", label: "Mueble bajo en U con fregadero", group: "Peluquería y uñas", construction: "esquinero",
+    hint: "En U, para un rincón entre tres paredes. Se entra por la izquierda y el fregadero va al fondo de la U.",
+    defaults: { width: 900, height: 900, depth: 1150, y: 0, doors: 4, drawers: 0, shelves: 1, divisions: 0 },
+    preset: { color: "#ffffff", frontColor: "#ffffff", topColor: "#ffffff", handleless: true, material: "Melamina blanca" },
+  },
+  {
+    code: "u_repisas", backColor: true, ledUnder: true, uShape: true, corner: "derecha", label: "Repisas altas en U", group: "Peluquería y uñas", construction: "esquinero",
+    hint: "En U, para colgar en un rincón entre tres paredes. Se entra por la izquierda. Cada tramo tiene 30 cm de fondo.",
+    defaults: { width: 900, height: 900, depth: 1150, y: 1350, doors: 0, drawers: 0, shelves: 3, divisions: 0 },
+    preset: { color: "#ffffff", frontColor: "#ffffff", material: "Melamina blanca" },
+  },
+  {
     code: "lavacabezas", label: "Lavacabezas con sillón", group: "Peluquería y uñas", construction: "decoracion", icon: "💺", needsWater: true,
     hint: "Equipo que se compra. Necesita agua y desagüe. La cabeza queda hacia la pared.",
     defaults: { width: 650, height: 980, depth: 1250, y: 0, doors: 0, drawers: 0, shelves: 0, divisions: 0 },
@@ -205,6 +219,12 @@ export const moduleLibrary: readonly ModuleTemplate[] = [
     hint: "Equipo que se compra. Sirve para revisar el espacio frente al tocador.",
     defaults: { width: 620, height: 950, depth: 650, y: 0, doors: 0, drawers: 0, shelves: 0, divisions: 0, offset: 500 },
     preset: { color: "#1c1c1e", frontColor: "#1c1c1e" },
+  },
+  {
+    code: "camilla_pestanas", label: "Camilla de pestañas", group: "Peluquería y uñas", construction: "decoracion", icon: "🛏️",
+    hint: "Equipo que se compra. Deja unos 50 cm libres en la cabecera (lado derecho) para trabajar sentada.",
+    defaults: { width: 1850, height: 650, depth: 650, y: 0, doors: 0, drawers: 0, shelves: 0, divisions: 0 },
+    preset: { color: "#ffffff", frontColor: "#e7b9b7" },
   },
   {
     code: "sillon_pedicure", label: "Sillón de pedicure", group: "Peluquería y uñas", construction: "decoracion", icon: "🦶", needsWater: true,
