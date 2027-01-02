@@ -33,11 +33,11 @@ export async function countNewReports(): Promise<number> {
   return count ?? 0;
 }
 
-/** Enlaces temporales (1 hora) para oír y ver los archivos. */
-export async function signPaths(bucket: "audios" | "fotos", paths: string[]): Promise<Map<string, string>> {
+/** Enlaces temporales (1 hora, si no se pide otra cosa) para oír y ver los archivos. */
+export async function signPaths(bucket: "audios" | "fotos", paths: string[], seconds = 3600): Promise<Map<string, string>> {
   if (!paths.length) return new Map();
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.storage.from(bucket).createSignedUrls(paths, 3600);
+  const { data } = await supabase.storage.from(bucket).createSignedUrls(paths, seconds);
   return new Map((data ?? []).filter((s) => s.path && s.signedUrl).map((s) => [s.path!, s.signedUrl!]));
 }
 

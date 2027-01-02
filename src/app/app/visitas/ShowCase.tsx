@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { referenceImage, referencePhotos } from "@/config/reference-photos";
+import { site } from "@/config/site";
 import { paymentTerms, processSteps } from "@/config/site-content";
 import { roomTypes, type RoomType } from "@/lib/studio/types";
 import {
@@ -35,11 +36,12 @@ export function ShowCase({ room: visitRoom, likes, onLikes, content }: { room: R
   const isFavorite = (w: ShowWork) => likes.favorites.some((f) => f.slug === w.slug);
   const like = (w: ShowWork) => onLikes((l) => ({ ...l, favorites: toggle(l.favorites, { slug: w.slug, title: w.title }, (a, b) => a.slug === b.slug) }));
   const first = categoriesByRoom[room];
-  const references = referencePhotos.filter((r) => r.room === room).map((r): ShowWork & { credit: string; url: string } => ({
+  const references: (ShowWork & { credit?: string; url?: string })[] = [...content.ideas.filter((i) => i.room === room), ...referencePhotos.filter((r) => r.room === room).map((r) => ({
     slug: r.slug, title: r.title, category: null, summary: `Estilo ${r.style.toLowerCase()}. Foto de referencia: no es un trabajo nuestro.`, details: [],
     thumb: referenceImage(r.slug), image: referenceImage(r.slug), alt: `Foto de referencia: ${r.title}`, credit: `Foto: ${r.author} / ${r.source}`, url: r.url,
-  }));
-  const works = [...content.works].sort((a, b) => Number(first.includes(b.category ?? "")) - Number(first.includes(a.category ?? "")));
+  }))];
+  const fits = (w: ShowWork) => Number(w.room === room || first.includes(w.category ?? ""));
+  const works = [...content.works].sort((a, b) => fits(b) - fits(a));
 
   return (
     <div className="space-y-4">
@@ -64,6 +66,7 @@ export function ShowCase({ room: visitRoom, likes, onLikes, content }: { room: R
             </li>
           ))}
         </ul>
+        {site.instagram ? <a href={`https://instagram.com/${site.instagram}`} target="_blank" rel="noreferrer" className="flex min-h-14 w-full items-center justify-center rounded-xl border border-brand-deep px-4 text-center text-base font-bold text-brand-deep">Ver más en nuestro Instagram</a> : null}
       </section>
 
       {references.length ? (
@@ -77,7 +80,7 @@ export function ShowCase({ room: visitRoom, likes, onLikes, content }: { room: R
                   <img src={r.thumb} alt={r.alt} loading="lazy" className="aspect-square w-full rounded-xl border border-line object-cover" />
                   <span className="mt-1.5 block text-sm font-semibold leading-snug">{r.title}</span>
                 </button>
-                <a href={r.url} target="_blank" rel="noreferrer" className="block text-xs text-ink-muted">{r.credit}</a>
+                {r.url ? <a href={r.url} target="_blank" rel="noreferrer" className="block text-xs text-ink-muted">{r.credit}</a> : null}
                 <span className="absolute left-1.5 top-1.5 rounded bg-white/95 px-1.5 py-0.5 text-xs font-bold text-brand-deep">Referencia</span>
                 <span className="absolute right-1.5 top-1.5"><Heart on={isFavorite(r)} onClick={() => like(r)} label={r.title} /></span>
               </li>

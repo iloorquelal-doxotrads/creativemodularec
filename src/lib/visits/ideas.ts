@@ -81,8 +81,8 @@ export const categoriesByRoom: Record<RoomType, readonly string[]> = {
 };
 
 /** Trabajo real que se enseña (fijo del sitio o del portafolio publicado). */
-export type ShowWork = { slug: string; title: string; category: string | null; summary: string | null; details: readonly string[]; thumb: string; image: string; alt: string };
-export type ShowContent = { works: ShowWork[]; reviews: { id: string; name: string; body: string }[]; articles: { slug: string; title: string; excerpt: string }[] };
+export type ShowWork = { slug: string; title: string; category: string | null; summary: string | null; details: readonly string[]; thumb: string; image: string; alt: string; room?: RoomType };
+export type ShowContent = { works: ShowWork[]; /** Ideas de otros que agregaron desde el celular. */ ideas: ShowWork[]; reviews: { id: string; name: string; body: string }[]; articles: { slug: string; title: string; excerpt: string }[] };
 
 export function readMix(v: unknown): Mix | null {
   if (!v || typeof v !== "object") return null;

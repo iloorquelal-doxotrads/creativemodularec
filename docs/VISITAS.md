@@ -12,6 +12,7 @@ Al terminar (`finish_visit`, todo o nada): crea el diseño en Modular Studio con
 ## Reglas
 - Nada de fotos de catálogo ni marcas. "Trabajos que hemos hecho" usa solo `works` y el portafolio publicado. Los estilos son dibujos (`MixScene`) y se rotulan como referencia; los colores, como aproximados.
 - "Ideas de referencia" (`src/config/reference-photos.ts`, archivos en `public/referencias/`) son fotos de Pexels con licencia libre para uso comercial (revisada el 30 dic 2026), con autor y enlace. Siempre rotuladas "Referencia", solo en Visitas, nunca en el sitio público ni como trabajo propio. Para sumar una: sin marcas, logos ni personas reconocibles.
+- "Agregar fotos para mostrar" (`/app/visitas/fotos`, pedido de Ivanna, 1 ene 2027): suben varias fotos desde el celular como trabajo nuestro o como idea (rotulada "Referencia"). Van en la carpeta privada `fotos/muestrario/`, sin tabla: tipo, espacio y nombre van en el nombre del archivo (`src/lib/visits/own-photos.ts`). No salen en el sitio público. Instagram no permite copiar las publicaciones automáticamente.
 - La lista de accesorios (`src/lib/visits/ideas.ts`) es lo que el cliente podría pedir: se confirma en la cotización.
 
 ## Técnico
