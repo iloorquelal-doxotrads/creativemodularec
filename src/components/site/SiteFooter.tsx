@@ -17,6 +17,7 @@ export function SiteFooter() {
             {wa && site.whatsapp ? <li><a href={wa} target="_blank" rel="noreferrer" className="hover:text-white">WhatsApp {formatLocalPhone(site.whatsapp)}</a></li> : null}
             {site.email ? <li><a href={`mailto:${site.email}`} className="hover:text-white">{site.email}</a></li> : null}
             {site.instagram ? <li><a href={`https://instagram.com/${site.instagram}`} target="_blank" rel="noreferrer" className="hover:text-white">Instagram @{site.instagram}</a></li> : null}
+            {site.googleReview ? <li><a href={site.googleReview} target="_blank" rel="noreferrer" className="hover:text-white">Deja tu reseña en Google</a></li> : null}
             <li>{site.city}, {site.province}, {site.country}</li>
           </ul>
         </div>
