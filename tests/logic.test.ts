@@ -36,6 +36,7 @@ describe("teléfonos", () => {
     expect(normalizePhone("+593 99 123 4567")).toBe("593991234567");
     expect(normalizePhone("")).toBeNull();
     expect(whatsappLink("0991234567")).toBe("https://wa.me/593991234567");
+    expect(whatsappLink("0991234567", "¡Hola! ¿Qué tal?")).toBe(`https://wa.me/593991234567?text=${encodeURIComponent("¡Hola! ¿Qué tal?")}`);
   });
 });
 

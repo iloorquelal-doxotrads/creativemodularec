@@ -13,8 +13,11 @@ import type { Piece } from "./pieces";
 export const DEFAULT_SHEET = { length: 2440, width: 2140 } as const;
 /** Ancho del corte del disco de sierra (mm). */
 export const DEFAULT_KERF_MM = 4;
-/** Refilado: lo que se recorta en cada borde de la plancha porque viene golpeado (mm). */
-export const DEFAULT_TRIM_MM = 10;
+/**
+ * Refilado: lo que se recorta en cada borde porque viene astillado o golpeado (mm).
+ * El taller cuenta la plancha de 244 × 214 cm como 240 × 210 cm útiles (Ivanna, 1 ene 2027).
+ */
+export const DEFAULT_TRIM_MM = 20;
 
 export type SheetOptions = {
   /** Largo de la plancha (mm): la veta corre a lo largo. */

@@ -27,8 +27,15 @@ function checkLayout(g: ReturnType<typeof nestGroup>) {
 }
 
 describe("Planchas: acomodo de piezas", () => {
-  it("4 piezas de 120 × 100 cm entran en 1 plancha de 244 × 214", () => {
-    const g = nestGroup("Melamina blanca", 15, [pz("Panel", 4, 1200, 1000)]);
+  it("la parte útil de la plancha es 240 × 210 cm, sin los bordes", () => {
+    const g = nestGroup("Melamina blanca", 15, [pz("Justa", 1, 2400, 2100), pz("Pasada", 1, 2410, 600)]);
+    expect(g.sheets.length).toBe(1);
+    expect(g.tooBig.map((p) => p.name)).toEqual(["Pasada"]);
+    checkLayout(g);
+  });
+
+  it("4 piezas de 119 × 100 cm entran en 1 plancha", () => {
+    const g = nestGroup("Melamina blanca", 15, [pz("Panel", 4, 1190, 1000)]);
     expect(g.sheets.length).toBe(1);
     checkLayout(g);
   });
@@ -41,8 +48,8 @@ describe("Planchas: acomodo de piezas", () => {
   });
 
   it("cuenta más planchas que la simple suma de área cuando las piezas no encajan", () => {
-    // 3 piezas de 130 × 110: por área (4,29 m²) sería 1 plancha, pero solo entran 2 por plancha.
-    const g = nestGroup("Melamina blanca", 15, [pz("Lateral", 3, 1300, 1100)]);
+    // 3 piezas de 130 × 105: por área (4,10 m²) sería 1 plancha, pero solo entran 2 por plancha.
+    const g = nestGroup("Melamina blanca", 15, [pz("Lateral", 3, 1300, 1050)]);
     expect(g.piecesM2).toBeLessThan(5.2);
     expect(g.sheets.length).toBe(2);
   });
