@@ -31,6 +31,13 @@ export const followupKinds = options([
   { value: "otro", label: "Otro" },
 ] as const);
 
+/** Mensaje para pedir la reseña por WhatsApp. Se pide a TODOS los clientes y nunca a cambio de un regalo (regla de Google). */
+export const reviewRequestText = [
+  "¡Hola! Te escribimos de CreativeModularEC. Esperamos que estés disfrutando tu mueble.",
+  "¿Nos cuentas en unas líneas cómo fue tu experiencia con nosotros? Si puedes, mándanos también una foto de cómo quedó.",
+  "Si estás de acuerdo, dinos también si podemos publicarla con tu nombre en nuestra página. ¡Gracias por confiar en nosotros!",
+].join("\n\n");
+
 export const postChannels = options([
   { value: "instagram_feed", label: "Instagram (publicación)" },
   { value: "instagram_historia", label: "Instagram (historia)" },

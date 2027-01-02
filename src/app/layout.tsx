@@ -16,11 +16,12 @@ export const metadata: Metadata = {
   description:
     "Diseño y fabricación de muebles modulares y personalizados en Manta, Manabí: cocinas, closets, home office y mobiliario comercial.",
   applicationName: site.name,
+  twitter: { card: "summary_large_image" },
   openGraph: {
     type: "website",
     locale: "es_EC",
     siteName: site.name,
-    images: [{ url: "/brand/logo.png" }],
+    images: [{ url: "/brand/compartir.jpg", width: 1200, height: 630, alt: "CreativeModularEC: muebles a medida, de la idea a la instalación" }],
   },
 };
 

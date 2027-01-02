@@ -7,6 +7,7 @@ las dueñas (Ivanna y Kitim). Luisao no las ve.
 - **Seguimiento automático:** cuando un proyecto pasa a *Entregado* se crean 3
   recordatorios: llamar al cliente a los 7 días, pedir reseña y fotos a los 15 días
   y revisión de mantenimiento a los 6 meses. Se marcan con "✓ Hecho" y una nota.
+  El de la reseña abre WhatsApp con el mensaje ya escrito (`reviewRequestText`).
 - **Casos:** garantía, reclamo, ajuste, mantenimiento o consulta. Avisa a las
   dueñas. Para marcarlo *Resuelto* o *Cerrado* hay que escribir qué se hizo.
 - **Tarea de reparación:** un botón crea una tarea de tipo Posventa en el proyecto
