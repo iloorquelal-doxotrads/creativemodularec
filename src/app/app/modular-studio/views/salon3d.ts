@@ -271,6 +271,16 @@ export function buildDecor(m: StudioModule): THREE.Group {
       }
       break;
     }
+    case "camilla_pestanas": {
+      // Cabecera a la derecha, donde se sienta quien trabaja
+      const mat = Math.min(0.12, h * 0.25), by = h - mat - 0.06;
+      for (const x of [w * 0.12, w * 0.88 - 0.04]) for (const z of [0.05, d - 0.09]) put(g, metalBox(0.04, by, 0.04), x, 0, z);
+      put(g, box(w - 0.06, 0.05, d - 0.06, c), 0.03, by - 0.05, 0.03);
+      put(g, cushion(w, mat, d, f), 0, by, 0);
+      put(g, cushion(w * 0.17, 0.09, d * 0.62, "#ffffff", 0.04), w * 0.81, by + mat - 0.015, d * 0.19);
+      put(g, cushion(w * 0.3, 0.035, d + 0.02, "#f6efe9", 0.015), w * 0.06, by + mat - 0.01, -0.01);
+      break;
+    }
     case "silla_peluqueria": {
       put(g, cylinder(r * 0.72, r * 0.75, 0.03, "#cfd4d8", { metal: true }), w / 2, 0, d / 2);
       put(g, cylinder(0.035, 0.035, 0.42, "#cfd4d8", { metal: true }), w / 2, 0, d / 2);

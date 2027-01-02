@@ -207,6 +207,12 @@ export const moduleLibrary: readonly ModuleTemplate[] = [
     preset: { color: "#1c1c1e", frontColor: "#1c1c1e" },
   },
   {
+    code: "camilla_pestanas", label: "Camilla de pestañas", group: "Peluquería y uñas", construction: "decoracion", icon: "🛏️",
+    hint: "Equipo que se compra. Deja unos 50 cm libres en la cabecera (lado derecho) para trabajar sentada.",
+    defaults: { width: 1850, height: 650, depth: 650, y: 0, doors: 0, drawers: 0, shelves: 0, divisions: 0 },
+    preset: { color: "#ffffff", frontColor: "#e7b9b7" },
+  },
+  {
     code: "sillon_pedicure", label: "Sillón de pedicure", group: "Peluquería y uñas", construction: "decoracion", icon: "🦶", needsWater: true,
     hint: "Equipo que se compra. Incluye la tina para los pies.",
     defaults: { width: 750, height: 1150, depth: 1300, y: 0, doors: 0, drawers: 0, shelves: 0, divisions: 0 },
