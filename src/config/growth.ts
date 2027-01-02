@@ -49,6 +49,11 @@ export const postChannels = options([
   { value: "otro", label: "Otro" },
 ] as const);
 
+/** Dibujo de cada formato en el calendario. */
+export const postChannelIcon: Record<string, string> = {
+  instagram_feed: "🖼️", instagram_historia: "⭕", instagram_reel: "🎬", facebook: "📘", tiktok: "🎵", whatsapp_estado: "💬", otro: "📌",
+};
+
 export const postStatuses = options([
   { value: "idea", label: "Idea" },
   { value: "preparando", label: "Preparando" },
