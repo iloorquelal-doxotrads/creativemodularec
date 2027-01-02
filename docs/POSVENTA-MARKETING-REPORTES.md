@@ -14,6 +14,10 @@ las dueñas (Ivanna y Kitim). Luisao no las ve.
   (se asigna a Luisao o Kitim como cualquier tarea, con fotos).
 
 ## Marketing (`/app/marketing`)
+- **Calendario:** se toca un día y se ve qué subir: video o fotos, texto para copiar
+  e indicaciones. "✓ Ya la subí" la marca como publicada hoy. Los archivos van en la
+  carpeta privada `marketing` (hasta 50 MB cada uno, MP4/MOV/JPG/PNG/WebP), en
+  `<publicación>/…`; migración `20270102000000_archivos_de_marketing.sql`.
 - Plan de publicaciones (Instagram, Facebook, TikTok, estados de WhatsApp) con
   estados Idea → Preparando → Lista → Publicada.
 - "Material listo para usar": trabajos del portafolio con fotos que aún no tienen

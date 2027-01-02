@@ -8,42 +8,48 @@ import { buttonClasses } from "@/components/ui/Button";
 import { Badge, Card, CardTitle, PageHeader, PageLoading, Stat } from "@/components/ui/Card";
 import { requireOwner } from "@/lib/auth";
 import { addDays, formatDate, todayInEcuador } from "@/lib/dates";
+import { groupByDay, pickDay } from "@/lib/growth/calendar";
+import { getPostMedia } from "@/lib/growth/media-load";
 import { portfolioPhotoUrl } from "@/lib/public/data";
 import { formatMoney } from "@/lib/quotes/calc";
 import { countBy } from "@/lib/reports/calc";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createPost, planFromPortfolio } from "./actions";
+import { DayPosts, MonthGrid, type CalendarItem } from "./Calendar";
 import { PostFields } from "./PostFields";
 
 export const metadata = { title: "Marketing" };
 
-export default function Page() {
+export default function Page({ searchParams }: PageProps<"/app/marketing">) {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader title="Marketing" subtitle="Qué publicar, cuándo y con qué fotos reales. Y de dónde llegan los clientes."
         actions={<Link href="/app/sitio-web" className={buttonClasses("secondary")}>Fotos del portafolio</Link>} />
       <Suspense fallback={<PageLoading />}>
-        <Content />
+        <Content searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-type Post = { id: string; title: string; channel: string; status: string; planned_on: string | null; published_on: string | null; portfolio_item_id: string | null };
+type Post = CalendarItem;
 
-async function Content() {
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+async function Content({ searchParams }: { searchParams: PageProps<"/app/marketing">["searchParams"] }) {
   await requireOwner();
   const today = todayInEcuador();
   const since = addDays(today, -90);
   const supabase = await createSupabaseServerClient();
   const [{ data: posts }, { data: items }, { data: delivered }, { data: leads }, { data: spend }] = await Promise.all([
-    supabase.from("marketing_posts").select("id, title, channel, status, planned_on, published_on, portfolio_item_id").order("planned_on", { ascending: true, nullsFirst: false }).limit(300),
+    supabase.from("marketing_posts").select("id, title, channel, status, planned_on, published_on, portfolio_item_id, caption, notes, link").order("planned_on", { ascending: false, nullsFirst: true }).limit(500),
     supabase.from("portfolio_items").select("id, title, project_id, portfolio_photos(path, sort)").order("created_at", { ascending: false }),
     supabase.from("projects").select("id, code, name, actual_delivery").in("status", ["entregado", "posventa", "cerrado"]).gte("actual_delivery", since).order("actual_delivery", { ascending: false }),
     supabase.from("leads").select("source").gte("created_at", `${since}T00:00:00-05:00`),
     supabase.from("transactions").select("amount, reverses_id").eq("kind", "gasto").eq("category", "marketing").gte("occurred_on", since),
   ]);
-  const list = (posts ?? []) as Post[];
+  // Se piden las más nuevas primero (por si algún día pasan de 500) y se muestran en orden de fecha.
+  const list = ((posts ?? []) as Post[]).sort((a, b) => (a.planned_on ?? "9999").localeCompare(b.planned_on ?? "9999"));
   const upcoming = list.filter((p) => ["idea", "preparando", "programada"].includes(p.status));
   const done = list.filter((p) => p.status === "publicada").sort((a, b) => (b.published_on ?? "").localeCompare(a.published_on ?? ""));
   const usedItems = new Set(list.map((p) => p.portfolio_item_id).filter(Boolean));
@@ -55,8 +61,38 @@ async function Content() {
   const spent = (spend ?? []).reduce((s, t) => s + Number(t.amount) * (t.reverses_id ? -1 : 1), 0);
   const publishedRecent = done.filter((p) => (p.published_on ?? "") >= since).length;
 
+  const params = await searchParams;
+  const byDay = groupByDay(list);
+  const { month, day } = pickDay({ mes: one(params.mes), dia: one(params.dia) }, today, byDay.keys());
+  const dayPosts = byDay.get(day) ?? [];
+  const media = new Map(await Promise.all(dayPosts.map(async (p) => [p.id, await getPostMedia(p.id)] as const)));
+  const following = upcoming.find((p) => p.planned_on && p.planned_on > day);
+  const undated = upcoming.filter((p) => !p.planned_on).length;
+
   return (
     <div className="space-y-4">
+      <MonthGrid month={month} day={day} today={today} byDay={byDay} />
+      <DayPosts day={day} today={today} posts={dayPosts} media={media}
+        next={following?.planned_on ? { day: following.planned_on, title: following.title } : null} />
+
+      <Card>
+        <details key={day}>
+          <summary className="cursor-pointer font-heading font-bold text-brand-deep">+ Agregar algo para este día</summary>
+          <div className="mt-4">
+            <ActionForm action={createPost} submitLabel="Guardar">
+              <PostFields v={{ planned_on: day }} items={allItems.map((i) => ({ id: i.id, title: i.title }))} />
+            </ActionForm>
+          </div>
+        </details>
+      </Card>
+
+      <Card>
+        <details>
+          <summary className="cursor-pointer font-heading font-bold text-brand-deep">Ver todo en lista ({upcoming.length}{undated ? `, ${undated} sin fecha` : ""})</summary>
+          <div className="mt-3"><PostList rows={upcoming} today={today} empty="No hay publicaciones planeadas." /></div>
+        </details>
+      </Card>
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Por publicar" value={upcoming.length} />
         <Stat label="Publicadas (90 días)" value={publishedRecent} />
@@ -100,22 +136,6 @@ async function Content() {
           ) : null}
         </Card>
       ) : null}
-
-      <Card>
-        <details open={!list.length}>
-          <summary className="cursor-pointer font-heading font-bold text-brand-deep">+ Nueva idea de publicación</summary>
-          <div className="mt-4">
-            <ActionForm action={createPost} submitLabel="Guardar idea">
-              <PostFields items={allItems.map((i) => ({ id: i.id, title: i.title }))} />
-            </ActionForm>
-          </div>
-        </details>
-      </Card>
-
-      <Card>
-        <CardTitle>🗓 Plan de publicaciones ({upcoming.length})</CardTitle>
-        <PostList rows={upcoming} today={today} empty="No hay publicaciones planeadas. Usa el material listo de arriba o crea una idea." />
-      </Card>
 
       <Card>
         <BarList title="De dónde llegaron los prospectos (últimos 90 días)" emptyText="Sin prospectos en los últimos 90 días."

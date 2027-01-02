@@ -7,9 +7,11 @@ import { Badge, Card, CardTitle, PageHeader, PageLoading } from "@/components/ui
 import { InstagramKit } from "@/app/app/sitio-web/InstagramKit";
 import { requireOwner } from "@/lib/auth";
 import { isUuid } from "@/lib/forms";
+import { getPostMedia } from "@/lib/growth/media-load";
 import { portfolioPhotoUrl } from "@/lib/public/data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { deletePost, updatePost } from "../actions";
+import { MediaBox } from "../MediaBox";
 import { PostFields } from "../PostFields";
 
 export const metadata = { title: "Publicación" };
@@ -34,6 +36,7 @@ async function Content({ params }: { params: PageProps<"/app/marketing/[id]">["p
     supabase.from("portfolio_items").select("id, title").order("created_at", { ascending: false }),
   ]);
   if (!post) notFound();
+  const media = await getPostMedia(id);
   const item = post.portfolio_item_id
     ? (await supabase.from("portfolio_items").select("id, slug, title, description, category, city, portfolio_photos(path, sort)").eq("id", post.portfolio_item_id).maybeSingle()).data
     : null;
@@ -41,12 +44,16 @@ async function Content({ params }: { params: PageProps<"/app/marketing/[id]">["p
 
   return (
     <>
-      <PageHeader back={{ href: "/app/marketing", label: "Marketing" }} title={post.title as string}
+      <PageHeader back={{ href: post.planned_on ? `/app/marketing?dia=${post.planned_on}` : "/app/marketing", label: "Calendario" }} title={post.title as string}
         actions={<>
           <Badge tone={postStatusTone[post.status as string]}>{postStatuses.label(post.status as string)}</Badge>
           {post.link ? <a href={post.link as string} target="_blank" rel="noreferrer" className="text-sm font-semibold text-brand-blue">Ver publicación ↗</a> : null}
         </>} />
       <div className="space-y-4">
+        <Card>
+          <CardTitle>Fotos y videos para subir</CardTitle>
+          <MediaBox postId={id} media={media} />
+        </Card>
         {item ? (
           <Card>
             <CardTitle action={<Link href={`/app/sitio-web/${item.id}`} className="text-sm font-semibold text-brand-blue">Editar fotos →</Link>}>Fotos: {item.title as string}</CardTitle>

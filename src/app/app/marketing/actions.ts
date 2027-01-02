@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { postChannels, postStatuses } from "@/config/growth";
 import { requireOwner } from "@/lib/auth";
 import { parseDateInput, todayInEcuador } from "@/lib/dates";
+import { MEDIA_BUCKET, mediaKind } from "@/lib/growth/media";
 import { instagramCaption } from "@/lib/instagram";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { dbErrorMessage, FormError, isUuid, oneOf, requiredText, text, toFormState, type FormState } from "@/lib/forms";
@@ -80,6 +81,39 @@ export async function deletePost(id: string) {
   await requireOwner();
   if (!isUuid(id)) return;
   const supabase = await createSupabaseServerClient();
-  await supabase.from("marketing_posts").delete().eq("id", id);
+  const { error } = await supabase.from("marketing_posts").delete().eq("id", id);
+  if (!error) {
+    const bucket = supabase.storage.from(MEDIA_BUCKET);
+    const { data: files } = await bucket.list(id);
+    if (files?.length) await bucket.remove(files.map((f) => `${id}/${f.name}`));
+  }
   redirect("/app/marketing");
+}
+
+/** "Ya la subí": queda publicada con la fecha de hoy, y se abre ese día. */
+export async function markPublished(id: string) {
+  await requireOwner();
+  if (!isUuid(id)) return;
+  const today = todayInEcuador();
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("marketing_posts").update({ status: "publicada", published_on: today }).eq("id", id).neq("status", "publicada");
+  if (error) throw new Error(dbErrorMessage(error));
+  redirect(`/app/marketing?dia=${today}`);
+}
+
+/** El archivo sube directo del teléfono a la carpeta privada; aquí solo se actualiza la pantalla. */
+export async function mediaUploaded() {
+  await requireOwner();
+  refresh();
+}
+
+export async function deleteMedia(postId: string, path: string): Promise<{ error?: string }> {
+  await requireOwner();
+  const [folder, name, ...rest] = path.split("/");
+  if (!isUuid(postId) || folder !== postId || rest.length || !mediaKind(name ?? "")) return { error: "Archivo no válido." };
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.storage.from(MEDIA_BUCKET).remove([path]);
+  if (error || !data?.length) return { error: "No se pudo quitar. Intenta otra vez." };
+  refresh();
+  return {};
 }
