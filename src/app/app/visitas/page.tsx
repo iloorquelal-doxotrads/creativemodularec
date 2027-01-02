@@ -13,7 +13,8 @@ export default function Page() {
     <div className="mx-auto max-w-3xl">
       <PageHeader title="Visitas" subtitle="Lo que pide el cliente, medidas y fotos del lugar, desde el celular." />
       <ButtonLink href="/app/visitas/nueva" className="mb-3 min-h-16 w-full !text-lg">📐 Empezar una visita</ButtonLink>
-      <ButtonLink href="/app/visitas/muestrario" variant="secondary" className="mb-5 min-h-14 w-full bg-white !text-base">🎨 Ideas para mostrar</ButtonLink>
+      <ButtonLink href="/app/visitas/muestrario" variant="secondary" className="mb-3 min-h-14 w-full bg-white !text-base">🎨 Ideas para mostrar</ButtonLink>
+      <ButtonLink href="/app/visitas/fotos" variant="secondary" className="mb-5 min-h-14 w-full bg-white !text-base">📷 Agregar fotos para mostrar</ButtonLink>
       <Suspense fallback={<PageLoading />}><Content /></Suspense>
     </div>
   );
