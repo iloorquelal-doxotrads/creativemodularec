@@ -14,6 +14,8 @@ export const site = {
   whatsapp: "0978680197" as string | null, // WhatsApp Business (Ivanna, 30 dic 2026)
   email: "info@creativemodularec.com" as string | null,
   instagram: "CreativeModularEC" as string | null,
+  /** Enlace para dejar una reseña en el Perfil de Empresa de Google (Ivanna, 2 ene 2027). */
+  googleReview: "https://g.page/r/CT0EKmELxI37EBI/review" as string | null,
 } as const;
 
 /** Enlace de WhatsApp con un mensaje inicial (gratis, wa.me). */

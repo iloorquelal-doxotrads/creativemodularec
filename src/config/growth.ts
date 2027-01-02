@@ -3,6 +3,7 @@
  * migración 20261230300000_posventa_marketing.sql (una prueba lo verifica).
  */
 import { options } from "./options";
+import { site } from "./site";
 import type { Tone } from "@/components/ui/Card";
 
 export const caseKinds = options([
@@ -33,9 +34,9 @@ export const followupKinds = options([
 
 /** Mensaje para pedir la reseña por WhatsApp. Se pide a TODOS los clientes y nunca a cambio de un regalo (regla de Google). */
 export const reviewRequestText = [
-  "¡Hola! Te escribimos de CreativeModularEC. Esperamos que estés disfrutando tu mueble.",
-  "¿Nos cuentas en unas líneas cómo fue tu experiencia con nosotros? Si puedes, mándanos también una foto de cómo quedó.",
-  "Si estás de acuerdo, dinos también si podemos publicarla con tu nombre en nuestra página. ¡Gracias por confiar en nosotros!",
+  `¡Hola! Te escribimos de ${site.name}. Esperamos que estés disfrutando tu mueble.`,
+  `¿Nos ayudas con una reseña en Google? Toma un minuto y nos ayuda muchísimo: ${site.googleReview}`,
+  "Si puedes, cuenta qué te hicimos y cómo quedó, y agrega una foto. ¡Gracias por confiar en nosotros!",
 ].join("\n\n");
 
 export const postChannels = options([
