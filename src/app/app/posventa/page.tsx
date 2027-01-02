@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { caseKinds, caseStatuses, caseStatusTone, followupKinds } from "@/config/growth";
+import { caseKinds, caseStatuses, caseStatusTone, followupKinds, reviewRequestText } from "@/config/growth";
 import { priorities } from "@/config/domain";
 import { ActionForm } from "@/components/ui/ActionForm";
 import { Badge, Card, CardTitle, PageHeader, PageLoading, Stat } from "@/components/ui/Card";
@@ -47,7 +47,7 @@ async function Content() {
           <ul className="divide-y divide-line">
             {followups.map((f) => {
               const client = f.projects?.clients;
-              const wa = whatsappLink(client?.whatsapp ?? client?.phone);
+              const wa = whatsappLink(client?.whatsapp ?? client?.phone, f.kind === "resena" ? reviewRequestText : undefined);
               return (
                 <li key={f.id} className="space-y-2 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -63,7 +63,7 @@ async function Content() {
                         {f.due_on < today ? "Atrasado" : f.due_on === today ? "Hoy" : formatDate(f.due_on)}
                       </Badge>
                       <Badge>{followupKinds.label(f.kind)}</Badge>
-                      {wa ? <a href={wa} target="_blank" rel="noreferrer" className="rounded-full border border-emerald-300 px-3 py-1 text-sm font-semibold text-success">WhatsApp</a> : null}
+                      {wa ? <a href={wa} target="_blank" rel="noreferrer" className="rounded-full border border-emerald-300 px-3 py-1 text-sm font-semibold text-success">{f.kind === "resena" ? "Pedir por WhatsApp" : "WhatsApp"}</a> : null}
                     </div>
                   </div>
                   <ActionForm action={completeFollowup.bind(null, f.id)} submitLabel="✓ Hecho" variant="secondary" fullWidthSubmit={false}>

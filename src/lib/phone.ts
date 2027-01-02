@@ -9,8 +9,8 @@ export function normalizePhone(value: string | null | undefined): string | null 
   return d;
 }
 
-/** Enlace gratuito de WhatsApp (wa.me), sin API paga. */
-export function whatsappLink(value: string | null | undefined): string | null {
+/** Enlace gratuito de WhatsApp (wa.me), sin API paga. `text` deja el mensaje escrito; la persona lo revisa y lo envía. */
+export function whatsappLink(value: string | null | undefined, text?: string): string | null {
   const n = normalizePhone(value);
-  return n && n.length >= 8 ? `https://wa.me/${n}` : null;
+  return n && n.length >= 8 ? `https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ""}` : null;
 }
