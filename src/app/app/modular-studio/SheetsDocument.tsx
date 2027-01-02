@@ -95,7 +95,7 @@ export function SheetsDocument({ s, settings, boardName, backHref }: { s: SpaceD
         <p className="text-sm text-ink-muted">{[s.client?.full_name, formatDate(todayInEcuador())].filter(Boolean).join(" · ")}</p>
         <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-warning">
           <strong>Estimado.</strong> Sale de la lista de piezas (también estimada). Cada pieza se acomoda en la plancha con cortes
-          de lado a lado, dejando {settings.kerf} mm por cada corte de sierra y {settings.trim} mm de refilado en cada borde.
+          de lado a lado, dejando {settings.kerf} mm por cada corte de sierra y {settings.trim} mm de borde que se recorta en cada lado porque viene astillado.
           Revisa con Kitim o con el servicio de corte antes de comprar.
         </p>
       </header>
@@ -122,7 +122,7 @@ export function SheetsDocument({ s, settings, boardName, backHref }: { s: SpaceD
           <button type="submit" className="min-h-10 w-full rounded-lg bg-brand-blue px-3 py-2 font-semibold text-white hover:bg-blue-600">Calcular</button>
         </div>
         <p className="text-xs text-ink-muted sm:col-span-5">
-          Plancha {cm(settings.sheetLength)} × {cm(settings.sheetWidth)} cm{boardName ? ` (del tablero por defecto: ${boardName})` : ""}.
+          Plancha {cm(settings.sheetLength)} × {cm(settings.sheetWidth)} cm{boardName ? ` (del tablero por defecto: ${boardName})` : ""}; útil sin los bordes: {cm(settings.sheetLength - 2 * settings.trim)} × {cm(settings.sheetWidth - 2 * settings.trim)} cm.
           Con veta, el largo de cada pieza va a lo largo de la plancha y no se gira.
         </p>
       </form>
